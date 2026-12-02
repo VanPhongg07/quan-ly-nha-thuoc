@@ -19,7 +19,7 @@ Phần mềm hỗ trợ quản lý hoạt động kinh doanh và kho dược ph�
 | 2 | Mai Tiến Đạt | ... | Thành viên / Backend | [@tdat47](https://github.com/tdat47) |
 | 3 | Tuấn Phan Công | 25S1020112| Thành viên/ Database Dev | [@pct2904](https://github.com/pct2904) | 
 | 4 | Trần Phi Quân | quandaychang | Thành viên/ Database Dev) |
-| 5 | Vi Kim Quang | KimKang | Thành viên/ Database Dev |  | 
+| 5 | Vi Kim Quang | 25S1020085 | Thành viên/ Database Dev | [@quangvi27](https://github.com/quangvi27)| 
 
 ## 3. Công nghệ sử dụng & Kiến trúc
 - **Mô hình kiến trúc:** Layered Architecture (3 tầng: Presentation – Business Logic – Data Access)
