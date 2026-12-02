@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Dashboard - Quản Lý Nhà Thuốc</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body class="bg-light">
+<nav class="navbar navbar-dark bg-primary px-4">
+  <span class="navbar-brand fw-bold">HỆ THỐNG QUẢN LÝ NHÀ THUỐC</span>
+  <div>
+    <a href="dashboard.html" class="btn btn-light btn-sm fw-bold me-2">Dashboard</a>
+    <a href="pos.html" class="btn btn-outline-light btn-sm">Quầy Bán Hàng (POS)</a>
+  </div>
+</nav>
+
+<div class="container-fluid p-4">
+  <!-- Thẻ cảnh báo tổng quan -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-4">
+      <div class="card border-danger bg-danger text-white shadow-sm">
+        <div class="card-body">
+          <h6 class="text-uppercase">Cảnh báo lô cận hạn (dưới 30 ngày)</h6>
+          <h2 class="fw-bold mb-0" id="count-expiring">0 lô</h2>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card border-warning bg-warning text-dark shadow-sm">
+        <div class="card-body">
+          <h6 class="text-uppercase">Thuốc dưới mức tồn kho tối thiểu</h6>
+          <h2 class="fw-bold mb-0" id="count-low-stock">0 thuốc</h2>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card border-success bg-success text-white shadow-sm">
+        <div class="card-body">
+          <h6 class="text-uppercase">Doanh thu 7 ngày gần nhất</h6>
+          <h2 class="fw-bold mb-0" id="total-revenue">0 đ</h2>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Biểu đồ doanh thu & Bảng tồn kho thấp -->
+  <div class="row g-4 mb-4">
+    <div class="col-lg-7">
+      <div class="card shadow-sm h-100">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+          <span class="fw-bold">Biểu đồ Doanh thu theo ngày</span>
+          <button class="btn btn-success btn-sm" onclick="exportRevenueExcel()">Xuất Excel Doanh Thu</button>
+        </div>
+        <div class="card-body">
+          <canvas id="revenueChart" height="130"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="card shadow-sm h-100">
+        <div class="card-header bg-white fw-bold text-warning-emphasis">
+          Thuốc dưới mức tồn kho tối thiểu
+        </div>
+        <div class="card-body p-0">
+          <table class="table table-hover mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Mã</th>
+                <th>Tên thuốc</th>
+                <th>Tồn thực tế</th>
+                <th>Tồn tối thiểu</th>
+              </tr>
+            </thead>
+            <tbody id="low-stock-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bảng cảnh báo đỏ lô thuốc sắp hết hạn -->
+  <div class="card border-danger shadow-sm">
+    <div class="card-header bg-danger text-white d-flex justify-content-between align-items-center">
+      <span class="fw-bold">DANH SÁCH LÔ THUỐC SẮP HẾT HẠN (DƯỚI 30 NGÀY)</span>
+      <button class="btn btn-light btn-sm fw-bold text-danger" onclick="exportExpiringExcel()">
+        Xuất Excel Thuốc Cận Hạn
+      </button>
+    </div>
+    <div class="card-body p-0">
+      <table class="table table-bordered table-hover mb-0">
+        <thead class="table-danger">
+          <tr>
+            <th>Số Lô</th>
+            <th>Tên Thuốc</th>
+            <th>Hạn Sử Dụng</th>
+            <th>Còn Lại (Ngày)</th>
+            <th>Số Lượng Tồn (Viên)</th>
+          </tr>
+        </thead>
+        <tbody id="expiring-body"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script>
+  let expiringData = [];
+  let revenueData = [];
+
+  async function loadDashboard() {
+    const apiData = await apiRequest("/dashboard/summary");
+
+    expiringData = apiData?.expiringBatches || [
+      { SoLo: "LOT-2026A", TenThuoc: "Paracetamol 500mg", HanSuDung: "2026-12-18", SoNgayConLai: 16, SoLuongTon: 120 },
+      { SoLo: "LOT-2026B", TenThuoc: "Amoxicillin 500mg", HanSuDung: "2026-12-25", SoNgayConLai: 23, SoLuongTon: 80 }
+    ];
+
+    const lowStockData = apiData?.lowStockDrugs || [
+      { MaThuoc: "TH004", TenThuoc: "Berberin 100mg", TonThucTe: 15, TonToiThieu: 50 },
+      { MaThuoc: "TH009", TenThuoc: "Panadol Extra", TonThucTe: 20, TonToiThieu: 40 }
+    ];
+
+    revenueData = apiData?.dailyRevenue || [
+      { Ngay: "26/11", DoanhThu: 2450000 },
+      { Ngay: "27/11", DoanhThu: 3100000 },
+      { Ngay: "28/11", DoanhThu: 2890000 },
+      { Ngay: "29/11", DoanhThu: 4200000 },
+      { Ngay: "30/11", DoanhThu: 3750000 },
+      { Ngay: "01/12", DoanhThu: 4600000 },
+      { Ngay: "02/12", DoanhThu: 5120000 }
+    ];
+
+    document.getElementById("count-expiring").innerText = `${expiringData.length} lô`;
+    document.getElementById("count-low-stock").innerText = `${lowStockData.length} thuốc`;
+    const tongDT = revenueData.reduce((sum, item) => sum + item.DoanhThu, 0);
+    document.getElementById("total-revenue").innerText = tongDT.toLocaleString("vi-VN") + " đ";
+
+    document.getElementById("expiring-body").innerHTML = expiringData.map(item => `
+      <tr class="table-danger">
+        <td class="fw-bold">${item.SoLo}</td>
+        <td>${item.TenThuoc}</td>
+        <td>${item.HanSuDung}</td>
+        <td><span class="badge bg-danger">Còn ${item.SoNgayConLai} ngày</span></td>
+        <td>${item.SoLuongTon}</td>
+      </tr>
+    `).join("");
+
+    document.getElementById("low-stock-body").innerHTML = lowStockData.map(item => `
+      <tr>
+        <td>${item.MaThuoc}</td>
+        <td>${item.TenThuoc}</td>
+        <td class="text-danger fw-bold">${item.TonThucTe}</td>
+        <td>${item.TonToiThieu}</td>
+      </tr>
+    `).join("");
+
+    new Chart(document.getElementById("revenueChart"), {
+      type: "bar",
+      data: {
+        labels: revenueData.map(r => r.Ngay),
+        datasets: [{
+          label: "Doanh thu (VNĐ)",
+          data: revenueData.map(r => r.DoanhThu),
+          backgroundColor: "#0d6efd"
+        }]
+      }
+    });
+  }
+
+  function exportExpiringExcel() {
+    const worksheet = XLSX.utils.json_to_sheet(expiringData);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "ThuocCanHan");
+    XLSX.writeFile(workbook, "Danh_Sach_Thuoc_Can_Han.xlsx");
+  }
+
+  function exportRevenueExcel() {
+    const worksheet = XLSX.utils.json_to_sheet(revenueData);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "BaoCaoDoanhThu");
+    XLSX.writeFile(workbook, "Bao_Cao_Doanh_Thu.xlsx");
+  }
+
+  loadDashboard();
+</script>
+</body>
+</html>

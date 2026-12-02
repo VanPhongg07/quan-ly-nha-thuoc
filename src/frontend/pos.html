@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Quầy Bán Hàng POS - Quản Lý Nhà Thuốc</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    @media print {
+      body * { visibility: hidden; }
+      #invoice-print-area, #invoice-print-area * { visibility: visible; }
+      #invoice-print-area {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        padding: 16px;
+      }
+    }
+  </style>
+</head>
+<body class="bg-light">
+<nav class="navbar navbar-dark bg-primary px-4">
+  <span class="navbar-brand fw-bold">QUẦY BÁN HÀNG DƯỢC PHẨM (POS)</span>
+  <div>
+    <a href="dashboard.html" class="btn btn-outline-light btn-sm me-2">Dashboard</a>
+    <a href="pos.html" class="btn btn-light btn-sm fw-bold">Quầy Bán Hàng (POS)</a>
+  </div>
+</nav>
+
+<div class="container-fluid p-4">
+  <div class="row g-4">
+    <!-- Cột trái: Tìm kiếm thuốc & Giỏ hàng -->
+    <div class="col-lg-8">
+      <div class="card shadow-sm mb-3">
+        <div class="card-body">
+          <label class="form-label fw-bold">Tìm kiếm nhanh thuốc (Tên thuốc / Hoạt chất / Mã vạch)</label>
+          <input type="text" id="drug-search" class="form-control form-control-lg"
+                 placeholder="Nhập tên thuốc hoặc quét mã vạch (VD: Paracetamol, 893001)..."
+                 oninput="searchDrugs()">
+          <div id="search-results" class="list-group mt-2"></div>
+        </div>
+      </div>
+
+      <div class="card shadow-sm">
+        <div class="card-header bg-white fw-bold">Chi tiết đơn thuốc đang bán</div>
+        <div class="card-body p-0">
+          <table class="table table-bordered align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Tên thuốc</th>
+                <th style="width: 130px;">Đơn vị bán</th>
+                <th style="width: 100px;">Số lượng</th>
+                <th>Đơn giá</th>
+                <th>Thành tiền</th>
+                <th style="width: 60px;"></th>
+              </tr>
+            </thead>
+            <tbody id="cart-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cột phải: Tra cứu khách hàng, Cảnh báo dị ứng & Thanh toán -->
+    <div class="col-lg-4">
+      <div class="card shadow-sm mb-3">
+        <div class="card-header bg-white fw-bold">Thông tin Khách hàng</div>
+        <div class="card-body">
+          <div class="input-group mb-2">
+            <input type="text" id="customer-phone" class="form-control" placeholder="Nhập SĐT khách (VD: 0912345678)">
+            <button class="btn btn-outline-primary" onclick="lookupCustomer()">Tra cứu</button>
+          </div>
+          <div id="customer-info" class="small text-muted">Khách vãng lai</div>
+          <div id="allergy-alert" class="alert alert-danger fw-bold mt-2 d-none mb-0"></div>
+        </div>
+      </div>
+
+      <div class="card shadow-sm">
+        <div class="card-header bg-white fw-bold">Thanh toán hóa đơn</div>
+        <div class="card-body">
+          <div class="d-flex justify-content-between fs-5 fw-bold mb-3">
+            <span>Tổng thanh toán:</span>
+            <span class="text-danger" id="grand-total">0 đ</span>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Tiền khách đưa (VNĐ)</label>
+            <input type="number" id="cash-given" class="form-control" oninput="calcChange()">
+          </div>
+          <div class="d-flex justify-content-between mb-3">
+            <span>Tiền thối lại:</span>
+            <span class="fw-bold text-success" id="cash-change">0 đ</span>
+          </div>
+          <button class="btn btn-primary w-100 btn-lg fw-bold" onclick="checkoutAndPrint()">
+            Thanh toán & In Hóa Đơn
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Khung hóa đơn ẩn trên web, chỉ hiện khi gọi window.print() -->
+<div id="invoice-print-area" class="d-none d-print-block">
+  <div class="text-center border-bottom pb-2 mb-3">
+    <h4 class="fw-bold mb-0">NHÀ THUỐC ĐẠT CHUẨN GPP</h4>
+    <small>Địa chỉ: TP. Huế | Hotline: 0234.388.9999</small>
+    <h5 class="mt-2 fw-bold">HÓA ĐƠN BÁN LẺ</h5>
+    <div id="print-meta" class="small"></div>
+  </div>
+  <table class="table table-sm table-bordered">
+    <thead>
+      <tr>
+        <th>Tên thuốc</th>
+        <th>ĐVT</th>
+        <th>SL</th>
+        <th>Đơn giá</th>
+        <th>Thành tiền</th>
+      </tr>
+    </thead>
+    <tbody id="print-items"></tbody>
+  </table>
+  <div class="text-end fw-bold fs-5" id="print-total"></div>
+  <p class="text-center small mt-3">Cảm ơn quý khách! Vui lòng kiểm tra kỹ thuốc trước khi rời quầy.</p>
+</div>
+
+<script src="js/api.js"></script>
+<script>
+  const sampleDrugs = [
+    { maThuoc: "TH01", barcode: "893001", tenThuoc: "Paracetamol 500mg", giaVien: 1000, heSoVi: 10, heSoHop: 100, tonVien: 500 },
+    { maThuoc: "TH02", barcode: "893002", tenThuoc: "Amoxicillin 500mg", giaVien: 2500, heSoVi: 10, heSoHop: 100, tonVien: 300 },
+    { maThuoc: "TH03", barcode: "893003", tenThuoc: "Vitamin C 500mg", giaVien: 1500, heSoVi: 10, heSoHop: 60, tonVien: 240 }
+  ];
+
+  let cart = [];
+  let selectedCustomer = null;
+
+  async function searchDrugs() {
+    const keyword = document.getElementById("drug-search").value.trim().toLowerCase();
+    const resultBox = document.getElementById("search-results");
+    if (!keyword) { resultBox.innerHTML = ""; return; }
+
+    const apiDrugs = await apiRequest(`/thuoc/search?q=${encodeURIComponent(keyword)}`);
+    const list = apiDrugs || sampleDrugs.filter(d =>
+      d.tenThuoc.toLowerCase().includes(keyword) || d.barcode.includes(keyword)
+    );
+
+    resultBox.innerHTML = list.map(d => `
+      <button type="button" class="list-group-item list-group-item-action d-flex justify-content-between"
+              onclick='addToCart(${JSON.stringify(d)})'>
+        <span><strong>${d.tenThuoc}</strong> (Mã: ${d.barcode})</span>
+        <span class="badge bg-info text-dark">Tồn: ${d.tonVien} viên | ${d.giaVien.toLocaleString()}đ/viên</span>
+      </button>
+    `).join("");
+  }
+
+  function addToCart(drug) {
+    cart.push({ ...drug, donVi: "Vien", heSo: 1, soLuong: 1 });
+    document.getElementById("drug-search").value = "";
+    document.getElementById("search-results").innerHTML = "";
+    renderCart();
+  }
+
+  function updateUnit(index, unit) {
+    const item = cart[index];
+    item.donVi = unit;
+    item.heSo = unit === "Hop" ? item.heSoHop : (unit === "Vi" ? item.heSoVi : 1);
+    renderCart();
+  }
+
+  function updateQty(index, qty) {
+    cart[index].soLuong = Math.max(1, parseInt(qty) || 1);
+    renderCart();
+  }
+
+  function removeItem(index) {
+    cart.splice(index, 1);
+    renderCart();
+  }
+
+  function renderCart() {
+    let total = 0;
+    document.getElementById("cart-body").innerHTML = cart.map((item, idx) => {
+      const unitPrice = item.giaVien * item.heSo;
+      const lineTotal = unitPrice * item.soLuong;
+      total += lineTotal;
+      return `
+        <tr>
+          <td class="fw-bold">${item.tenThuoc}</td>
+          <td>
+            <select class="form-select form-select-sm" onchange="updateUnit(${idx}, this.value)">
+              <option value="Vien" ${item.donVi === "Vien" ? "selected" : ""}>Viên</option>
+              <option value="Vi" ${item.donVi === "Vi" ? "selected" : ""}>Vỉ (${item.heSoVi}v)</option>
+              <option value="Hop" ${item.donVi === "Hop" ? "selected" : ""}>Hộp (${item.heSoHop}v)</option>
+            </select>
+          </td>
+          <td><input type="number" class="form-control form-control-sm" value="${item.soLuong}" min="1" onchange="updateQty(${idx}, this.value)"></td>
+          <td>${unitPrice.toLocaleString("vi-VN")} đ</td>
+          <td class="fw-bold">${lineTotal.toLocaleString("vi-VN")} đ</td>
+          <td><button class="btn btn-sm btn-outline-danger" onclick="removeItem(${idx})">X</button></td>
+        </tr>
+      `;
+    }).join("");
+
+    document.getElementById("grand-total").innerText = total.toLocaleString("vi-VN") + " đ";
+    document.getElementById("grand-total").dataset.raw = total;
+    calcChange();
+  }
+
+  function calcChange() {
+    const total = parseInt(document.getElementById("grand-total").dataset.raw || 0);
+    const given = parseInt(document.getElementById("cash-given").value || 0);
+    const change = Math.max(0, given - total);
+    document.getElementById("cash-change").innerText = change.toLocaleString("vi-VN") + " đ";
+  }
+
+  async function lookupCustomer() {
+    const sdt = document.getElementById("customer-phone").value.trim();
+    if (!sdt) return;
+
+    const customer = await apiRequest(`/khach-hang/phone/${sdt}`) || (
+      sdt === "0912345678"
+        ? { MaKH: 1, HoTen: "Nguyễn Văn An", SoDienThoai: "0912345678", GhiChuYTe: "Dị ứng nặng với Aspirin và Penicillin" }
+        : null
+    );
+
+    const infoEl = document.getElementById("customer-info");
+    const alertEl = document.getElementById("allergy-alert");
+
+    if (customer) {
+      selectedCustomer = customer;
+      infoEl.innerHTML = `Khách hàng: <strong class="text-dark">${customer.HoTen}</strong> (${customer.SoDienThoai})`;
+      if (customer.GhiChuYTe) {
+        alertEl.innerText = `CẢNH BÁO Y TẾ: ${customer.GhiChuYTe}`;
+        alertEl.classList.remove("d-none");
+      } else {
+        alertEl.classList.add("d-none");
+      }
+    } else {
+      selectedCustomer = null;
+      infoEl.innerHTML = `<span class="text-danger">Chưa có hồ sơ SĐT này (Tính là khách vãng lai)</span>`;
+      alertEl.classList.add("d-none");
+    }
+  }
+
+  async function checkoutAndPrint() {
+    if (cart.length === 0) { alert("Giỏ hàng đang trống!"); return; }
+
+    const payload = {
+      maKH: selectedCustomer?.MaKH || null,
+      danhSachMua: cart.map(item => ({
+        maThuoc: item.maThuoc,
+        donVi: item.donVi,
+        soLuong: item.soLuong,
+        heSoQuyDoi: item.heSo,
+        donGiaCoBan: item.giaVien
+      }))
+    };
+
+    const res = await apiRequest("/hoa-don", {
+      method: "POST",
+      body: JSON.stringify(payload)
+    });
+
+    const maHD = res?.maHD || "HD-" + Date.now().toString().slice(-6);
+    const total = parseInt(document.getElementById("grand-total").dataset.raw || 0);
+
+    document.getElementById("print-meta").innerText =
+      `Mã HĐ: ${maHD} | Ngày: ${new Date().toLocaleString("vi-VN")} | Khách: ${selectedCustomer?.HoTen || "Khách lẻ"}`;
+
+    document.getElementById("print-items").innerHTML = cart.map(item => {
+      const unitPrice = item.giaVien * item.heSo;
+      return `
+        <tr>
+          <td>${item.tenThuoc}</td>
+          <td>${item.donVi}</td>
+          <td>${item.soLuong}</td>
+          <td>${unitPrice.toLocaleString("vi-VN")}</td>
+          <td>${(unitPrice * item.soLuong).toLocaleString("vi-VN")}</td>
+        </tr>
+      `;
+    }).join("");
+
+    document.getElementById("print-total").innerText = `TỔNG CỘNG: ${total.toLocaleString("vi-VN")} VNĐ`;
+
+    window.print();
+
+    cart = [];
+    renderCart();
+  }
+</script>
+</body>
+</html>
