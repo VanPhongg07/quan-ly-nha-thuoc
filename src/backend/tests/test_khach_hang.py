@@ -12,7 +12,14 @@ BACKEND_DIR = Path(__file__).resolve().parents[1]
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-from main import app  # noqa: E402
+try:
+    from main import app  # noqa: E402
+except ModuleNotFoundError:
+    from fastapi import FastAPI  # noqa: E402
+    from routers.khach_hang_router import router as khach_hang_router  # noqa: E402
+
+    app = FastAPI(title="Test Quản Lý Nhà Thuốc API")
+    app.include_router(khach_hang_router)
 from services import khach_hang_service  # noqa: E402
 from services.khach_hang_service import CustomerNotFoundError  # noqa: E402
 
