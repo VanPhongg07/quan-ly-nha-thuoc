@@ -12,13 +12,13 @@ def get_odbc_driver():
     return drivers[0] if drivers else 'ODBC Driver 17 for SQL Server'
 
 def get_db_connection():
-    driver = get_odbc_driver()
+    server = os.getenv("DB_SERVER", "localhost")
+    database = os.getenv("DB_NAME", "QLNHATHUOC")
     conn_str = (
-        f"DRIVER={{{driver}}};"
-        f"SERVER={os.getenv('DB_SERVER')},{os.getenv('DB_PORT')};"
-        f"DATABASE={os.getenv('DB_NAME')};"
-        f"UID={os.getenv('DB_USER')};"
-        f"PWD={os.getenv('DB_PASSWORD')};"
-        "Encrypt=no;TrustServerCertificate=yes;"
+        f"DRIVER={{ODBC Driver 18 for SQL Server}};"
+        f"SERVER={server};"
+        f"DATABASE={database};"
+        f"Trusted_Connection=yes;"
+        f"TrustServerCertificate=yes;"
     )
     return pyodbc.connect(conn_str)
