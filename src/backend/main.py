@@ -2,6 +2,8 @@ from decimal import Decimal
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from config.db import get_db_connection
+from routers.api_router import router as api_router
+from routers.khach_hang_router import router as khach_hang_router
 
 app = FastAPI(title="Quản Lý Nhà Thuốc API")
 
@@ -12,6 +14,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(api_router)
+app.include_router(khach_hang_router)
 
 @app.get("/")
 def home():

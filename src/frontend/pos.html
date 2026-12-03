@@ -191,6 +191,9 @@
         <a href="pos.html" class="btn btn-light text-primary lc-nav-btn btn-sm">
           <i class="bi bi-cart-check me-1"></i>Quầy POS
         </a>
+        <a href="khach-hang.html" class="btn btn-outline-light lc-nav-btn btn-sm">
+          <i class="bi bi-people-fill me-1"></i>Khách hàng
+        </a>
       </div>
     </div>
   </div>
@@ -219,11 +222,22 @@
       <div class="lc-card p-3 mb-3">
         <div class="d-flex justify-content-between align-items-center mb-2">
           <span class="fw-bold text-primary"><i class="bi bi-person-vcard me-1"></i>Thông tin Khách hàng</span>
-          <small class="text-muted">Thử: 0912345678</small>
+          <div class="d-flex gap-1">
+            <button type="button" class="btn btn-outline-primary btn-sm rounded-pill py-0 px-2"
+                    onclick="openQuickCustomerModal()">
+              <i class="bi bi-person-plus me-1"></i>Thêm KH
+            </button>
+            <button type="button" id="btn-pos-history"
+                    class="btn btn-outline-secondary btn-sm rounded-pill py-0 px-2"
+                    onclick="openPosHistoryModal()" disabled>
+              <i class="bi bi-clock-history me-1"></i>Đơn cũ
+            </button>
+          </div>
         </div>
         <div class="input-group input-group-sm mb-2">
           <input type="text" id="customer-phone" class="form-control rounded-start-pill ps-3"
-                 placeholder="Nhập SĐT khách hàng...">
+                 placeholder="Nhập SĐT (VD: 0905123456)..."
+                 onkeydown="if (event.key === 'Enter') lookupCustomer()">
           <button class="btn btn-primary rounded-end-pill px-3 fw-semibold" onclick="lookupCustomer()">
             Tra cứu
           </button>
@@ -297,6 +311,63 @@
   <p class="text-center small mt-3">Cảm ơn quý khách! Vui lòng kiểm tra kỹ hạn sử dụng và số lượng thuốc trước khi rời quầy.</p>
 </div>
 
+<!-- Modal Thêm nhanh Khách hàng tại Quầy POS -->
+<div class="modal fade" id="quickCustomerModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow rounded-4">
+      <div class="modal-header border-0 pb-0">
+        <h5 class="modal-title fw-bold">Thêm nhanh khách hàng thân thiết</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+      </div>
+      <form onsubmit="submitQuickCustomer(event)">
+        <div class="modal-body">
+          <div id="pos-cust-error" class="alert alert-danger py-2 px-3 small d-none"></div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Họ tên <span class="text-danger">*</span></label>
+            <input type="text" id="pos-cust-name" class="form-control form-control-sm" required maxlength="100">
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Số điện thoại <span class="text-danger">*</span></label>
+            <input type="text" id="pos-cust-phone" class="form-control form-control-sm" required maxlength="15">
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Địa chỉ</label>
+            <input type="text" id="pos-cust-addr" class="form-control form-control-sm" maxlength="255">
+          </div>
+          <div>
+            <label class="form-label small fw-semibold text-danger">Ghi chú dị ứng</label>
+            <textarea id="pos-cust-allergy" class="form-control form-control-sm" rows="2" maxlength="255"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer border-0 pt-0">
+          <button type="button" class="btn btn-light btn-sm rounded-pill px-3" data-bs-dismiss="modal">Hủy</button>
+          <button type="submit" class="btn btn-primary btn-sm rounded-pill px-4 fw-semibold">Lưu &amp; Chọn khách</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Xem lại đơn thuốc cũ tại Quầy POS cho Dược sĩ -->
+<div class="modal fade" id="posHistoryModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content border-0 shadow rounded-4">
+      <div class="modal-header bg-primary text-white rounded-top-4">
+        <h5 class="modal-title fw-bold mb-0">
+          <i class="bi bi-clipboard2-pulse me-2"></i>Lịch sử đơn thuốc cũ của khách hàng
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
+      </div>
+      <div class="modal-body" id="pos-history-body"></div>
+      <div class="modal-footer border-0">
+        <a href="khach-hang.html" class="btn btn-outline-primary btn-sm rounded-pill px-3">Quản lý chi tiết</a>
+        <button type="button" class="btn btn-primary btn-sm rounded-pill px-4" data-bs-dismiss="modal">Đóng</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="js/api.js"></script>
 <script src="js/drugs-data.js"></script>
 <script>
@@ -476,30 +547,149 @@
     document.getElementById("cash-change").innerText = change.toLocaleString("vi-VN") + "đ";
   }
 
-  async function lookupCustomer() {
-    const sdt = document.getElementById("customer-phone").value.trim();
-    if (!sdt) return;
+  function escapePosHtml(value) {
+    return String(value ?? "")
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("'", "&#39;");
+  }
 
-    const apiCust = await apiRequest(`/khach-hang/phone/${sdt}`);
-    const customer = apiCust || SAMPLE_CUSTOMERS.find(c => c.SoDienThoai === sdt) || null;
-
+  function applySelectedCustomer(customer, fallbackPhone = "") {
     const infoEl = document.getElementById("customer-info");
     const alertEl = document.getElementById("allergy-alert");
+    const histBtn = document.getElementById("btn-pos-history");
 
     if (customer) {
       selectedCustomer = customer;
-      infoEl.innerHTML = `<i class="bi bi-check-circle-fill text-success me-1"></i><strong>${customer.HoTen}</strong> (${customer.SoDienThoai})`;
-      if (customer.GhiChuYTe) {
-        alertEl.innerHTML = `<i class="bi bi-exclamation-triangle-fill me-1"></i>CẢNH BÁO Y TẾ: ${customer.GhiChuYTe}`;
+      histBtn.disabled = false;
+      infoEl.innerHTML = `<i class="bi bi-check-circle-fill text-success me-1"></i><strong>${escapePosHtml(customer.HoTen)}</strong> (${escapePosHtml(customer.SoDienThoai)})`;
+      const allergy = customer.GhiChuDiUng || customer.GhiChuYTe;
+      if (allergy) {
+        alertEl.innerHTML = `<i class="bi bi-exclamation-triangle-fill me-1"></i>CẢNH BÁO DỊ ỨNG: ${escapePosHtml(allergy)}`;
         alertEl.classList.remove("d-none");
       } else {
         alertEl.classList.add("d-none");
       }
     } else {
       selectedCustomer = null;
-      infoEl.innerHTML = `<span class="text-danger">Chưa có hồ sơ SĐT ${sdt} (Tính là khách vãng lai)</span>`;
+      histBtn.disabled = true;
+      infoEl.innerHTML = `<span class="text-danger">Chưa có hồ sơ SĐT ${escapePosHtml(fallbackPhone)} (Tính là khách vãng lai)</span>`;
       alertEl.classList.add("d-none");
     }
+  }
+
+  async function lookupCustomer() {
+    const sdt = document.getElementById("customer-phone").value.trim();
+    if (!sdt) return;
+
+    const apiCust = await apiRequest(`/khach-hang/phone/${encodeURIComponent(sdt)}`);
+    const customer = (apiCust && (apiCust.data || apiCust)) || SAMPLE_CUSTOMERS.find(c => c.SoDienThoai === sdt) || null;
+    applySelectedCustomer(customer, sdt);
+  }
+
+  function openQuickCustomerModal() {
+    document.getElementById("pos-cust-error").classList.add("d-none");
+    document.getElementById("pos-cust-name").value = "";
+    document.getElementById("pos-cust-phone").value = document.getElementById("customer-phone").value.trim();
+    document.getElementById("pos-cust-addr").value = "";
+    document.getElementById("pos-cust-allergy").value = "";
+    new bootstrap.Modal(document.getElementById("quickCustomerModal")).show();
+  }
+
+  async function submitQuickCustomer(event) {
+    event.preventDefault();
+    const errEl = document.getElementById("pos-cust-error");
+    errEl.classList.add("d-none");
+
+    const payload = {
+      hoTen: document.getElementById("pos-cust-name").value.trim(),
+      soDienThoai: document.getElementById("pos-cust-phone").value.trim(),
+      diaChi: document.getElementById("pos-cust-addr").value.trim() || null,
+      ghiChuDiUng: document.getElementById("pos-cust-allergy").value.trim() || null
+    };
+
+    try {
+      const res = await apiRequestStrict("/khach-hang", {
+        method: "POST",
+        body: JSON.stringify(payload)
+      });
+      const created = res.data;
+      document.getElementById("customer-phone").value = created.SoDienThoai;
+      applySelectedCustomer(created);
+      bootstrap.Modal.getInstance(document.getElementById("quickCustomerModal")).hide();
+    } catch (err) {
+      if (err.isNetworkError) {
+        const cleanPhone = payload.soDienThoai.replace(/[\s.-]+/g, "");
+        if (SAMPLE_CUSTOMERS.some(c => c.SoDienThoai === cleanPhone)) {
+          errEl.innerText = `Số điện thoại '${cleanPhone}' đã tồn tại.`;
+          errEl.classList.remove("d-none");
+          return;
+        }
+        const created = {
+          MaKH: SAMPLE_CUSTOMERS.reduce((m, c) => Math.max(m, c.MaKH), 0) + 1,
+          HoTen: payload.hoTen,
+          SoDienThoai: cleanPhone,
+          DiaChi: payload.diaChi,
+          GhiChuDiUng: payload.ghiChuDiUng,
+          NgayTao: new Date().toISOString()
+        };
+        SAMPLE_CUSTOMERS.push(created);
+        document.getElementById("customer-phone").value = created.SoDienThoai;
+        applySelectedCustomer(created);
+        bootstrap.Modal.getInstance(document.getElementById("quickCustomerModal")).hide();
+      } else {
+        errEl.innerText = err.message;
+        errEl.classList.remove("d-none");
+      }
+    }
+  }
+
+  async function openPosHistoryModal() {
+    if (!selectedCustomer) return;
+    const bodyEl = document.getElementById("pos-history-body");
+    const apiRes = await apiRequest(`/khach-hang/${selectedCustomer.MaKH}/lich-su`);
+    const historyData = (apiRes && apiRes.data) || {
+      khachHang: selectedCustomer,
+      lichSuHoaDon: SAMPLE_CUSTOMER_HISTORIES[selectedCustomer.MaKH] || []
+    };
+    const orders = historyData.lichSuHoaDon || [];
+    const allergy = selectedCustomer.GhiChuDiUng || selectedCustomer.GhiChuYTe;
+
+    bodyEl.innerHTML = `
+      <div class="mb-3">
+        <div class="fw-bold fs-6">${escapePosHtml(selectedCustomer.HoTen)} (${escapePosHtml(selectedCustomer.SoDienThoai)})</div>
+        ${allergy ? `<div class="alert alert-danger py-2 px-3 small fw-bold mt-2 mb-0"><i class="bi bi-exclamation-triangle-fill me-1"></i>${escapePosHtml(allergy)}</div>` : ""}
+      </div>
+      ${orders.length === 0
+        ? '<div class="text-center text-muted py-4 small">Khách hàng chưa có hóa đơn cũ.</div>'
+        : orders.map(hd => `
+          <div class="border rounded-3 p-3 mb-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <div>
+                <span class="fw-bold text-primary">Hóa đơn #${hd.MaHD}</span>
+                <small class="text-muted ms-2">${new Date(hd.NgayLap).toLocaleString("vi-VN")}</small>
+              </div>
+              <span class="fw-bold text-dark">${Number(hd.TongTien || 0).toLocaleString("vi-VN")}đ</span>
+            </div>
+            ${hd.ThongTinDonBacSi ? `<div class="small text-danger fw-semibold mb-2"><i class="bi bi-file-medical me-1"></i>${escapePosHtml(hd.ThongTinDonBacSi)}</div>` : ""}
+            <ul class="list-group list-group-flush small">
+              ${(hd.chiTietThuoc || []).map(it => `
+                <li class="list-group-item d-flex justify-content-between px-0">
+                  <span>
+                    <strong>${escapePosHtml(it.TenThuoc)}</strong>
+                    ${it.LaThuocKeDon ? '<span class="badge badge-rx ms-1">Rx</span>' : ""}
+                    <span class="text-muted"> • Lô ${escapePosHtml(it.SoLo)}</span>
+                  </span>
+                  <span>${it.SoLuongBan} ${escapePosHtml(it.DonViBanLe)} (${Number(it.ThanhTien || 0).toLocaleString("vi-VN")}đ)</span>
+                </li>
+              `).join("")}
+            </ul>
+          </div>
+        `).join("")}
+    `;
+    new bootstrap.Modal(document.getElementById("posHistoryModal")).show();
   }
 
   async function checkoutAndPrint() {
@@ -553,6 +743,12 @@
 
   initCategories();
   renderCatalog();
+
+  const initialPhone = new URLSearchParams(window.location.search).get("sdt");
+  if (initialPhone) {
+    document.getElementById("customer-phone").value = initialPhone;
+    lookupCustomer();
+  }
 </script>
 </body>
 </html>
