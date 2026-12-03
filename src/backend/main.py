@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from routers import auth_router, thuoc_router, ncc_router
+from routers import api_router, auth_router, ncc_router, thuoc_router
 
 app = FastAPI(title="Quản Lý Nhà Thuốc API")
 
@@ -15,6 +15,7 @@ app.add_middleware(
 app.include_router(auth_router.router)
 app.include_router(thuoc_router.router)
 app.include_router(ncc_router.router)
+app.include_router(api_router.router)
 
 @app.get("/")
 def home():

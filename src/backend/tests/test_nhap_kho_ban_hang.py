@@ -14,7 +14,14 @@ BACKEND_DIR = Path(__file__).resolve().parents[1]
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-from main import app  # noqa: E402
+try:
+    from main import app  # noqa: E402
+except ModuleNotFoundError:
+    from fastapi import FastAPI  # noqa: E402
+    from routers.api_router import router as api_router  # noqa: E402
+
+    app = FastAPI(title="Test Quản Lý Nhà Thuốc API")
+    app.include_router(api_router)
 from routers.api_router import (  # noqa: E402
     ChiTietBanModel,
     ChiTietNhapModel,
