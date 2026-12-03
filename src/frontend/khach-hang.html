@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Khách Hàng Thân Thiết - Hệ Thống Nhà Thuốc</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <style>
+    :root {
+      --lc-blue: #1250dc;
+      --lc-blue-dark: #0b3aa8;
+      --lc-blue-soft: #eaf1ff;
+      --lc-bg: #edf0f3;
+    }
+    body {
+      background-color: var(--lc-bg);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+    .lc-header {
+      background: linear-gradient(180deg, #1b65f2 0%, var(--lc-blue) 100%);
+      color: #fff;
+      box-shadow: 0 3px 12px rgba(18, 80, 220, 0.2);
+    }
+    .lc-logo-box {
+      background: #fff;
+      color: var(--lc-blue);
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      font-weight: 800;
+    }
+    .lc-nav-btn {
+      border-radius: 50px;
+      font-weight: 600;
+      padding: 7px 16px;
+    }
+    .lc-card {
+      background: #fff;
+      border: none;
+      border-radius: 16px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+    }
+    .lc-search-input {
+      border-radius: 50px 0 0 50px;
+      padding-left: 18px;
+    }
+    .lc-search-btn {
+      border-radius: 0 50px 50px 0;
+    }
+    .badge-allergy {
+      background: #fff1f2;
+      color: #be123c;
+      border: 1px solid #fecdd3;
+      white-space: normal;
+      text-align: left;
+    }
+    .invoice-item-btn {
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      background: #fff;
+      text-align: left;
+      transition: all 0.15s;
+    }
+    .invoice-item-btn:hover {
+      border-color: var(--lc-blue);
+      background: #f8faff;
+    }
+    .invoice-item-btn.active {
+      border-color: var(--lc-blue);
+      background: var(--lc-blue-soft);
+      box-shadow: 0 0 0 1px var(--lc-blue);
+    }
+    .badge-rx {
+      background: #fff1f2;
+      color: #e11d48;
+      border: 1px solid #fecdd3;
+      font-size: 0.72rem;
+    }
+  </style>
+</head>
+<body>
+
+<header class="lc-header py-3 px-4 sticky-top">
+  <div class="container-fluid d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div class="d-flex align-items-center gap-2">
+      <div class="lc-logo-box"><i class="bi bi-capsule-pill"></i></div>
+      <div>
+        <div class="fw-bold lh-1 fs-6">NHÀ THUỐC LONG CHÂU</div>
+        <small class="opacity-75" style="font-size: 0.75rem;">Tra cứu Khách hàng Thân thiết &amp; Lịch sử Đơn thuốc</small>
+      </div>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="dashboard.html" class="btn btn-outline-light lc-nav-btn btn-sm">
+        <i class="bi bi-bar-chart-line me-1"></i>Dashboard
+      </a>
+      <a href="pos.html" class="btn btn-outline-light lc-nav-btn btn-sm">
+        <i class="bi bi-cart-check me-1"></i>Quầy POS
+      </a>
+      <a href="khach-hang.html" class="btn btn-light text-primary lc-nav-btn btn-sm">
+        <i class="bi bi-people-fill me-1"></i>Khách hàng
+      </a>
+    </div>
+  </div>
+</header>
+
+<div class="container-fluid p-4">
+  <div class="lc-card p-3 p-md-4 mb-4">
+    <div class="row g-3 align-items-center">
+      <div class="col-lg-5">
+        <h5 class="fw-bold mb-1 text-dark">
+          <i class="bi bi-person-lines-fill text-primary me-2"></i>Danh bạ Khách hàng Thân thiết
+        </h5>
+        <div class="d-flex align-items-center gap-2 small text-muted">
+          <span>Tra cứu nhanh tiền sử dị ứng và lịch sử đơn thuốc cũ cho Dược sĩ.</span>
+          <span class="badge bg-light text-secondary border" id="mode-badge">Đang tải...</span>
+        </div>
+      </div>
+
+      <div class="col-lg-4">
+        <div class="input-group">
+          <input type="text" id="customer-search" class="form-control lc-search-input"
+                 placeholder="Tìm theo tên, số điện thoại hoặc địa chỉ..."
+                 onkeydown="if (event.key === 'Enter') searchCustomers()">
+          <button class="btn btn-primary lc-search-btn px-3 fw-semibold" onclick="searchCustomers()">
+            <i class="bi bi-search me-1"></i>Tìm
+          </button>
+        </div>
+      </div>
+
+      <div class="col-lg-3 d-flex justify-content-lg-end gap-2">
+        <button class="btn btn-outline-secondary rounded-pill px-3" onclick="resetSearch()">
+          <i class="bi bi-arrow-clockwise me-1"></i>Tất cả
+        </button>
+        <button class="btn btn-primary rounded-pill px-3 fw-semibold" onclick="openCustomerFormModal()">
+          <i class="bi bi-person-plus-fill me-1"></i>Thêm khách hàng
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="lc-card p-3 p-md-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <span class="fw-bold text-secondary small text-uppercase">Kết quả tra cứu</span>
+      <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2" id="customer-count">0 khách hàng</span>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th style="width: 75px;">Mã KH</th>
+            <th>Họ và tên</th>
+            <th style="width: 140px;">Số điện thoại</th>
+            <th>Địa chỉ</th>
+            <th>Ghi chú dị ứng / Bệnh nền</th>
+            <th style="width: 145px;">Ngày tạo</th>
+            <th class="text-end" style="width: 240px;">Thao tác</th>
+          </tr>
+        </thead>
+        <tbody id="customers-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Thêm / Cập nhật Khách hàng -->
+<div class="modal fade" id="customerFormModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow rounded-4">
+      <div class="modal-header border-0 pb-0">
+        <h5 class="modal-title fw-bold" id="customerFormTitle">Thêm khách hàng thân thiết</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+      </div>
+      <form onsubmit="submitCustomerForm(event)">
+        <div class="modal-body">
+          <input type="hidden" id="form-ma-kh">
+          <div id="form-error" class="alert alert-danger py-2 px-3 small d-none"></div>
+
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Họ và tên <span class="text-danger">*</span></label>
+            <input type="text" id="form-ho-ten" class="form-control" required maxlength="100" placeholder="VD: Phạm Minh Tuấn">
+          </div>
+
+          <div class="row g-2 mb-3">
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Số điện thoại <span class="text-danger">*</span></label>
+              <input type="text" id="form-sdt" class="form-control" required maxlength="15" placeholder="VD: 0905123456">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small fw-semibold">Năm sinh</label>
+              <input type="number" id="form-nam-sinh" class="form-control" min="1900" max="2026" placeholder="1990">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small fw-semibold">Giới tính</label>
+              <select id="form-gioi-tinh" class="form-select">
+                <option value="">--</option>
+                <option value="Nam">Nam</option>
+                <option value="Nữ">Nữ</option>
+                <option value="Khác">Khác</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Địa chỉ</label>
+            <input type="text" id="form-dia-chi" class="form-control" maxlength="255" placeholder="Số nhà, đường, quận/huyện, tỉnh/thành">
+          </div>
+
+          <div class="mb-1">
+            <label class="form-label small fw-semibold text-danger">
+              <i class="bi bi-exclamation-triangle-fill me-1"></i>Ghi chú dị ứng / Tiền sử bệnh
+            </label>
+            <textarea id="form-di-ung" class="form-control" rows="2" maxlength="255"
+                      placeholder="VD: Dị ứng kháng sinh nhóm Penicillin, tránh Aspirin..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer border-0 pt-0">
+          <button type="button" class="btn btn-light rounded-pill px-3" data-bs-dismiss="modal">Hủy</button>
+          <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold" id="form-submit-btn">Lưu thông tin</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Xem Lịch Sử Hóa Đơn & Chi Tiết Đơn Thuốc Cũ cho Dược sĩ -->
+<div class="modal fade" id="historyModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content border-0 shadow rounded-4">
+      <div class="modal-header bg-primary text-white rounded-top-4">
+        <div>
+          <h5 class="modal-title fw-bold mb-0">
+            <i class="bi bi-clipboard2-pulse me-2"></i>Lịch sử hóa đơn &amp; Đơn thuốc cũ
+          </h5>
+          <small class="opacity-75" id="history-subtitle">Hồ sơ khách hàng</small>
+        </div>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
+      </div>
+      <div class="modal-body p-4">
+        <div id="history-allergy-banner" class="alert alert-danger fw-semibold d-none mb-3 rounded-3"></div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-md-4">
+            <div class="bg-light rounded-3 p-3 h-100">
+              <div class="small text-muted">Khách hàng</div>
+              <div class="fw-bold fs-6" id="history-cust-name">-</div>
+              <div class="small text-secondary" id="history-cust-meta">-</div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="bg-light rounded-3 p-3 h-100">
+              <div class="small text-muted">Số hóa đơn đã mua</div>
+              <div class="fw-bold fs-4 text-primary" id="history-total-orders">0</div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="bg-light rounded-3 p-3 h-100">
+              <div class="small text-muted">Tổng chi tiêu tích lũy</div>
+              <div class="fw-bold fs-4 text-success" id="history-total-spent">0đ</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-3">
+          <div class="col-lg-5">
+            <div class="fw-bold small text-uppercase text-secondary mb-2">Danh sách hóa đơn cũ</div>
+            <div class="d-flex flex-column gap-2" id="history-invoice-list" style="max-height: 360px; overflow-y: auto;"></div>
+          </div>
+          <div class="col-lg-7">
+            <div class="fw-bold small text-uppercase text-secondary mb-2">Chi tiết thuốc trong đơn đã chọn</div>
+            <div class="border rounded-3 p-3 bg-light-subtle" id="history-invoice-detail">
+              <div class="text-center text-muted py-5 small">Chọn một hóa đơn bên trái để xem chi tiết đơn thuốc cũ.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer border-0">
+        <a href="pos.html" id="history-open-pos-btn" class="btn btn-outline-primary rounded-pill px-3 fw-semibold">
+          <i class="bi bi-cart-check me-1"></i>Chọn khách tại Quầy POS
+        </a>
+        <button type="button" class="btn btn-primary rounded-pill px-4" data-bs-dismiss="modal">Đóng</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="js/api.js"></script>
+<script src="js/drugs-data.js"></script>
+<script>
+  let localDemoCustomers = SAMPLE_CUSTOMERS.map(c => ({ ...c }));
+  let currentCustomers = [];
+  let activeHistoryInvoices = [];
+  let isLiveBackend = false;
+
+  const customerFormModal = new bootstrap.Modal(document.getElementById("customerFormModal"));
+  const historyModal = new bootstrap.Modal(document.getElementById("historyModal"));
+
+  function escapeHtml(value) {
+    return String(value ?? "")
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("'", "&#39;");
+  }
+
+  function formatDateTime(isoStr) {
+    if (!isoStr) return "-";
+    const dt = new Date(isoStr);
+    return Number.isNaN(dt.getTime()) ? escapeHtml(isoStr) : dt.toLocaleString("vi-VN");
+  }
+
+  function formatMoney(amount) {
+    return Number(amount || 0).toLocaleString("vi-VN") + "đ";
+  }
+
+  function setModeBadge(live) {
+    isLiveBackend = live;
+    const badge = document.getElementById("mode-badge");
+    badge.className = live
+      ? "badge bg-success-subtle text-success border border-success-subtle"
+      : "badge bg-warning-subtle text-dark border border-warning-subtle";
+    badge.innerText = live ? "Live FastAPI" : "Demo/Offline";
+  }
+
+  async function loadCustomers(keyword = "") {
+    const query = keyword.trim() ? `?q=${encodeURIComponent(keyword.trim())}` : "";
+    try {
+      const res = await apiRequestStrict(`/khach-hang${query}`);
+      setModeBadge(true);
+      currentCustomers = res.data || [];
+    } catch (err) {
+      if (!err.isNetworkError && err.status !== 404) {
+        alert(err.message);
+        return;
+      }
+      setModeBadge(false);
+      const q = keyword.trim().toLowerCase();
+      currentCustomers = localDemoCustomers.filter(c =>
+        !q ||
+        c.HoTen.toLowerCase().includes(q) ||
+        c.SoDienThoai.includes(q) ||
+        (c.DiaChi || "").toLowerCase().includes(q)
+      );
+    }
+    renderCustomersTable();
+  }
+
+  function renderCustomersTable() {
+    document.getElementById("customer-count").innerText = `${currentCustomers.length} khách hàng`;
+    const tbody = document.getElementById("customers-tbody");
+
+    if (currentCustomers.length === 0) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="7" class="text-center text-muted py-5">
+            <i class="bi bi-search fs-2 d-block mb-2 opacity-50"></i>
+            Không tìm thấy khách hàng phù hợp.
+          </td>
+        </tr>`;
+      return;
+    }
+
+    tbody.innerHTML = currentCustomers.map(c => {
+      const allergy = c.GhiChuDiUng || c.GhiChuYTe || "";
+      const metaParts = [c.GioiTinh, c.NamSinh ? `Sinh ${c.NamSinh}` : ""].filter(Boolean).join(" • ");
+      return `
+        <tr>
+          <td class="fw-bold text-primary">#${c.MaKH}</td>
+          <td>
+            <div class="fw-semibold text-dark">${escapeHtml(c.HoTen)}</div>
+            ${metaParts ? `<small class="text-muted">${escapeHtml(metaParts)}</small>` : ""}
+          </td>
+          <td><span class="badge bg-light text-dark border px-2 py-1">${escapeHtml(c.SoDienThoai)}</span></td>
+          <td class="small text-secondary">${escapeHtml(c.DiaChi || "Chưa cập nhật")}</td>
+          <td>
+            ${allergy
+              ? `<span class="badge badge-allergy px-2 py-1"><i class="bi bi-exclamation-triangle-fill me-1"></i>${escapeHtml(allergy)}</span>`
+              : `<span class="text-muted small">Không có</span>`}
+          </td>
+          <td class="small text-muted">${formatDateTime(c.NgayTao)}</td>
+          <td class="text-end">
+            <div class="btn-group btn-group-sm">
+              <button class="btn btn-outline-primary" onclick="openHistoryModal(${c.MaKH})">
+                <i class="bi bi-receipt-cutoff me-1"></i>Đơn cũ
+              </button>
+              <button class="btn btn-outline-secondary" onclick="openCustomerFormModal(${c.MaKH})" title="Chỉnh sửa">
+                <i class="bi bi-pencil-square"></i>
+              </button>
+              <button class="btn btn-outline-danger" onclick="deleteCustomer(${c.MaKH})" title="Xóa">
+                <i class="bi bi-trash"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  function searchCustomers() {
+    loadCustomers(document.getElementById("customer-search").value);
+  }
+
+  function resetSearch() {
+    document.getElementById("customer-search").value = "";
+    loadCustomers("");
+  }
+
+  function openCustomerFormModal(maKH = null) {
+    const errEl = document.getElementById("form-error");
+    errEl.classList.add("d-none");
+    errEl.innerText = "";
+
+    const customer = maKH ? currentCustomers.find(c => c.MaKH === maKH) : null;
+    document.getElementById("customerFormTitle").innerText = customer
+      ? `Cập nhật hồ sơ #${customer.MaKH}`
+      : "Thêm khách hàng thân thiết";
+    document.getElementById("form-ma-kh").value = customer ? customer.MaKH : "";
+    document.getElementById("form-ho-ten").value = customer ? customer.HoTen : "";
+    document.getElementById("form-sdt").value = customer ? customer.SoDienThoai : "";
+    document.getElementById("form-nam-sinh").value = customer?.NamSinh || "";
+    document.getElementById("form-gioi-tinh").value = customer?.GioiTinh || "";
+    document.getElementById("form-dia-chi").value = customer?.DiaChi || "";
+    document.getElementById("form-di-ung").value = customer?.GhiChuDiUng || customer?.GhiChuYTe || "";
+
+    customerFormModal.show();
+  }
+
+  async function submitCustomerForm(event) {
+    event.preventDefault();
+    const errEl = document.getElementById("form-error");
+    errEl.classList.add("d-none");
+
+    const maKH = document.getElementById("form-ma-kh").value;
+    const namSinhRaw = document.getElementById("form-nam-sinh").value.trim();
+    const payload = {
+      hoTen: document.getElementById("form-ho-ten").value.trim(),
+      soDienThoai: document.getElementById("form-sdt").value.trim(),
+      diaChi: document.getElementById("form-dia-chi").value.trim() || null,
+      namSinh: namSinhRaw ? parseInt(namSinhRaw, 10) : null,
+      gioiTinh: document.getElementById("form-gioi-tinh").value || null,
+      ghiChuDiUng: document.getElementById("form-di-ung").value.trim() || null
+    };
+
+    try {
+      if (isLiveBackend) {
+        const endpoint = maKH ? `/khach-hang/${maKH}` : "/khach-hang";
+        const method = maKH ? "PUT" : "POST";
+        await apiRequestStrict(endpoint, { method, body: JSON.stringify(payload) });
+      } else {
+        const cleanPhone = payload.soDienThoai.replace(/[\s.-]+/g, "");
+        if (!/^(\+?84|0)[0-9]{8,12}$/.test(cleanPhone)) {
+          throw new Error("Số điện thoại không hợp lệ (ví dụ: 0905123456).");
+        }
+        const dup = localDemoCustomers.find(
+          c => c.SoDienThoai === cleanPhone && String(c.MaKH) !== String(maKH)
+        );
+        if (dup) {
+          throw new Error(`Số điện thoại '${cleanPhone}' đã được đăng ký cho khách hàng khác.`);
+        }
+        if (maKH) {
+          const idx = localDemoCustomers.findIndex(c => String(c.MaKH) === String(maKH));
+          if (idx >= 0) {
+            localDemoCustomers[idx] = {
+              ...localDemoCustomers[idx],
+              HoTen: payload.hoTen,
+              SoDienThoai: cleanPhone,
+              DiaChi: payload.diaChi,
+              NamSinh: payload.namSinh,
+              GioiTinh: payload.gioiTinh,
+              GhiChuDiUng: payload.ghiChuDiUng
+            };
+          }
+        } else {
+          const nextId = localDemoCustomers.reduce((m, c) => Math.max(m, c.MaKH), 0) + 1;
+          localDemoCustomers.unshift({
+            MaKH: nextId,
+            HoTen: payload.hoTen,
+            SoDienThoai: cleanPhone,
+            DiaChi: payload.diaChi,
+            NamSinh: payload.namSinh,
+            GioiTinh: payload.gioiTinh,
+            GhiChuDiUng: payload.ghiChuDiUng,
+            NgayTao: new Date().toISOString()
+          });
+        }
+      }
+      customerFormModal.hide();
+      await loadCustomers(document.getElementById("customer-search").value);
+    } catch (err) {
+      errEl.innerText = err.message || "Không thể lưu thông tin khách hàng.";
+      errEl.classList.remove("d-none");
+    }
+  }
+
+  async function deleteCustomer(maKH) {
+    const customer = currentCustomers.find(c => c.MaKH === maKH);
+    if (!customer) return;
+    if (!confirm(`Xác nhận xóa khách hàng "${customer.HoTen}" (${customer.SoDienThoai})?`)) {
+      return;
+    }
+
+    try {
+      if (isLiveBackend) {
+        await apiRequestStrict(`/khach-hang/${maKH}`, { method: "DELETE" });
+      } else {
+        if ((SAMPLE_CUSTOMER_HISTORIES[maKH] || []).length > 0) {
+          throw new Error(`Không thể xóa khách hàng '${customer.HoTen}' vì đã có lịch sử hóa đơn.`);
+        }
+        localDemoCustomers = localDemoCustomers.filter(c => c.MaKH !== maKH);
+      }
+      await loadCustomers(document.getElementById("customer-search").value);
+    } catch (err) {
+      alert(err.message || "Xóa khách hàng thất bại.");
+    }
+  }
+
+  async function openHistoryModal(maKH) {
+    let historyData = null;
+    try {
+      const res = await apiRequestStrict(`/khach-hang/${maKH}/lich-su`);
+      historyData = res.data;
+      setModeBadge(true);
+    } catch (err) {
+      if (!err.isNetworkError && err.status !== 404) {
+        alert(err.message);
+        return;
+      }
+      const customer = currentCustomers.find(c => c.MaKH === maKH) || localDemoCustomers.find(c => c.MaKH === maKH);
+      if (!customer) {
+        alert("Không tìm thấy hồ sơ khách hàng.");
+        return;
+      }
+      const orders = SAMPLE_CUSTOMER_HISTORIES[maKH] || [];
+      historyData = {
+        khachHang: customer,
+        tongSoHoaDon: orders.length,
+        tongChiTieu: orders.reduce((sum, o) => sum + Number(o.TongTien || 0), 0),
+        lichSuHoaDon: orders
+      };
+    }
+
+    const cust = historyData.khachHang;
+    const allergy = cust.GhiChuDiUng || cust.GhiChuYTe || "";
+    document.getElementById("history-subtitle").innerText = `Mã KH #${cust.MaKH} • ${cust.SoDienThoai}`;
+    document.getElementById("history-cust-name").innerText = cust.HoTen;
+    document.getElementById("history-cust-meta").innerText = [cust.SoDienThoai, cust.DiaChi].filter(Boolean).join(" • ");
+    document.getElementById("history-total-orders").innerText = historyData.tongSoHoaDon;
+    document.getElementById("history-total-spent").innerText = formatMoney(historyData.tongChiTieu);
+    document.getElementById("history-open-pos-btn").href = `pos.html?sdt=${encodeURIComponent(cust.SoDienThoai)}`;
+
+    const allergyBanner = document.getElementById("history-allergy-banner");
+    if (allergy) {
+      allergyBanner.innerHTML = `<i class="bi bi-exclamation-triangle-fill me-2"></i>CẢNH BÁO DỊ ỨNG / Y TẾ: ${escapeHtml(allergy)}`;
+      allergyBanner.classList.remove("d-none");
+    } else {
+      allergyBanner.classList.add("d-none");
+    }
+
+    activeHistoryInvoices = historyData.lichSuHoaDon || [];
+    renderHistoryInvoiceList(0);
+    historyModal.show();
+  }
+
+  function renderHistoryInvoiceList(selectedIdx = 0) {
+    const listEl = document.getElementById("history-invoice-list");
+    const detailEl = document.getElementById("history-invoice-detail");
+
+    if (activeHistoryInvoices.length === 0) {
+      listEl.innerHTML = `<div class="text-muted small py-4 text-center border rounded-3">Khách hàng chưa có hóa đơn nào.</div>`;
+      detailEl.innerHTML = `<div class="text-center text-muted py-5 small">Chưa có dữ liệu đơn thuốc cũ.</div>`;
+      return;
+    }
+
+    listEl.innerHTML = activeHistoryInvoices.map((hd, idx) => `
+      <button type="button" class="invoice-item-btn p-3 w-100 ${idx === selectedIdx ? 'active' : ''}"
+              onclick="renderHistoryInvoiceList(${idx})">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <span class="fw-bold text-primary">HĐ #${hd.MaHD}</span>
+          <span class="fw-bold text-dark">${formatMoney(hd.TongTien)}</span>
+        </div>
+        <div class="small text-muted">
+          <i class="bi bi-clock me-1"></i>${formatDateTime(hd.NgayLap)}
+        </div>
+        ${hd.ThongTinDonBacSi
+          ? `<div class="small text-danger mt-1 fw-semibold"><i class="bi bi-file-medical me-1"></i>${escapeHtml(hd.ThongTinDonBacSi)}</div>`
+          : `<div class="small text-secondary mt-1">Đơn bán lẻ (OTC)</div>`}
+      </button>
+    `).join("");
+
+    const selected = activeHistoryInvoices[selectedIdx];
+    const items = selected.chiTietThuoc || [];
+    detailEl.innerHTML = `
+      <div class="d-flex flex-wrap justify-content-between align-items-start border-bottom pb-2 mb-3 gap-2">
+        <div>
+          <div class="fw-bold fs-6 text-dark">Chi tiết Hóa đơn #${selected.MaHD}</div>
+          <div class="small text-muted">
+            Ngày lập: ${formatDateTime(selected.NgayLap)}
+            ${selected.NguoiLap ? ` • Dược sĩ: ${escapeHtml(selected.NguoiLap)}` : ""}
+          </div>
+          ${selected.ThongTinDonBacSi
+            ? `<div class="small text-danger fw-semibold mt-1"><i class="bi bi-prescription2 me-1"></i>Đơn bác sĩ: ${escapeHtml(selected.ThongTinDonBacSi)}</div>`
+            : ""}
+        </div>
+        <span class="badge bg-primary-subtle text-primary fs-6 px-3 py-2 rounded-pill">${formatMoney(selected.TongTien)}</span>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-sm table-bordered bg-white mb-0 align-middle">
+          <thead class="table-light">
+            <tr>
+              <th>Tên thuốc &amp; Hoạt chất</th>
+              <th>Số lô / HSD</th>
+              <th class="text-center">SL</th>
+              <th class="text-end">Đơn giá</th>
+              <th class="text-end">Thành tiền</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${items.map(it => `
+              <tr>
+                <td>
+                  <div class="fw-semibold small">
+                    ${escapeHtml(it.TenThuoc)}
+                    ${it.LaThuocKeDon ? '<span class="badge badge-rx ms-1">Rx</span>' : ""}
+                  </div>
+                  <small class="text-muted">${escapeHtml(it.HoatChat || "")}</small>
+                </td>
+                <td class="small">
+                  <div>Lô: <strong>${escapeHtml(it.SoLo)}</strong></div>
+                  <small class="text-muted">HSD: ${escapeHtml(it.HanSuDung)}</small>
+                </td>
+                <td class="text-center small fw-semibold">${it.SoLuongBan} ${escapeHtml(it.DonViBanLe)}</td>
+                <td class="text-end small">${formatMoney(it.DonGiaBan)}</td>
+                <td class="text-end small fw-bold text-primary">${formatMoney(it.ThanhTien)}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  loadCustomers();
+</script>
+</body>
+</html>

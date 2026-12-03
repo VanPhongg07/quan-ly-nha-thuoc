@@ -21,9 +21,11 @@ CREATE TABLE KhachHang (
     MaKH INT IDENTITY(1,1) PRIMARY KEY,
     HoTen NVARCHAR(100) NOT NULL,
     SoDienThoai VARCHAR(15) NOT NULL UNIQUE, -- Khóa tra cứu nhanh tại quầy POS (US-09)
-    NamSinh INT,
-    GioiTinh NVARCHAR(10),
-    GhiChuYTe NVARCHAR(255) -- Lưu tiền sử dị ứng, bệnh nền
+    DiaChi NVARCHAR(255) NULL,
+    NamSinh INT NULL,
+    GioiTinh NVARCHAR(10) NULL,
+    GhiChuDiUng NVARCHAR(255) NULL,          -- Lưu tiền sử dị ứng thuốc, bệnh nền (US-09)
+    NgayTao DATETIME NOT NULL DEFAULT GETDATE()
 );
 
 CREATE TABLE Thuoc (
@@ -67,7 +69,7 @@ CREATE TABLE HoaDon (
     MaHD INT IDENTITY(1,1) PRIMARY KEY,
     NgayLap DATETIME NOT NULL DEFAULT GETDATE(),
     MaND INT NOT NULL FOREIGN KEY REFERENCES NguoiDung(MaND),
-    MaKH INT NULL FOREIGN KEY REFERENCES KhachHang(MaKH), -- Cho phép NULL với khách vãng lai
+    MaKH INT NULL CONSTRAINT FK_HoaDon_KhachHang FOREIGN KEY REFERENCES KhachHang(MaKH), -- Cho phép NULL với khách vãng lai
     ThongTinDonBacSi NVARCHAR(255) NULL,                  -- Bắt buộc nhập nếu đơn có thuốc kê đơn
     TongTien DECIMAL(18, 2) NOT NULL DEFAULT 0
 );
