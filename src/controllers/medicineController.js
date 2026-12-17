@@ -1,8 +1,10 @@
 const { thuocTable } = require('../data/mockDb');
 
+let lastMedicineId = thuocTable.reduce((max, item) => Math.max(max, item.MaThuoc), 0);
+
 function createMedicine(req, res) {
   const newMed = {
-    MaThuoc: thuocTable.length + 1,
+    MaThuoc: ++lastMedicineId,
     TenThuoc: req.body.TenThuoc,
     GiaBan: req.body.GiaBan,
     NgaySanXuat: req.body.NgaySanXuat,
