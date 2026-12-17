@@ -36,14 +36,21 @@ const medicineValidationRules = [
 
 const customerPhoneValidationRules = [
   body('HoTenKhachHang')
+    .isString()
+    .withMessage('Tên khách hàng phải là chuỗi')
+    .bail()
     .trim()
     .notEmpty()
     .withMessage('Tên khách hàng không được để trống'),
 
   body('SoDienThoai')
+    .isString()
+    .withMessage('Số điện thoại khách hàng phải là chuỗi')
+    .bail()
     .trim()
     .notEmpty()
     .withMessage('Số điện thoại khách hàng không được để trống')
+    .bail()
     .matches(/^0\d{9}$/)
     .withMessage('Số điện thoại khách hàng phải đủ 10 chữ số và bắt đầu bằng số 0'),
 ];
