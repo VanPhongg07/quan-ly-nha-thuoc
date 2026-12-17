@@ -34,3 +34,29 @@ test('Xóa rồi thêm thuốc không làm trùng mã hoặc xóa nhầm thuốc
   assert.equal((await remove(third.body.data.MaThuoc)).status, 404);
   assert.equal((await remove(second.body.data.MaThuoc)).body.data.TenThuoc, 'Thuốc B');
 });
+
+test('Thủ kho có thể nhập ngày nhuận hợp lệ', async () => {
+  const token = await login('thukho01');
+  const { status, body } = await createMedicine(token);
+  assert.equal(status, 201);
+  assert.equal(body.data.NgaySanXuat, '2024-02-29');
+  assert.equal(body.data.HanSuDung, '2028-02-29');
+});
+
+for (const [field, value] of [
+  ['NgaySanXuat', ''],
+  ['NgaySanXuat', ['2024-02-29']],
+  ['NgaySanXuat', '2025-02-29'],
+  ['NgaySanXuat', '2025-02'],
+  ['HanSuDung', '2028-04-31'],
+  ['HanSuDung', '2028-02-29T00:00:00Z'],
+  ['HanSuDung', '2024-02-29'],
+  ['HanSuDung', '2024-02-28'],
+]) {
+  test(`Từ chối ${field} không hợp lệ: ${JSON.stringify(value)}`, async () => {
+    const token = await login('thukho01');
+    const { status, body } = await createMedicine(token, { [field]: value });
+    assert.equal(status, 400);
+    assert.deepEqual(body.errors.map((error) => error.field), [field]);
+  });
+}
