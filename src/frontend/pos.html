@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>POS & Tổng Quan - QLNHATHUOC</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="css/longchau_theme.css" />
+  <link rel="stylesheet" href="css/product_categories.css" />
+</head>
+<body class="lc-body">
+  <header class="lc-header">
+    <div class="lc-wrap">
+      <div class="lc-utility">
+        <span>Quầy POS GPP • FEFO tự động</span>
+        <span>API: 127.0.0.1:8000</span>
+      </div>
+
+      <div class="lc-mainbar">
+        <a href="index.html" class="lc-brand">
+          <span class="lc-brand-mark">+</span>
+          <span>QLNHATHUOC POS</span>
+        </a>
+
+        <form class="lc-search-box" id="posSearchForm">
+          <input id="posSearchInput" type="search" placeholder="Tìm tên thuốc, mã thuốc, mã vạch..." disabled />
+          <button type="submit" id="posSearchBtn" disabled>Tìm</button>
+        </form>
+
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <a href="pages/login.html" id="posLoginLink" class="btn btn-sm btn-outline-light">Đăng nhập</a>
+          <span id="posUserInfo" class="small fw-semibold d-none"></span>
+          <button type="button" id="posLogoutBtn" class="btn btn-sm btn-warning fw-semibold d-none">Đăng xuất</button>
+        </div>
+      </div>
+    </div>
+
+    <nav class="lc-catbar d-none" id="posCategoryNav">
+      <div class="lc-wrap lc-catbar-inner" id="posCategoryChips"></div>
+    </nav>
+  </header>
+
+  <main class="lc-wrap pb-5">
+    <!-- Màn hình khóa trước khi đăng nhập -->
+    <section id="posAuthGate" class="mt-4">
+      <div class="card border-0 shadow-sm rounded-4 p-4 mx-auto" style="max-width: 460px;">
+        <h1 class="h5 fw-bold text-primary mb-1">Đăng nhập quầy POS</h1>
+        <p class="text-muted small mb-3">Đăng nhập xong sẽ mở danh mục nổi bật, thương hiệu yêu thích, giỏ hàng FEFO và Chat AI.</p>
+        <form id="posInlineLoginForm" class="vstack gap-3">
+          <input id="posUserInput" type="text" class="form-control" placeholder="Tên đăng nhập" required />
+          <input id="posPassInput" type="password" class="form-control" placeholder="Mật khẩu" required />
+          <div id="posAuthError" class="alert alert-danger py-2 small d-none mb-0"></div>
+          <button type="submit" class="btn btn-primary fw-bold">Đăng nhập</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Khu vực POS sau khi đăng nhập -->
+    <section id="posWorkspace" class="d-none mt-4">
+      <div class="card border-0 shadow-sm rounded-4 p-3 mb-3">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+          <div>
+            <h1 class="h4 fw-bold text-primary m-0">Hệ Thống Quản Lý Nhà Thuốc (QLNHATHUOC)</h1>
+            <div class="small text-muted" id="posAccountStatus">Sẵn sàng</div>
+          </div>
+          <div class="d-flex gap-2 flex-wrap">
+            <a href="pages/bao_cao.html" class="btn btn-outline-primary btn-sm" data-admin-only="1">Báo cáo</a>
+            <a href="pages/cong_no.html" class="btn btn-outline-primary btn-sm" data-admin-only="1">Công nợ</a>
+            <button type="button" class="btn btn-success btn-sm fw-bold" id="btnFefoCheckout">Thanh toán FEFO</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" id="btnPrintInvoice" disabled>In hóa đơn</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Thanh danh mục gợi ý Chat AI -->
+      <div class="lc-ai-strip mb-3" id="ai-category-bar">
+        <span class="fw-bold small text-primary">Danh mục Chat AI:</span>
+        <button type="button" class="btn btn-outline-primary btn-sm" data-ai="Thuốc sắp hết hạn / cận date FEFO">Cận date FEFO</button>
+        <button type="button" class="btn btn-outline-primary btn-sm" data-ai="Tồn kho dưới ngưỡng tối thiểu">Tồn kho thấp</button>
+        <button type="button" class="btn btn-outline-primary btn-sm" data-ai="Tra cứu hoạt chất và liều dùng">Hoạt chất & liều</button>
+        <button type="button" class="btn btn-outline-primary btn-sm" data-ai="Tổng hợp công nợ nhà cung cấp">Công nợ NCC</button>
+        <span id="posCheckoutStatus" class="small ms-auto fw-semibold"></span>
+      </div>
+
+      <h2 class="lc-section-title mt-2">🏆 Danh mục nổi bật</h2>
+      <div class="lc-featured-grid mb-3" id="posFeaturedCategoriesGrid"></div>
+
+      <div class="row g-3">
+        <div class="col-lg-8">
+          <div class="lc-products" id="posProductGrid"></div>
+        </div>
+        <div class="col-lg-4">
+          <div class="card border-0 shadow-sm rounded-4 p-3 mb-3">
+            <div class="fw-bold mb-2">Giỏ thuốc hiện tại</div>
+            <div id="posCartList" class="small text-muted mb-3">Chưa có thuốc trong giỏ.</div>
+            <div class="d-flex justify-content-between fw-bold border-top pt-2">
+              <span>Tạm tính</span>
+              <span id="posCartTotal">0đ</span>
+            </div>
+          </div>
+
+          <div class="card border-0 shadow-sm rounded-4 p-3">
+            <div class="fw-bold mb-2">Thương hiệu yêu thích</div>
+            <div class="d-flex flex-wrap gap-2" id="posBrandsChips"></div>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" class="lc-floating-consult" id="btnPosFloatingConsult">💬 Tư vấn</button>
+    </section>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/pharmacy_gate.js"></script>
+  <script src="js/fefo_pos_client.js"></script>
+  <script src="js/pos_extras.js"></script>
+  <script src="js/ai_chat.js"></script>
+  <script>
+    (function () {
+      const DRUGS = [
+        { ma_thuoc: "TH001", ten: "Paracetamol 500mg", cat: "thuoc-otc", dvt: "Hộp", gia: 25000, lo: "FEFO" },
+        { ma_thuoc: "TH002", ten: "Amoxicillin 500mg", cat: "thuoc-etc", dvt: "Hộp", gia: 65000, lo: "Kê đơn" },
+        { ma_thuoc: "TH003", ten: "Vitamin C 1000mg", cat: "vitamin-khoang-chat", dvt: "Tuýp", gia: 68000, lo: "Lô cận date" },
+        { ma_thuoc: "TH004", ten: "Men vi sinh Brauer cho bé", cat: "cham-soc-me-va-be", dvt: "Hộp", gia: 345000, lo: "GPP" },
+        { ma_thuoc: "TH005", ten: "Máy đo huyết áp bắp tay", cat: "theo-doi-suc-khoe", dvt: "Bộ", gia: 790000, lo: "Thiết bị" },
+        { ma_thuoc: "TH006", ten: "Hoạt huyết JpanWell", cat: "than-kinh-nao", dvt: "Hộp", gia: 210000, lo: "FEFO" }
+      ];
+
+      let activeCat = "all";
+      let cart = [];
+      let lastInvoice = "";
+
+      const gateEl = document.getElementById("posAuthGate");
+      const workEl = document.getElementById("posWorkspace");
+      const catNav = document.getElementById("posCategoryNav");
+      const searchInput = document.getElementById("posSearchInput");
+      const searchBtn = document.getElementById("posSearchBtn");
+      const loginLink = document.getElementById("posLoginLink");
+      const userInfo = document.getElementById("posUserInfo");
+      const logoutBtn = document.getElementById("posLogoutBtn");
+      const statusEl = document.getElementById("posCheckoutStatus");
+      const printBtn = document.getElementById("btnPrintInvoice");
+
+      function renderCart() {
+        const listEl = document.getElementById("posCartList");
+        const totalEl = document.getElementById("posCartTotal");
+        if (!cart.length) {
+          listEl.textContent = "Chưa có thuốc trong giỏ.";
+          totalEl.textContent = "0đ";
+          return;
+        }
+        const total = cart.reduce((s, item) => s + item.gia * item.so_luong, 0);
+        listEl.innerHTML = cart.map((item) => `
+          <div class="d-flex justify-content-between py-1 border-bottom">
+            <span>${item.ten} x <b>${item.so_luong}</b></span>
+            <span>${(item.gia * item.so_luong).toLocaleString("vi-VN")}đ</span>
+          </div>
+        `).join("");
+        totalEl.textContent = `${total.toLocaleString("vi-VN")}đ`;
+      }
+
+      function selectPosCategory(catId) {
+        activeCat = catId;
+        renderCategories();
+        renderPosFeaturedBlocks();
+        renderDrugs(searchInput.value);
+      }
+
+      function renderCategories() {
+        const cats = (window.QLNT_GATE && window.QLNT_GATE.PHARMACY_CATEGORIES) || [
+          { id: "all", name: "Tất cả danh mục" }
+        ];
+        const chips = document.getElementById("posCategoryChips");
+        chips.innerHTML = cats.map((c) => `
+          <button type="button" class="lc-cat-btn ${c.id === activeCat ? "active" : ""}" data-cat="${c.id}">${c.name}</button>
+        `).join("");
+
+        chips.querySelectorAll("[data-cat]").forEach((btn) => {
+          btn.addEventListener("click", () => selectPosCategory(btn.dataset.cat));
+        });
+      }
+
+      function renderPosFeaturedBlocks() {
+        const gate = window.QLNT_GATE;
+        if (!gate) return;
+
+        const cats = (gate.PHARMACY_CATEGORIES || []).filter((c) => c.id !== "all").slice(0, 6);
+        const grid = document.getElementById("posFeaturedCategoriesGrid");
+        if (grid) {
+          grid.innerHTML = cats.map((c) => `
+            <button type="button" class="lc-featured-tile ${activeCat === c.id ? "active" : ""}" data-cat="${c.id}">
+              <div class="lc-featured-icon">${c.icon || "✚"}</div>
+              <div class="lc-featured-name">${c.name}</div>
+              <div class="lc-featured-count">${c.count || 0} sản phẩm</div>
+            </button>
+          `).join("");
+
+          grid.querySelectorAll("[data-cat]").forEach((btn) => {
+            btn.addEventListener("click", () => selectPosCategory(btn.dataset.cat));
+          });
+        }
+
+        const brandsEl = document.getElementById("posBrandsChips");
+        if (brandsEl) {
+          brandsEl.innerHTML = (gate.FEATURED_BRANDS || []).map((b) => `
+            <button type="button" class="btn btn-sm btn-outline-primary" data-brand-q="${b.query}">${b.name}</button>
+          `).join("");
+
+          brandsEl.querySelectorAll("[data-brand-q]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const q = btn.dataset.brandQ || "";
+              searchInput.value = q;
+              activeCat = "all";
+              renderCategories();
+              renderPosFeaturedBlocks();
+              renderDrugs(q);
+            });
+          });
+        }
+      }
+
+      function renderDrugs(query = "") {
+        const q = query.trim().toLowerCase();
+        const rows = DRUGS.filter((d) => {
+          const okCat = activeCat === "all" || d.cat === activeCat;
+          const okQ = !q || d.ten.toLowerCase().includes(q) || d.ma_thuoc.toLowerCase().includes(q);
+          return okCat && okQ;
+        });
+
+        document.getElementById("posProductGrid").innerHTML = rows.map((d) => `
+          <article class="lc-card">
+            <div>
+              <span class="badge text-bg-info mb-2">${d.lo}</span>
+              <div class="fw-bold">${d.ten}</div>
+              <div class="small text-muted">${d.ma_thuoc} • ${d.dvt}</div>
+            </div>
+            <div>
+              <div class="lc-price mb-2">${d.gia.toLocaleString("vi-VN")}đ</div>
+              <button type="button" class="btn btn-primary btn-sm w-100" data-add="${d.ma_thuoc}">Thêm vào giỏ</button>
+            </div>
+          </article>
+        `).join("");
+
+        document.querySelectorAll("[data-add]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const drug = DRUGS.find((x) => x.ma_thuoc === btn.dataset.add);
+            if (!drug) return;
+            const found = cart.find((x) => x.ma_thuoc === drug.ma_thuoc);
+            if (found) found.so_luong += 1;
+            else cart.push({ ...drug, so_luong: 1 });
+            renderCart();
+          });
+        });
+      }
+
+      function refreshUI() {
+        const ok = Boolean(window.QLNT_GATE && window.QLNT_GATE.isLoggedIn());
+        const user = window.QLNT_GATE ? window.QLNT_GATE.getUser() : null;
+
+        gateEl.classList.toggle("d-none", ok);
+        workEl.classList.toggle("d-none", !ok);
+        catNav.classList.toggle("d-none", !ok);
+
+        searchInput.disabled = !ok;
+        searchBtn.disabled = !ok;
+        loginLink.classList.toggle("d-none", ok);
+        userInfo.classList.toggle("d-none", !ok);
+        logoutBtn.classList.toggle("d-none", !ok);
+
+        if (ok) {
+          const label = user ? `${user.full_name || user.username} (${user.role || "user"})` : "Đã đăng nhập";
+          userInfo.textContent = label;
+          document.getElementById("posAccountStatus").textContent = `Tài khoản: ${label}`;
+          window.QLNT_GATE.applyRoleVisibility(user);
+          renderCategories();
+          renderPosFeaturedBlocks();
+          renderDrugs(searchInput.value);
+          renderCart();
+        }
+      }
+
+      document.getElementById("posInlineLoginForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById("posAuthError");
+        errEl.classList.add("d-none");
+        try {
+          await window.QLNT_GATE.login(
+            document.getElementById("posUserInput").value.trim(),
+            document.getElementById("posPassInput").value
+          );
+          refreshUI();
+        } catch (err) {
+          errEl.textContent = err.message || "Đăng nhập thất bại.";
+          errEl.classList.remove("d-none");
+        }
+      });
+
+      logoutBtn.addEventListener("click", () => {
+        cart = [];
+        lastInvoice = "";
+        printBtn.disabled = true;
+        window.QLNT_GATE.clearAuth();
+        refreshUI();
+      });
+
+      document.getElementById("posSearchForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        renderDrugs(searchInput.value);
+      });
+
+      function openAiPrompt(prompt) {
+        if (window.QLNT_AI && typeof window.QLNT_AI.openWithPrompt === "function") {
+          window.QLNT_AI.openWithPrompt(prompt);
+        }
+      }
+
+      document.querySelectorAll("[data-ai]").forEach((btn) => {
+        btn.addEventListener("click", () => openAiPrompt(btn.dataset.ai));
+      });
+
+      document.getElementById("btnPosFloatingConsult").addEventListener("click", () => {
+        openAiPrompt("Tư vấn thuốc, lô cận date FEFO và lưu ý sử dụng");
+      });
+
+      document.getElementById("btnFefoCheckout").addEventListener("click", async () => {
+        const payload = cart.length ? cart : [{ ma_thuoc: "TH001", so_luong: 1 }];
+        statusEl.className = "small ms-auto text-muted";
+        statusEl.textContent = "Đang trừ tồn FEFO...";
+        try {
+          if (!window.QLNT_FEFO || typeof window.QLNT_FEFO.checkout !== "function") {
+            throw new Error("Thiếu fefo_pos_client.js");
+          }
+          const res = await window.QLNT_FEFO.checkout(
+            payload.map((item) => ({ ma_thuoc: item.ma_thuoc, so_luong: item.so_luong }))
+          );
+          lastInvoice = res.ma_hoa_don || "";
+          printBtn.disabled = !lastInvoice;
+          cart = [];
+          renderCart();
+          statusEl.className = "small ms-auto text-success fw-semibold";
+          statusEl.textContent = `Hoàn tất HĐ ${lastInvoice}`;
+        } catch (err) {
+          statusEl.className = "small ms-auto text-danger";
+          statusEl.textContent = err.message || "Lỗi thanh toán FEFO";
+        }
+      });
+
+      printBtn.addEventListener("click", () => {
+        if (lastInvoice && window.QLNT_EXTRAS && typeof window.QLNT_EXTRAS.printInvoice === "function") {
+          window.QLNT_EXTRAS.printInvoice(lastInvoice);
+        }
+      });
+
+      refreshUI();
+    })();
+  </script>
+</body>
+</html>
