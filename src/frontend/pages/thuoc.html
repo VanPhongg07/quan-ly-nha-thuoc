@@ -1,188 +1,287 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-  <meta charset="UTF-8">
-  <title>Quản Lý Danh Mục Thuốc</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Danh Mục Thuốc - QLNHATHUOC</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 </head>
 <body class="bg-light">
-  <nav class="navbar navbar-dark bg-primary px-4">
-    <span class="navbar-brand fw-bold">QUẢN LÝ NHÀ THUỐC</span>
-    <div class="d-flex align-items-center gap-3 text-white">
-      <a href="nha-cung-cap.html" class="btn btn-outline-light btn-sm">Nhà cung cấp</a>
-      <span id="userInfo"></span>
-      <button onclick="logout()" class="btn btn-danger btn-sm">Đăng xuất</button>
-    </div>
-  </nav>
+    <div id="navbarContainer"></div>
 
-  <div class="container mt-4">
-    <div class="d-flex justify-content-between mb-3">
-      <h4>Danh mục Thuốc</h4>
-      <button id="btnAdd" class="btn btn-success" onclick="openModal()">+ Thêm thuốc mới</button>
-    </div>
+    <div class="container my-4">
+        <div id="alertBox"></div>
 
-    <div class="input-group mb-3">
-      <input type="text" id="searchInput" class="form-control" placeholder="Tìm theo tên thuốc, hoạt chất hoặc mã vạch...">
-      <button class="btn btn-primary" onclick="loadThuoc()">Tìm kiếm</button>
-    </div>
-
-    <div class="table-responsive bg-white shadow-sm rounded">
-      <table class="table table-hover align-middle mb-0">
-        <thead class="table-light">
-          <tr>
-            <th>Mã vạch</th>
-            <th>Tên thuốc</th>
-            <th>Hoạt chất</th>
-            <th>Quy đổi</th>
-            <th>Giá bán lẻ</th>
-            <th>Phân loại</th>
-            <th class="col-action">Thao tác</th>
-          </tr>
-        </thead>
-        <tbody id="thuocTableBody"></tbody>
-      </table>
-    </div>
-  </div>
-
-  <!-- Modal Thêm / Sửa -->
-  <div class="modal fade" id="thuocModal" tabindex="-1">
-    <div class="modal-dialog modal-lg">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title" id="modalTitle">Thêm thuốc mới</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-        </div>
-        <div class="modal-body">
-          <input type="hidden" id="maThuoc">
-          <div class="row g-3">
-            <div class="col-md-4"><label class="form-label">Mã vạch</label><input id="maVach" class="form-control" required></div>
-            <div class="col-md-8"><label class="form-label">Tên thuốc</label><input id="tenThuoc" class="form-control" required></div>
-            <div class="col-md-12"><label class="form-label">Hoạt chất</label><input id="hoatChat" class="form-control" required></div>
-            <div class="col-md-4"><label class="form-label">Đơn vị nhập</label><input id="donViNhap" class="form-control" placeholder="Hộp" required></div>
-            <div class="col-md-4"><label class="form-label">Đơn vị bán lẻ</label><input id="donViBanLe" class="form-control" placeholder="Viên" required></div>
-            <div class="col-md-4"><label class="form-label">Tỷ lệ quy đổi</label><input type="number" id="tyLeQuyDoi" class="form-control" value="1" min="1" required></div>
-            <div class="col-md-6"><label class="form-label">Giá bán lẻ (VNĐ)</label><input type="number" id="giaBanLe" class="form-control" min="0" required></div>
-            <div class="col-md-6"><label class="form-label">Tồn tối thiểu</label><input type="number" id="tonToiThieu" class="form-control" value="10" min="0" required></div>
-            <div class="col-12">
-              <div class="form-check">
-                <input class="form-check-input" type="checkbox" id="laThuocKeDon">
-                <label class="form-check-label" for="laThuocKeDon">Thuốc kê đơn (Rx)</label>
-              </div>
+        <!-- Form thêm / cập nhật thuốc (chỉ hiển thị với vai trò QuanLy) -->
+        <div class="card shadow-sm border-0 mb-4" id="cardFormThuoc">
+            <div class="card-header bg-white fw-bold text-primary" id="lblFormTitle">
+                THÊM THUỐC MỚI
             </div>
-          </div>
+            <div class="card-body">
+                <form id="thuocForm" novalidate>
+                    <input type="hidden" id="inpMaThuoc">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label for="inpTenThuoc" class="form-label fw-semibold">Tên thuốc (*)</label>
+                            <input type="text" id="inpTenThuoc" class="form-control" placeholder="VD: Paracetamol 500mg" required>
+                        </div>
+                        <div class="col-md-2">
+                            <label for="inpDonViTinh" class="form-label fw-semibold">Đơn vị tính (*)</label>
+                            <input type="text" id="inpDonViTinh" class="form-control" placeholder="Hộp / Vỉ / Viên" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="inpGiaBan" class="form-label fw-semibold">Giá bán (VNĐ) (*)</label>
+                            <input type="number" id="inpGiaBan" class="form-control" min="0" step="100" value="0" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="inpHoatChat" class="form-label fw-semibold">Hoạt chất / Ghi chú</label>
+                            <input type="text" id="inpHoatChat" class="form-control" placeholder="Tùy chọn">
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2 mt-3">
+                        <button type="button" id="btnHuySua" class="btn btn-outline-secondary d-none">Hủy sửa</button>
+                        <button type="submit" id="btnLuuThuoc" class="btn btn-primary fw-semibold">Lưu thuốc</button>
+                    </div>
+                </form>
+            </div>
         </div>
-        <div class="modal-footer">
-          <button class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
-          <button class="btn btn-primary" onclick="saveThuoc()">Lưu thông tin</button>
+
+        <!-- Danh sách thuốc -->
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white fw-bold d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <span>DANH SÁCH THUỐC</span>
+                <div class="d-flex gap-2">
+                    <input type="text" id="inpTimKiem" class="form-control form-control-sm" placeholder="Tìm theo tên thuốc hoặc ĐVT...">
+                    <button type="button" id="btnLamMoi" class="btn btn-outline-primary btn-sm">Làm mới</button>
+                </div>
+            </div>
+            <div class="card-body table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-primary">
+                        <tr>
+                            <th>Mã Thuốc</th>
+                            <th>Tên Thuốc</th>
+                            <th>Đơn Vị Tính</th>
+                            <th class="text-end">Giá Bán</th>
+                            <th>Hoạt Chất / Ghi Chú</th>
+                            <th class="text-center" id="colThaoTacHeader">Thao Tác</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbodyThuoc">
+                        <tr><td colspan="6" class="text-center text-muted">Đang tải dữ liệu...</td></tr>
+                    </tbody>
+                </table>
+            </div>
         </div>
-      </div>
     </div>
-  </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <script>
-    const API_URL = 'http://127.0.0.1:8000/api/thuoc';
-    const token = localStorage.getItem('token');
-    const vaiTro = localStorage.getItem('vaiTro');
-    if (!token) window.location.href = 'login.html';
+    <script src="../js/config.js"></script>
+    <script src="../js/nav.js"></script>
+    <script>
+        if (!requireAuth()) {
+            throw new Error("Unauthorized");
+        }
+        renderNavbar("thuoc");
 
-    document.getElementById('userInfo').textContent = `${localStorage.getItem('hoTen')} (${vaiTro})`;
-    if (vaiTro !== 'QuanLy') document.getElementById('btnAdd').classList.add('d-none');
+        const currentUser = getCurrentUser();
+        const isQuanLy = currentUser.VaiTro === "QuanLy";
 
-    const modal = new bootstrap.Modal(document.getElementById('thuocModal'));
-    let danhSachThuoc = [];
+        if (!isQuanLy) {
+            document.getElementById("cardFormThuoc").classList.add("d-none");
+            document.getElementById("colThaoTacHeader").classList.add("d-none");
+        }
 
-    async function loadThuoc() {
-      const kw = document.getElementById('searchInput').value.trim();
-      const res = await fetch(`${API_URL}?keyword=${encodeURIComponent(kw)}`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      if (res.status === 401) return logout();
-      const result = await res.json();
-      danhSachThuoc = result.data || [];
+        let dsThuoc = [];
 
-      const tbody = document.getElementById('thuocTableBody');
-      tbody.innerHTML = danhSachThuoc.map(t => `
-        <tr>
-          <td>${t.MaVach}</td>
-          <td class="fw-semibold">${t.TenThuoc}</td>
-          <td>${t.HoatChat}</td>
-          <td>1 ${t.DonViNhap} = ${t.TyLeQuyDoi} ${t.DonViBanLe}</td>
-          <td>${t.GiaBanLe.toLocaleString('vi-VN')} đ</td>
-          <td>${t.LaThuocKeDon ? '<span class="badge bg-danger">Rx (Kê đơn)</span>' : '<span class="badge bg-success">OTC</span>'}</td>
-          <td>
-            ${vaiTro === 'QuanLy' ? `
-              <button class="btn btn-sm btn-warning" onclick="openModal(${t.MaThuoc})">Sửa</button>
-              <button class="btn btn-sm btn-danger" onclick="deleteThuoc(${t.MaThuoc})">Xóa</button>
-            ` : '<span class="text-muted small">Chỉ xem</span>'}
-          </td>
-        </tr>
-      `).join('');
-    }
+        function hienThongBao(message, type = "success") {
+            document.getElementById("alertBox").innerHTML = `
+                <div class="alert alert-${type} alert-dismissible fade show" role="alert">
+                    ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+                </div>
+            `;
+        }
 
-    function openModal(id = null) {
-      document.getElementById('maThuoc').value = id || '';
-      document.getElementById('modalTitle').textContent = id ? 'Cập nhật thông tin thuốc' : 'Thêm thuốc mới';
-      if (id) {
-        const t = danhSachThuoc.find(x => x.MaThuoc === id);
-        document.getElementById('maVach').value = t.MaVach;
-        document.getElementById('tenThuoc').value = t.TenThuoc;
-        document.getElementById('hoatChat').value = t.HoatChat;
-        document.getElementById('donViNhap').value = t.DonViNhap;
-        document.getElementById('donViBanLe').value = t.DonViBanLe;
-        document.getElementById('tyLeQuyDoi').value = t.TyLeQuyDoi;
-        document.getElementById('giaBanLe').value = t.GiaBanLe;
-        document.getElementById('tonToiThieu').value = t.TonToiThieu;
-        document.getElementById('laThuocKeDon').checked = t.LaThuocKeDon;
-      } else {
-        document.querySelectorAll('#thuocModal input').forEach(el => {
-          if (el.type === 'checkbox') el.checked = false;
-          else if (el.id !== 'tyLeQuyDoi' && el.id !== 'tonToiThieu') el.value = '';
-        });
-      }
-      modal.show();
-    }
+        function layGiaBan(item) {
+            return Number(item?.GiaBan ?? item?.DonGiaBan ?? item?.Gia ?? 0);
+        }
 
-    async function saveThuoc() {
-      const id = document.getElementById('maThuoc').value;
-      const payload = {
-        MaVach: document.getElementById('maVach').value,
-        TenThuoc: document.getElementById('tenThuoc').value,
-        HoatChat: document.getElementById('hoatChat').value,
-        DonViNhap: document.getElementById('donViNhap').value,
-        DonViBanLe: document.getElementById('donViBanLe').value,
-        TyLeQuyDoi: Number(document.getElementById('tyLeQuyDoi').value),
-        GiaBanLe: Number(document.getElementById('giaBanLe').value),
-        TonToiThieu: Number(document.getElementById('tonToiThieu').value),
-        LaThuocKeDon: document.getElementById('laThuocKeDon').checked
-      };
+        function layGhiChu(item) {
+            return item?.HoatChat ?? item?.MoTa ?? item?.GhiChu ?? "-";
+        }
 
-      const res = await fetch(id ? `${API_URL}/${id}` : API_URL, {
-        method: id ? 'PUT' : 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json();
-      if (!res.ok) return alert(data.detail || 'Có lỗi xảy ra');
-      modal.hide();
-      loadThuoc();
-    }
+        function resetFormThuoc() {
+            document.getElementById("inpMaThuoc").value = "";
+            document.getElementById("inpTenThuoc").value = "";
+            document.getElementById("inpDonViTinh").value = "";
+            document.getElementById("inpGiaBan").value = "0";
+            document.getElementById("inpHoatChat").value = "";
+            document.getElementById("lblFormTitle").innerText = "THÊM THUỐC MỚI";
+            document.getElementById("btnLuuThuoc").innerText = "Lưu thuốc";
+            document.getElementById("btnHuySua").classList.add("d-none");
+        }
 
-    async function deleteThuoc(id) {
-      if (!confirm('Xác nhận xóa thuốc này khỏi danh mục?')) return;
-      const res = await fetch(`${API_URL}/${id}`, {
-        method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      if (res.ok) loadThuoc();
-    }
+        function batDauSuaThuoc(maThuoc) {
+            const item = dsThuoc.find(t => Number(t.MaThuoc) === Number(maThuoc));
+            if (!item) return;
 
-    function logout() {
-      localStorage.clear();
-      window.location.href = 'login.html';
-    }
+            document.getElementById("inpMaThuoc").value = item.MaThuoc;
+            document.getElementById("inpTenThuoc").value = item.TenThuoc || "";
+            document.getElementById("inpDonViTinh").value = item.DonViTinh || "";
+            document.getElementById("inpGiaBan").value = layGiaBan(item);
+            document.getElementById("inpHoatChat").value = item.HoatChat ?? item.MoTa ?? item.GhiChu ?? "";
+            document.getElementById("lblFormTitle").innerText = `CẬP NHẬT THUỐC #${item.MaThuoc}`;
+            document.getElementById("btnLuuThuoc").innerText = "Cập nhật";
+            document.getElementById("btnHuySua").classList.remove("d-none");
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
 
-    loadThuoc();
-  </script>
+        function renderBangThuoc(list) {
+            const tbody = document.getElementById("tbodyThuoc");
+            const colspan = isQuanLy ? 6 : 5;
+
+            if (!list || list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="${colspan}" class="text-center text-muted">Không có dữ liệu thuốc phù hợp</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = list.map(t => {
+                const actionCell = isQuanLy
+                    ? `
+                        <td class="text-center text-nowrap">
+                            <button type="button" class="btn btn-warning btn-sm me-1" onclick="batDauSuaThuoc(${t.MaThuoc})">Sửa</button>
+                            <button type="button" class="btn btn-danger btn-sm" onclick="xoaThuoc(${t.MaThuoc}, '${(t.TenThuoc || "").replace(/'/g, "\\'")}')">Xóa</button>
+                        </td>
+                    `
+                    : "";
+
+                return `
+                    <tr>
+                        <td>#${t.MaThuoc}</td>
+                        <td class="fw-semibold">${t.TenThuoc}</td>
+                        <td>${t.DonViTinh || ""}</td>
+                        <td class="text-end fw-semibold text-success">${formatVND(layGiaBan(t))}</td>
+                        <td>${layGhiChu(t)}</td>
+                        ${actionCell}
+                    </tr>
+                `;
+            }).join("");
+        }
+
+        function locDanhSachThuoc() {
+            const keyword = document.getElementById("inpTimKiem").value.trim().toLowerCase();
+            if (!keyword) {
+                renderBangThuoc(dsThuoc);
+                return;
+            }
+
+            const filtered = dsThuoc.filter(t => {
+                const ten = (t.TenThuoc || "").toLowerCase();
+                const dvt = (t.DonViTinh || "").toLowerCase();
+                const ghiChu = String(layGhiChu(t)).toLowerCase();
+                return ten.includes(keyword) || dvt.includes(keyword) || ghiChu.includes(keyword);
+            });
+            renderBangThuoc(filtered);
+        }
+
+        async function taiDanhSachThuoc() {
+            const tbody = document.getElementById("tbodyThuoc");
+            const colspan = isQuanLy ? 6 : 5;
+            try {
+                const res = await apiFetch("/thuoc/");
+                dsThuoc = res?.data || [];
+                locDanhSachThuoc();
+            } catch (err) {
+                tbody.innerHTML = `<tr><td colspan="${colspan}" class="text-center text-danger">Không tải được danh sách thuốc</td></tr>`;
+                hienThongBao(err.message || "Lỗi tải danh sách thuốc.", "danger");
+            }
+        }
+
+        async function luuThuoc(event) {
+            event.preventDefault();
+            if (!isQuanLy) {
+                hienThongBao("Chỉ tài khoản Quản lý mới có quyền thêm hoặc sửa thuốc.", "warning");
+                return;
+            }
+
+            const maThuoc = document.getElementById("inpMaThuoc").value.trim();
+            const tenThuoc = document.getElementById("inpTenThuoc").value.trim();
+            const donViTinh = document.getElementById("inpDonViTinh").value.trim();
+            const giaBan = parseFloat(document.getElementById("inpGiaBan").value);
+            const hoatChat = document.getElementById("inpHoatChat").value.trim();
+
+            if (!tenThuoc || !donViTinh || Number.isNaN(giaBan) || giaBan < 0) {
+                hienThongBao("Vui lòng nhập Tên thuốc, Đơn vị tính và Giá bán (>= 0).", "warning");
+                return;
+            }
+
+            const btnLuu = document.getElementById("btnLuuThuoc");
+            btnLuu.disabled = true;
+            btnLuu.innerText = "Đang lưu...";
+
+            const payload = {
+                TenThuoc: tenThuoc,
+                DonViTinh: donViTinh,
+                GiaBan: giaBan,
+                HoatChat: hoatChat || null
+            };
+
+            try {
+                if (maThuoc) {
+                    await apiFetch(`/thuoc/${encodeURIComponent(maThuoc)}`, {
+                        method: "PUT",
+                        body: JSON.stringify(payload)
+                    });
+                    hienThongBao("Cập nhật thông tin thuốc thành công!", "success");
+                } else {
+                    await apiFetch("/thuoc/", {
+                        method: "POST",
+                        body: JSON.stringify(payload)
+                    });
+                    hienThongBao("Thêm thuốc mới thành công!", "success");
+                }
+
+                resetFormThuoc();
+                await taiDanhSachThuoc();
+            } catch (err) {
+                hienThongBao(err.message || "Không thể lưu thông tin thuốc.", "danger");
+            } finally {
+                btnLuu.disabled = false;
+                btnLuu.innerText = document.getElementById("inpMaThuoc").value ? "Cập nhật" : "Lưu thuốc";
+            }
+        }
+
+        async function xoaThuoc(maThuoc, tenThuoc) {
+            if (!isQuanLy) {
+                hienThongBao("Chỉ tài khoản Quản lý mới có quyền xóa thuốc.", "warning");
+                return;
+            }
+            if (!confirm(`Bạn có chắc muốn xóa thuốc "${tenThuoc}" (#${maThuoc})?`)) {
+                return;
+            }
+
+            try {
+                await apiFetch(`/thuoc/${encodeURIComponent(maThuoc)}`, {
+                    method: "DELETE"
+                });
+                hienThongBao("Đã xóa thuốc thành công!", "success");
+                if (document.getElementById("inpMaThuoc").value === String(maThuoc)) {
+                    resetFormThuoc();
+                }
+                await taiDanhSachThuoc();
+            } catch (err) {
+                hienThongBao(err.message || "Không thể xóa thuốc.", "danger");
+            }
+        }
+
+        document.getElementById("thuocForm").addEventListener("submit", luuThuoc);
+        document.getElementById("btnHuySua").addEventListener("click", resetFormThuoc);
+        document.getElementById("inpTimKiem").addEventListener("input", locDanhSachThuoc);
+        document.getElementById("btnLamMoi").addEventListener("click", taiDanhSachThuoc);
+
+        taiDanhSachThuoc();
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

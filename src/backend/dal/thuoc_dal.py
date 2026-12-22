@@ -1,77 +1,83 @@
-from decimal import Decimal
-from config.db import get_db_connection
+from config.database import db_session
 
-def get_all_thuoc(keyword: str = ""):
-    conn = get_db_connection()
-    cursor = conn.cursor()
-    like_kw = f"%{keyword}%"
-    cursor.execute("""
-        SELECT MaThuoc, MaVach, TenThuoc, HoatChat, DonViNhap,
-               DonViBanLe, TyLeQuyDoi, GiaBanLe, TonToiThieu, LaThuocKeDon
-        FROM Thuoc
-        WHERE TrangThai = 1
-          AND (TenThuoc LIKE ? OR HoatChat LIKE ? OR MaVach LIKE ?)
-        ORDER BY MaThuoc DESC
-    """, (like_kw, like_kw, like_kw))
-    columns = [col[0] for col in cursor.description]
-    rows = []
-    for row in cursor.fetchall():
-        item = {}
-        for col, val in zip(columns, row):
-            if isinstance(val, Decimal):
-                item[col] = float(val)
-            elif col == "LaThuocKeDon":
-                item[col] = bool(val)
-            else:
-                item[col] = val
-        rows.append(item)
-    cursor.close()
-    conn.close()
-    return rows
 
-def create_thuoc(data: dict):
-    conn = get_db_connection()
-    cursor = conn.cursor()
-    cursor.execute("""
-        INSERT INTO Thuoc (MaVach, TenThuoc, HoatChat, DonViNhap, DonViBanLe,
-                           TyLeQuyDoi, GiaBanLe, TonToiThieu, LaThuocKeDon, TrangThai)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
-    """, (
-        data["MaVach"], data["TenThuoc"], data["HoatChat"],
-        data["DonViNhap"], data["DonViBanLe"], data["TyLeQuyDoi"],
-        data["GiaBanLe"], data["TonToiThieu"], 1 if data["LaThuocKeDon"] else 0
-    ))
-    conn.commit()
-    cursor.close()
-    conn.close()
+def lay_danh_sach_thuoc():
+    with db_session() as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            """
+            SELECT MaThuoc, TenThuoc, DonViTinh, GiaBan, HoatChat
+            FROM Thuoc
+            ORDER BY MaThuoc DESC
+            """
+        )
+        rows = cursor.fetchall()
+        return [
+            {
+                "MaThuoc": int(r[0]),
+                "TenThuoc": r[1],
+                "DonViTinh": r[2],
+                "GiaBan": float(r[3]),
+                "HoatChat": r[4],
+            }
+            for r in rows
+        ]
 
-def update_thuoc(ma_thuoc: int, data: dict):
-    conn = get_db_connection()
-    cursor = conn.cursor()
-    cursor.execute("""
-        UPDATE Thuoc
-        SET MaVach = ?, TenThuoc = ?, HoatChat = ?, DonViNhap = ?,
-            DonViBanLe = ?, TyLeQuyDoi = ?, GiaBanLe = ?,
-            TonToiThieu = ?, LaThuocKeDon = ?
-        WHERE MaThuoc = ? AND TrangThai = 1
-    """, (
-        data["MaVach"], data["TenThuoc"], data["HoatChat"],
-        data["DonViNhap"], data["DonViBanLe"], data["TyLeQuyDoi"],
-        data["GiaBanLe"], data["TonToiThieu"],
-        1 if data["LaThuocKeDon"] else 0, ma_thuoc
-    ))
-    affected = cursor.rowcount
-    conn.commit()
-    cursor.close()
-    conn.close()
-    return affected > 0
 
-def soft_delete_thuoc(ma_thuoc: int):
-    conn = get_db_connection()
-    cursor = conn.cursor()
-    cursor.execute("UPDATE Thuoc SET TrangThai = 0 WHERE MaThuoc = ?", (ma_thuoc,))
-    affected = cursor.rowcount
-    conn.commit()
-    cursor.close()
-    conn.close()
-    return affected > 0
+def them_thuoc(ten_thuoc: str, don_vi_tinh: str, gia_ban: float, hoat_chat: str | None):
+    with db_session() as conn:
+        cursor = conn.cursor()
+        try:
+            cursor.execute(
+                """
+                INSERT INTO Thuoc (TenThuoc, DonViTinh, GiaBan, HoatChat)
+                OUTPUT INSERTED.MaThuoc
+                VALUES (?, ?, ?, ?)
+                """,
+                (ten_thuoc, don_vi_tinh, gia_ban, hoat_chat),
+            )
+            ma_thuoc = int(cursor.fetchone()[0])
+            conn.commit()
+            return {
+                "MaThuoc": ma_thuoc,
+                "TenThuoc": ten_thuoc,
+                "DonViTinh": don_vi_tinh,
+                "GiaBan": float(gia_ban),
+                "HoatChat": hoat_chat,
+            }
+        except Exception:
+            conn.rollback()
+            raise
+
+
+def sua_thuoc(ma_thuoc: int, ten_thuoc: str, don_vi_tinh: str, gia_ban: float, hoat_chat: str | None):
+    with db_session() as conn:
+        cursor = conn.cursor()
+        try:
+            cursor.execute(
+                """
+                UPDATE Thuoc
+                SET TenThuoc = ?, DonViTinh = ?, GiaBan = ?, HoatChat = ?
+                WHERE MaThuoc = ?
+                """,
+                (ten_thuoc, don_vi_tinh, gia_ban, hoat_chat, ma_thuoc),
+            )
+            updated = cursor.rowcount
+            conn.commit()
+            return updated > 0
+        except Exception:
+            conn.rollback()
+            raise
+
+
+def xoa_thuoc(ma_thuoc: int):
+    with db_session() as conn:
+        cursor = conn.cursor()
+        try:
+            cursor.execute("DELETE FROM Thuoc WHERE MaThuoc = ?", (ma_thuoc,))
+            deleted = cursor.rowcount
+            conn.commit()
+            return deleted > 0
+        except Exception:
+            conn.rollback()
+            raise
