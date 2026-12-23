@@ -1,295 +1,175 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dashboard Quản Trị - Hệ Thống Nhà Thuốc</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <style>
-    :root {
-      --lc-blue: #1250dc;
-      --lc-bg: #edf0f3;
-    }
-    body {
-      background-color: var(--lc-bg);
-      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-    }
-    .lc-header {
-      background: linear-gradient(180deg, #1b65f2 0%, var(--lc-blue) 100%);
-      color: #fff;
-      box-shadow: 0 3px 12px rgba(18, 80, 220, 0.2);
-    }
-    .lc-logo-box {
-      background: #fff;
-      color: var(--lc-blue);
-      width: 40px;
-      height: 40px;
-      border-radius: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1.4rem;
-    }
-    .lc-nav-btn {
-      border-radius: 50px;
-      font-weight: 600;
-      padding: 7px 16px;
-    }
-    .lc-card {
-      background: #fff;
-      border: none;
-      border-radius: 16px;
-      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
-    }
-    .kpi-card {
-      border-radius: 16px;
-      border: none;
-      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Quản Trị - Hệ Thống Nhà Thuốc</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+body{background:#edf0f3;font-family:'Segoe UI',system-ui,sans-serif}
+header{background:#1250dc;color:#fff}
+.box{background:#fff;border-radius:16px;padding:16px;margin-bottom:16px}
+.kpi{width:100%;border:0;border-left:6px solid var(--c);text-align:left;height:100%;margin:0}
+.kpi b{display:block;font-size:1.6rem;color:var(--c)}
+.scroll{max-height:380px;overflow:auto}
+thead th{position:sticky;top:0}
+</style>
 </head>
 <body>
-
-<header class="lc-header py-3 px-4 sticky-top">
-  <div class="container-fluid d-flex justify-content-between align-items-center">
-    <div class="d-flex align-items-center gap-2">
-      <div class="lc-logo-box"><i class="bi bi-capsule-pill"></i></div>
-      <div>
-        <div class="fw-bold lh-1 fs-6">NHÀ THUỐC LONG CHÂU</div>
-        <small class="opacity-75" style="font-size: 0.75rem;">Bảng điều khiển & Cảnh báo kho dược phẩm</small>
-      </div>
-    </div>
-    <div class="d-flex gap-2">
-      <a href="dashboard.html" class="btn btn-light text-primary lc-nav-btn btn-sm">
-        <i class="bi bi-bar-chart-line me-1"></i>Dashboard
-      </a>
-      <a href="pos.html" class="btn btn-outline-light lc-nav-btn btn-sm">
-        <i class="bi bi-cart-check me-1"></i>Quầy POS
-      </a>
-    </div>
+<header class="py-3 px-4 d-flex flex-wrap justify-content-between gap-2 sticky-top">
+  <div class="fw-bold"><i class="bi bi-capsule-pill me-2"></i>NHÀ THUỐC HUE</div>
+  <div class="d-flex gap-2">
+    <button class="btn btn-outline-light btn-sm rounded-pill" id="reload"><i class="bi bi-arrow-clockwise"></i> Tải lại</button>
+    <a href="dashboard.html" class="btn btn-light btn-sm rounded-pill text-primary">Dashboard</a>
+    <a href="pos.html" class="btn btn-outline-light btn-sm rounded-pill">Quầy POS</a>
   </div>
 </header>
 
-<div class="container-fluid p-4">
-  <!-- 4 Thẻ thống kê KPI -->
-  <div class="row g-3 mb-4">
-    <div class="col-md-6 col-xl-3">
-      <div class="card kpi-card text-white h-100" style="background: #1250dc;">
-        <div class="card-body">
-          <div class="small opacity-75 text-uppercase fw-semibold">Tổng danh mục kho</div>
-          <h2 class="fw-bold my-1" id="count-total-drugs">0 sản phẩm</h2>
-          <button class="btn btn-light btn-sm rounded-pill text-primary fw-semibold mt-1" onclick="exportAllDrugsExcel()">
-            <i class="bi bi-file-earmark-excel me-1"></i>Xuất 100 danh mục
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <div class="col-md-6 col-xl-3">
-      <div class="card kpi-card bg-danger text-white h-100">
-        <div class="card-body">
-          <div class="small opacity-75 text-uppercase fw-semibold">Cảnh báo lô cận hạn (&lt; 30 ngày)</div>
-          <h2 class="fw-bold my-1" id="count-expiring">0 lô</h2>
-          <small class="opacity-75">Cần ưu tiên xuất FEFO hoặc xử lý</small>
-        </div>
-      </div>
-    </div>
-
-    <div class="col-md-6 col-xl-3">
-      <div class="card kpi-card bg-warning text-dark h-100">
-        <div class="card-body">
-          <div class="small text-uppercase fw-semibold">Thuốc dưới tồn tối thiểu</div>
-          <h2 class="fw-bold my-1" id="count-low-stock">0 thuốc</h2>
-          <small>Cần lập phiếu nhập bổ sung</small>
-        </div>
-      </div>
-    </div>
-
-    <div class="col-md-6 col-xl-3">
-      <div class="card kpi-card bg-success text-white h-100">
-        <div class="card-body">
-          <div class="small opacity-75 text-uppercase fw-semibold">Doanh thu 7 ngày gần nhất</div>
-          <h2 class="fw-bold my-1" id="total-revenue">0đ</h2>
-          <small class="opacity-75">Tăng trưởng +12.4% so với tuần trước</small>
-        </div>
-      </div>
-    </div>
+<main class="container-fluid p-3 p-md-4">
+  <div id="notice" class="alert alert-warning d-none"></div>
+  <div class="row g-3 mb-3">
+    <div class="col-6 col-xl-3"><button class="box kpi" style="--c:#1250dc" data-status="">Danh mục kho<b id="k-total">0</b></button></div>
+    <div class="col-6 col-xl-3"><button class="box kpi" style="--c:#c62828" data-status="exp">Lô cần xử lý hạn<b id="k-exp">0</b></button></div>
+    <div class="col-6 col-xl-3"><button class="box kpi" style="--c:#a86200" data-status="low">Dưới tồn tối thiểu<b id="k-low">0</b></button></div>
+    <div class="col-6 col-xl-3"><div class="box kpi" style="--c:#18794e">Doanh thu 7 ngày<b id="k-rev">0đ</b><small id="k-growth"></small></div></div>
   </div>
 
-  <!-- Biểu đồ doanh thu & Bảng tồn kho thấp -->
-  <div class="row g-4 mb-4">
-    <div class="col-lg-7">
-      <div class="lc-card p-3 h-100">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-          <h6 class="fw-bold text-primary mb-0"><i class="bi bi-graph-up-arrow me-1"></i>Biểu đồ Doanh thu theo ngày</h6>
-          <button class="btn btn-success btn-sm rounded-pill px-3" onclick="exportRevenueExcel()">
-            <i class="bi bi-file-earmark-excel me-1"></i>Xuất Excel Doanh Thu
-          </button>
-        </div>
-        <canvas id="revenueChart" height="135"></canvas>
-      </div>
-    </div>
-
-    <div class="col-lg-5">
-      <div class="lc-card p-3 h-100">
-        <h6 class="fw-bold text-warning-emphasis mb-3">
-          <i class="bi bi-exclamation-circle me-1"></i>Thuốc dưới mức tồn kho tối thiểu
-        </h6>
-        <div class="table-responsive">
-          <table class="table table-hover table-sm align-middle mb-0">
-            <thead class="table-light">
-              <tr>
-                <th>Mã</th>
-                <th>Tên thuốc</th>
-                <th>Tồn thực tế</th>
-                <th>Mức tối thiểu</th>
-              </tr>
-            </thead>
-            <tbody id="low-stock-body"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
+  <div class="row g-3">
+    <div class="col-lg-7"><section class="box">
+      <div class="d-flex justify-content-between mb-2"><h6 class="fw-bold">Doanh thu theo ngày</h6><button class="btn btn-success btn-sm" data-export="rev">Xuất Excel</button></div>
+      <canvas id="chart" height="135"></canvas>
+    </section></div>
+    <div class="col-lg-5"><section class="box">
+      <div class="d-flex justify-content-between mb-2"><h6 class="fw-bold">Đề xuất nhập hàng</h6><button class="btn btn-success btn-sm" data-export="low">Xuất Excel</button></div>
+      <div class="scroll" id="t-low"></div>
+      <small class="text-muted">Số đề xuất = 2 × mức tối thiểu − tồn hiện tại.</small>
+    </section></div>
   </div>
 
-  <!-- Bảng cảnh báo đỏ lô thuốc cận hạn -->
-  <div class="lc-card overflow-hidden border border-danger">
-    <div class="bg-danger text-white px-3 py-2 d-flex justify-content-between align-items-center">
-      <span class="fw-bold"><i class="bi bi-shield-exclamation me-1"></i>DANH SÁCH LÔ THUỐC SẮP HẾT HẠN (DƯỚI 30 NGÀY)</span>
-      <button class="btn btn-light btn-sm rounded-pill fw-bold text-danger px-3" onclick="exportExpiringExcel()">
-        <i class="bi bi-file-earmark-excel me-1"></i>Xuất Excel Thuốc Cận Hạn
-      </button>
+  <section class="box">
+    <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
+      <h6 class="fw-bold text-danger">Lô hết hạn và cận hạn (bán theo FEFO)</h6>
+      <div class="d-flex gap-2">
+        <select id="days" class="form-select form-select-sm" aria-label="Khoảng cảnh báo"><option value="30">Trong 30 ngày</option><option value="60">Trong 60 ngày</option><option value="90">Trong 90 ngày</option></select>
+        <button class="btn btn-success btn-sm text-nowrap" data-export="exp">Xuất Excel</button>
+      </div>
     </div>
-    <div class="table-responsive">
-      <table class="table table-bordered table-hover align-middle mb-0">
-        <thead class="table-danger">
-          <tr>
-            <th>Số Lô</th>
-            <th>Mã Thuốc</th>
-            <th>Tên Thuốc</th>
-            <th>Hãng SX</th>
-            <th>Hạn Sử Dụng</th>
-            <th>Còn Lại</th>
-            <th>Tồn Kho</th>
-          </tr>
-        </thead>
-        <tbody id="expiring-body"></tbody>
-      </table>
+    <div class="scroll" id="t-exp"></div>
+  </section>
+
+  <section class="box" id="catalog">
+    <h6 class="fw-bold">Tra cứu thuốc</h6>
+    <div class="row g-2 mb-2">
+      <div class="col-md-7"><input id="q" class="form-control" placeholder="Tên thuốc, mã, số lô hoặc hãng (không cần gõ dấu)"></div>
+      <div class="col-md-3"><select id="status" class="form-select"><option value="">Tất cả</option><option value="exp">Hết hạn, cận hạn</option><option value="low">Sắp hết hàng</option></select></div>
+      <div class="col-md-2"><button class="btn btn-success w-100" data-export="all">Xuất Excel</button></div>
     </div>
-  </div>
-</div>
+    <div class="scroll" id="t-all"></div>
+  </section>
+</main>
 
 <script src="js/api.js"></script>
 <script src="js/drugs-data.js"></script>
 <script>
-  let expiringData = [];
-  let revenueData = [];
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const plain = v => String(v ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
+const money = n => Number(n).toLocaleString("vi-VN") + "đ";
+let drugs = [], batches = [], low = [], revenue = [], chart;
 
-  async function loadDashboard() {
-    const apiData = await apiRequest("/dashboard/summary");
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+// Nhận "yyyy-mm-dd" hoặc "dd/mm/yyyy"
+function daysLeft(hsd) {
+  const s = String(hsd ?? "");
+  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/), y, mo, d;
+  if (m) [, y, mo, d] = m;
+  else if ((m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/))) [, d, mo, y] = m;
+  else return NaN;
+  const t = new Date();
+  return Math.round((Date.UTC(y, mo - 1, d) - Date.UTC(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5);
+}
+const label = n => Number.isNaN(n) ? "Sai ngày" : n < 0 ? "Đã hết hạn" : n === 0 ? "Hết hạn hôm nay" : `Còn ${n} ngày`;
+const isExp = n => Number.isNaN(n) || n <= +$("days").value;
+const isLow = d => Number(d.tonKho) <= Number(d.tonToiThieu);
 
-    // Tự động lọc các lô cận hạn (còn dưới 30 ngày) từ 100 mẫu thuốc
-    expiringData = apiData?.expiringBatches || DRUGS_CATALOG.map(d => {
-      const diffDays = Math.ceil((new Date(d.hsd) - today) / (1000 * 60 * 60 * 24));
-      return {
-        SoLo: d.soLo,
-        MaThuoc: d.maThuoc,
-        TenThuoc: d.tenThuoc,
-        HangSX: d.hangSX,
-        HanSuDung: d.hsd,
-        SoNgayConLai: diffDays,
-        SoLuongTon: `${d.tonKho} ${d.donViLe}`
-      };
-    }).filter(item => item.SoNgayConLai <= 30).sort((a, b) => a.SoNgayConLai - b.SoNgayConLai);
+function table(id, heads, rows) {
+  $(id).innerHTML = rows.length
+    ? `<table class="table table-sm table-hover mb-0"><thead class="table-light"><tr>${heads.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`
+    : '<p class="text-muted">Không có dữ liệu phù hợp.</p>';
+}
+const expiring = () => batches.filter(b => isExp(b.SoNgayConLai)).sort((a, b) => a.SoNgayConLai - b.SoNgayConLai);
+const found = () => drugs.filter(d => {
+  const s = $("status").value;
+  return plain([d.tenThuoc, d.maThuoc, d.soLo, d.hangSX].join(" ")).includes(plain($("q").value.trim()))
+    && (!s || (s === "low" ? isLow(d) : isExp(daysLeft(d.hsd))));
+});
 
-    // Tự động lọc các thuốc dưới mức tồn kho tối thiểu
-    const lowStockData = apiData?.lowStockDrugs || DRUGS_CATALOG
-      .filter(d => d.tonKho <= d.tonToiThieu)
-      .map(d => ({
-        MaThuoc: d.maThuoc,
-        TenThuoc: d.tenThuoc,
-        TonThucTe: `${d.tonKho} ${d.donViLe}`,
-        TonToiThieu: `${d.tonToiThieu} ${d.donViLe}`
-      }));
+function render() {
+  const exp = expiring();
+  $("k-total").textContent = drugs.length;
+  $("k-exp").textContent = exp.length;
+  $("k-low").textContent = low.length;
+  table("t-exp", ["Số lô", "Mã", "Tên thuốc", "Hãng", "Hạn dùng", "Tình trạng", "Tồn"],
+    exp.map(b => [b.SoLo, b.MaThuoc, b.TenThuoc, b.HangSX, b.HanSuDung, label(b.SoNgayConLai), b.SoLuongTon]));
+  table("t-low", ["Tên thuốc", "Tồn", "Tối thiểu", "Nên nhập"],
+    low.map(x => [x.TenThuoc, x.TonThucTe, x.TonToiThieu, x.NenNhap ?? "—"]));
+  table("t-all", ["Mã", "Tên thuốc", "Hãng", "Số lô", "Hạn dùng", "Tồn"],
+    found().map(d => [d.maThuoc, d.tenThuoc, d.hangSX, d.soLo, d.hsd, `${d.tonKho} ${d.donViLe}`]));
+}
 
-    revenueData = apiData?.dailyRevenue || [
-      { Ngay: "26/11", DoanhThu: 4250000 },
-      { Ngay: "27/11", DoanhThu: 5100000 },
-      { Ngay: "28/11", DoanhThu: 4890000 },
-      { Ngay: "29/11", DoanhThu: 6320000 },
-      { Ngay: "30/11", DoanhThu: 5750000 },
-      { Ngay: "01/12", DoanhThu: 7100000 },
-      { Ngay: "02/12", DoanhThu: 7850000 }
-    ];
+async function load() {
+  let api = null;
+  try { api = await apiRequest("/dashboard/summary"); }
+  catch (e) { console.error(e); }
+  drugs = typeof DRUGS_CATALOG !== "undefined" ? DRUGS_CATALOG : [];
+  $("notice").classList.toggle("d-none", !!api);
+  $("notice").textContent = "Không lấy được dữ liệu từ máy chủ. Đang hiển thị danh mục mẫu, chưa có doanh thu.";
 
-    document.getElementById("count-total-drugs").innerText = `${DRUGS_CATALOG.length} sản phẩm`;
-    document.getElementById("count-expiring").innerText = `${expiringData.length} lô`;
-    document.getElementById("count-low-stock").innerText = `${lowStockData.length} thuốc`;
-    const tongDT = revenueData.reduce((sum, item) => sum + item.DoanhThu, 0);
-    document.getElementById("total-revenue").innerText = tongDT.toLocaleString("vi-VN") + "đ";
+  batches = (api?.expiringBatches || drugs.map(d => ({
+    SoLo: d.soLo, MaThuoc: d.maThuoc, TenThuoc: d.tenThuoc, HangSX: d.hangSX,
+    HanSuDung: d.hsd, SoLuongTon: `${d.tonKho} ${d.donViLe}`
+  }))).map(b => ({ ...b, SoNgayConLai: b.SoNgayConLai ?? daysLeft(b.HanSuDung) }));
 
-    document.getElementById("expiring-body").innerHTML = expiringData.map(item => `
-      <tr class="table-danger">
-        <td class="fw-bold">${item.SoLo}</td>
-        <td>${item.MaThuoc}</td>
-        <td class="fw-semibold">${item.TenThuoc}</td>
-        <td>${item.HangSX}</td>
-        <td>${item.HanSuDung}</td>
-        <td><span class="badge bg-danger rounded-pill">${item.SoNgayConLai <= 0 ? 'Đã hết hạn' : 'Còn ' + item.SoNgayConLai + ' ngày'}</span></td>
-        <td class="fw-bold">${item.SoLuongTon}</td>
-      </tr>
-    `).join("");
+  low = api?.lowStockDrugs || drugs.filter(isLow).map(d => ({
+    MaThuoc: d.maThuoc, TenThuoc: d.tenThuoc,
+    TonThucTe: `${d.tonKho} ${d.donViLe}`, TonToiThieu: `${d.tonToiThieu} ${d.donViLe}`,
+    NenNhap: `${Math.max(0, 2 * d.tonToiThieu - d.tonKho)} ${d.donViLe}`
+  }));
 
-    document.getElementById("low-stock-body").innerHTML = lowStockData.map(item => `
-      <tr>
-        <td class="fw-semibold">${item.MaThuoc}</td>
-        <td>${item.TenThuoc}</td>
-        <td class="text-danger fw-bold">${item.TonThucTe}</td>
-        <td>${item.TonToiThieu}</td>
-      </tr>
-    `).join("");
+  revenue = api?.dailyRevenue || [];
+  const last = revenue.slice(-7), prev = revenue.slice(-14, -7);
+  const sum = a => a.reduce((s, r) => s + Number(r.DoanhThu), 0);
+  $("k-rev").textContent = revenue.length ? money(sum(last)) : "Chưa có";
+  $("k-growth").textContent = prev.length === 7 && sum(prev)
+    ? `${((sum(last) / sum(prev) - 1) * 100).toFixed(1)}% so với 7 ngày trước` : "";
 
-    new Chart(document.getElementById("revenueChart"), {
-      type: "bar",
-      data: {
-        labels: revenueData.map(r => r.Ngay),
-        datasets: [{
-          label: "Doanh thu (VNĐ)",
-          data: revenueData.map(r => r.DoanhThu),
-          backgroundColor: "#1250dc",
-          borderRadius: 6
-        }]
-      }
-    });
-  }
+  chart?.destroy();
+  if (window.Chart) chart = new Chart($("chart"), { type: "bar", data: {
+    labels: last.map(r => r.Ngay),
+    datasets: [{ label: "Doanh thu (VNĐ)", data: last.map(r => r.DoanhThu), backgroundColor: "#1250dc" }]
+  }});
+  render();
+}
 
-  function exportExpiringExcel() {
-    const ws = XLSX.utils.json_to_sheet(expiringData);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "ThuocCanHan");
-    XLSX.writeFile(wb, "Danh_Sach_Thuoc_Can_Han.xlsx");
-  }
+function exportExcel(type) {
+  const [rows, name] = { rev: [revenue, "Doanh_Thu"], low: [low, "De_Xuat_Nhap"], exp: [expiring(), "Thuoc_Can_Han"], all: [found(), "Danh_Muc_Thuoc"] }[type];
+  if (!rows.length) return alert("Không có dữ liệu để xuất.");
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), name);
+  XLSX.writeFile(wb, name + ".xlsx");
+}
 
-  function exportRevenueExcel() {
-    const ws = XLSX.utils.json_to_sheet(revenueData);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "BaoCaoDoanhThu");
-    XLSX.writeFile(wb, "Bao_Cao_Doanh_Thu.xlsx");
-  }
-
-  function exportAllDrugsExcel() {
-    const ws = XLSX.utils.json_to_sheet(DRUGS_CATALOG);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "DanhMuc100Thuoc");
-    XLSX.writeFile(wb, "Danh_Muc_100_Thuoc_LongChau.xlsx");
-  }
-
-  loadDashboard();
+document.addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.export) exportExcel(b.dataset.export);
+  if (b.dataset.status !== undefined) { $("status").value = b.dataset.status; $("q").value = ""; render(); $("catalog").scrollIntoView(); }
+});
+$("q").oninput = $("status").onchange = $("days").onchange = render;
+$("reload").onclick = load;
+load();
 </script>
 </body>
 </html>
