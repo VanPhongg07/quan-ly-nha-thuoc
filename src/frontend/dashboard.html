@@ -20,26 +20,13 @@ thead th{position:sticky;top:0}
 </head>
 <body>
 
-<header class="lc-header py-3 px-4 sticky-top">
-  <div class="container-fluid d-flex justify-content-between align-items-center">
-    <div class="d-flex align-items-center gap-2">
-      <div class="lc-logo-box"><i class="bi bi-capsule-pill"></i></div>
-      <div>
-        <div class="fw-bold lh-1 fs-6">NHÀ THUỐC LONG CHÂU</div>
-        <small class="opacity-75" style="font-size: 0.75rem;">Bảng điều khiển & Cảnh báo kho dược phẩm</small>
-      </div>
-    </div>
-    <div class="d-flex gap-2">
-      <a href="dashboard.html" class="btn btn-light text-primary lc-nav-btn btn-sm">
-        <i class="bi bi-bar-chart-line me-1"></i>Dashboard
-      </a>
-      <a href="pos.html" class="btn btn-outline-light lc-nav-btn btn-sm">
-        <i class="bi bi-cart-check me-1"></i>Quầy POS
-      </a>
-      <a href="khach-hang.html" class="btn btn-outline-light lc-nav-btn btn-sm">
-        <i class="bi bi-people-fill me-1"></i>Khách hàng
-      </a>
-    </div>
+<header class="py-3 px-4 d-flex flex-wrap justify-content-between gap-2 sticky-top">
+  <div class="fw-bold"><i class="bi bi-capsule-pill me-2"></i>NHÀ THUỐC HUE</div>
+  <div class="d-flex gap-2">
+    <button class="btn btn-outline-light btn-sm rounded-pill" id="reload"><i class="bi bi-arrow-clockwise"></i> Tải lại</button>
+    <a href="dashboard.html" class="btn btn-light btn-sm rounded-pill text-primary">Dashboard</a>
+    <a href="pos.html" class="btn btn-outline-light btn-sm rounded-pill">Quầy POS</a>
+    <a href="khach-hang.html" class="btn btn-outline-light btn-sm rounded-pill">Khách hàng</a>
   </div>
 </header>
 

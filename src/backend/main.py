@@ -1,6 +1,6 @@
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from routers import api_router, auth_router, khach_hang_router, ncc_router, thuoc_router
+from fastapi.responses import JSONResponse
 
 from routers import (
     auth_router,
@@ -10,6 +10,7 @@ from routers import (
     ban_hang_router,
     canh_bao_router,
     thong_ke_router,
+    khach_hang_router,
 )
 from routers.bao_cao_ai import router as bao_cao_ai_router
 from routers.role_guard_example import router as role_guard_router
@@ -44,8 +45,16 @@ async def global_exception_handler(request: Request, exc: Exception):
 app.include_router(auth_router.router)
 app.include_router(thuoc_router.router)
 app.include_router(ncc_router.router)
-app.include_router(api_router.router)
+app.include_router(nhap_kho_router.router)
+app.include_router(ban_hang_router.router)
+app.include_router(canh_bao_router.router)
+app.include_router(thong_ke_router.router)
 app.include_router(khach_hang_router.router)
+app.include_router(bao_cao_ai_router)
+app.include_router(role_guard_router)
+app.include_router(fefo_checkout_router)
+app.include_router(mo_rong_gpp_router)
+
 
 @app.get("/")
 def home():
