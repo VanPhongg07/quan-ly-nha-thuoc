@@ -73,6 +73,22 @@ def post_phieu_nhap(req: PhieuNhapRequestModel):
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@router.get("/hoa-don/du-kien-fefo")
+def get_du_kien_fefo(
+    maThuoc: int = Query(..., gt=0),
+    soLuongMua: int = Query(..., gt=0),
+    donViBan: Optional[str] = Query(default=None, max_length=30),
+):
+    """Xem trước phân bổ lô xuất kho theo nguyên tắc FEFO mà không trừ tồn kho."""
+    try:
+        data = ban_hang_service.xem_truoc_xuat_kho_fefo(maThuoc, soLuongMua, donViBan)
+        return {"success": True, "data": data}
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @router.post("/hoa-don")
 def post_hoa_don(req: HoaDonRequestModel):
     """Tạo hóa đơn bán hàng và xuất kho tự động theo nguyên tắc FEFO."""
