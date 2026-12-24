@@ -7,6 +7,13 @@ from typing import Optional
 from config.database import get_connection
 
 _PHONE_PATTERN = re.compile(r"(\+?84|0)[0-9]{8,12}")
+_ALLOWED_GENDERS = {
+    "nam": "Nam",
+    "nữ": "Nữ",
+    "nu": "Nữ",
+    "khác": "Khác",
+    "khac": "Khác",
+}
 _CUSTOMER_COLUMNS = (
     "MaKH, HoTen, SoDienThoai, DiaChi, NamSinh, GioiTinh, GhiChuDiUng, NgayTao"
 )
@@ -84,11 +91,25 @@ def _normalize_phone(so_dien_thoai: str, *, strict: bool = True) -> str:
     cleaned = re.sub(r"[\s.-]+", "", (so_dien_thoai or "").strip())
     if not cleaned:
         raise ValueError("Số điện thoại không được để trống.")
+    if cleaned.startswith("+84") and len(cleaned) >= 11 and cleaned[3:].isdigit():
+        cleaned = "0" + cleaned[3:]
+    elif cleaned.startswith("84") and len(cleaned) >= 10 and cleaned[2:].isdigit():
+        cleaned = "0" + cleaned[2:]
     if strict and not _PHONE_PATTERN.fullmatch(cleaned):
         raise ValueError(
             "Số điện thoại không hợp lệ (ví dụ hợp lệ: 0905123456 hoặc +84905123456)."
         )
     return cleaned
+
+
+def _validate_gioi_tinh(value: Optional[str]) -> Optional[str]:
+    cleaned = _clean_optional_text(value, 10, "Giới tính")
+    if cleaned is None:
+        return None
+    canonical = _ALLOWED_GENDERS.get(cleaned.casefold())
+    if canonical is None:
+        raise ValueError("Giới tính chỉ hỗ trợ: Nam, Nữ hoặc Khác.")
+    return canonical
 
 
 def _prepare_customer_payload(data: dict) -> dict:
@@ -99,7 +120,7 @@ def _prepare_customer_payload(data: dict) -> dict:
     if raw_allergy is None:
         raw_allergy = data.get("ghiChuYTe")
     ghi_chu_di_ung = _clean_optional_text(raw_allergy, 255, "Ghi chú dị ứng")
-    gioi_tinh = _clean_optional_text(data.get("gioiTinh"), 10, "Giới tính")
+    gioi_tinh = _validate_gioi_tinh(data.get("gioiTinh"))
 
     nam_sinh = data.get("namSinh")
     if nam_sinh is not None:
