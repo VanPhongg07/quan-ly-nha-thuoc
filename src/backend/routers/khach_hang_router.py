@@ -67,6 +67,13 @@ def get_chi_tiet_hoa_don_khach_hang(ma_kh: int, ma_hd: int):
     return {"success": True, "data": data}
 
 
+@router.get("/thong-ke")
+def get_thong_ke_khach_hang():
+    """Thống kê tổng số khách hàng thân thiết và số hồ sơ có cảnh báo dị ứng."""
+    data = _handle_service(khach_hang_service.thong_ke_khach_hang)
+    return {"success": True, "data": data}
+
+
 @router.get("/{ma_kh}")
 def get_khach_hang(ma_kh: int):
     """Lấy chi tiết khách hàng theo mã."""

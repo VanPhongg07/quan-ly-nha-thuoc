@@ -599,6 +599,75 @@ class TestKhachHangUS09(unittest.TestCase):
             st_del, _ = asyncio.run(_call_asgi("DELETE", f"/api/khach-hang/{new_id}"))
             self.assertEqual(st_del, 200)
 
+    def test_chuan_hoa_sdt_84_va_validate_gioi_tinh(self):
+        with patch.object(khach_hang_service, "get_connection", self.db.connect):
+            cust_plus84 = khach_hang_service.tim_khach_hang_theo_sdt("+84905123456")
+            self.assertEqual(cust_plus84["MaKH"], 1)
+
+            cust_84 = khach_hang_service.tim_khach_hang_theo_sdt("84 905-123-456")
+            self.assertEqual(cust_84["MaKH"], 1)
+
+            with self.assertRaises(ValueError) as dup_ctx:
+                khach_hang_service.tao_khach_hang(
+                    {"hoTen": "Trùng +84", "soDienThoai": "+84905123456"}
+                )
+            self.assertIn("đã được đăng ký", str(dup_ctx.exception))
+
+            created = khach_hang_service.tao_khach_hang(
+                {
+                    "hoTen": "Nguyễn Quốc Huy",
+                    "soDienThoai": "+84935 222 333",
+                    "gioiTinh": "nam",
+                }
+            )
+            self.assertEqual(created["SoDienThoai"], "0935222333")
+            self.assertEqual(created["GioiTinh"], "Nam")
+
+            with self.assertRaises(ValueError) as gender_ctx:
+                khach_hang_service.tao_khach_hang(
+                    {
+                        "hoTen": "Sai giới tính",
+                        "soDienThoai": "0935444555",
+                        "gioiTinh": "KhongRo",
+                    }
+                )
+            self.assertIn("Giới tính", str(gender_ctx.exception))
+
+    def test_thong_ke_khach_hang_va_endpoint_http(self):
+        with patch.object(khach_hang_service, "get_connection", self.db.connect):
+            stats = khach_hang_service.thong_ke_khach_hang()
+            self.assertEqual(
+                stats,
+                {
+                    "tongKhachHang": 2,
+                    "coGhiChuDiUng": 1,
+                    "khongGhiChuDiUng": 1,
+                },
+            )
+
+            st_stats, res_stats = asyncio.run(_call_asgi("GET", "/api/khach-hang/thong-ke"))
+            self.assertEqual(st_stats, 200)
+            self.assertTrue(res_stats["success"])
+            self.assertEqual(res_stats["data"], stats)
+
+            khach_hang_service.tao_khach_hang(
+                {
+                    "hoTen": "Lê Thị Mai",
+                    "soDienThoai": "0966123789",
+                    "ghiChuDiUng": "Dị ứng Aspirin",
+                }
+            )
+            st_after, res_after = asyncio.run(_call_asgi("GET", "/api/khach-hang/thong-ke"))
+            self.assertEqual(st_after, 200)
+            self.assertEqual(
+                res_after["data"],
+                {
+                    "tongKhachHang": 3,
+                    "coGhiChuDiUng": 2,
+                    "khongGhiChuDiUng": 1,
+                },
+            )
+
 
 if __name__ == "__main__":
     unittest.main()
