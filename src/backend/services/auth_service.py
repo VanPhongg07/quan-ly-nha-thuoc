@@ -1,40 +1,66 @@
 import os
 from datetime import datetime, timedelta, timezone
-import bcrypt
 import jwt
-from dotenv import load_dotenv
-from dal.nguoi_dung_dal import get_user_by_username
+from fastapi import HTTPException, status
 
-load_dotenv()
-JWT_SECRET = os.getenv("JWT_SECRET", "qlnhathuoc_secret_key_2026")
-JWT_ALGORITHM = "HS256"
+try:
+    import bcrypt
+except ImportError:
+    bcrypt = None
 
-def authenticate_user(ten_dang_nhap: str, mat_khau: str):
-    user = get_user_by_username(ten_dang_nhap)
-    if not user:
-        return None
+from dal.auth_dal import tim_nguoi_dung_theo_ten
 
-    is_valid = bcrypt.checkpw(
-        mat_khau.encode("utf-8"),
-        user["MatKhauHash"].encode("utf-8")
-    )
-    if not is_valid:
-        return None
+SECRET_KEY = os.getenv("JWT_SECRET_KEY", "qlnhathuoc-secret-key-2026")
+ALGORITHM = "HS256"
+ACCESS_TOKEN_EXPIRE_MINUTES = 480
 
+
+def _verify_password(plain_password: str, stored_hash: str) -> bool:
+    if not stored_hash:
+        return False
+    if stored_hash.startswith(("$2a$", "$2b$", "$2y$")) and bcrypt is not None:
+        try:
+            return bcrypt.checkpw(
+                plain_password.encode("utf-8"),
+                stored_hash.encode("utf-8"),
+            )
+        except ValueError:
+            return False
+    return plain_password == stored_hash
+
+
+def _create_access_token(user_record: dict) -> str:
+    now = datetime.now(timezone.utc)
     payload = {
+        "sub": str(user_record["MaND"]),
+        "MaND": int(user_record["MaND"]),
+        "TenDangNhap": user_record["TenDangNhap"],
+        "HoTen": user_record["HoTen"],
+        "VaiTro": user_record["VaiTro"],
+        "iat": now,
+        "exp": now + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES),
+    }
+    return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
+
+
+def dang_nhap_nguoi_dung(ten_dang_nhap: str, mat_khau: str):
+    username = (ten_dang_nhap or "").strip()
+    user = tim_nguoi_dung_theo_ten(username)
+    if (
+        not user
+        or not user.get("TrangThai", True)
+        or not _verify_password(mat_khau, user.get("MatKhauHash", ""))
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Sai tên đăng nhập hoặc mật khẩu.",
+        )
+
+    token = _create_access_token(user)
+    safe_user = {
         "MaND": user["MaND"],
+        "TenDangNhap": user["TenDangNhap"],
         "HoTen": user["HoTen"],
         "VaiTro": user["VaiTro"],
-        "exp": datetime.now(timezone.utc) + timedelta(hours=8)
     }
-    token = jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
-
-    return {
-        "access_token": token,
-        "token_type": "bearer",
-        "user": {
-            "MaND": user["MaND"],
-            "HoTen": user["HoTen"],
-            "VaiTro": user["VaiTro"]
-        }
-    }
+    return {"access_token": token, "token": token, "user": safe_user}

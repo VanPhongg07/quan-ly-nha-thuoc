@@ -1,0 +1,916 @@
+From 1329d9797f754d20e8279f557ad23844e99e0ca9 Mon Sep 17 00:00:00 2001
+From: quandaychang <quandeptrai24112007@gmail.com>
+Date: Thu, 24 Dec 2026 17:37:43 +0000
+Subject: [PATCH 1/4] feat(xuat-kho): dang ky xuat_huy_router, bao ve auth,
+ khoa dong va cap nhat giao dien xuat huy
+
+---
+ src/backend/main.py                    |   2 +
+ src/backend/routers/xuat_huy_router.py | 191 ++++++++++---
+ src/frontend/js/nav.js                 |  46 +++-
+ src/frontend/pages/xuat_huy.html       | 357 +++++++++++++++++++------
+ 4 files changed, 466 insertions(+), 130 deletions(-)
+
+diff --git a/src/backend/main.py b/src/backend/main.py
+index f1ca03f..e39a269 100644
+--- a/src/backend/main.py
++++ b/src/backend/main.py
+@@ -15,6 +15,7 @@ from routers.bao_cao_ai import router as bao_cao_ai_router
+ from routers.role_guard_example import router as role_guard_router
+ from routers.fefo_checkout import router as fefo_checkout_router
+ from routers.mo_rong_gpp import router as mo_rong_gpp_router
++from routers.xuat_huy_router import router as xuat_huy_router
+ 
+ 
+ 
+@@ -52,3 +53,4 @@ app.include_router(bao_cao_ai_router)
+ app.include_router(role_guard_router)
+ app.include_router(fefo_checkout_router)
+ app.include_router(mo_rong_gpp_router)
++app.include_router(xuat_huy_router)
+diff --git a/src/backend/routers/xuat_huy_router.py b/src/backend/routers/xuat_huy_router.py
+index 78a651a..53e612f 100644
+--- a/src/backend/routers/xuat_huy_router.py
++++ b/src/backend/routers/xuat_huy_router.py
+@@ -1,9 +1,13 @@
+ from contextlib import contextmanager
+-from typing import Any, Generator, List
+-from fastapi import APIRouter, HTTPException
++from datetime import date, datetime
++from typing import Any, Generator, List, Optional
++
++from fastapi import APIRouter, Depends, HTTPException, status
+ from pydantic import BaseModel, Field
+ 
+-router = APIRouter(prefix="/api/xuat-huy", tags=["S0-09 Xuất hủy & ChiTietXuatHuy"])
++from middlewares.auth_middleware import get_current_user, require_roles
++
++router = APIRouter(prefix="/api/xuat-huy", tags=["Xuất kho / Xuất hủy & ChiTietXuatHuy"])
+ 
+ try:
+     from config.database import db_session as _db_session  # type: ignore
+@@ -11,7 +15,7 @@ except Exception:
+     _db_session = None
+ 
+ try:
+-    from backend.dal.db import get_connection as _get_connection  # type: ignore
++    from config.database import get_connection as _get_connection  # type: ignore
+ except Exception:
+     _get_connection = None
+ 
+@@ -59,20 +63,65 @@ def _rows_to_dicts_cursor(cur: Any) -> List[dict]:
+     return [dict(zip(cols, r)) for r in cur.fetchall()]
+ 
+ 
++def _to_date(value: Any) -> Optional[date]:
++    if isinstance(value, datetime):
++        return value.date()
++    if isinstance(value, date):
++        return value
++    if isinstance(value, str) and len(value) >= 10:
++        try:
++            return date.fromisoformat(value[:10])
++        except ValueError:
++            return None
++    return None
++
++
++def _resolve_next_status(new_ton: int, hsd_value: Any, current_status: Any) -> str:
++    """Giữ nguyên trạng thái ConHan nếu lô vẫn còn tồn và chưa hết hạn."""
++    if new_ton == 0:
++        return "DaHuy"
++    hsd = _to_date(hsd_value)
++    if current_status == "HetHan" or (hsd is not None and hsd < date.today()):
++        return "HetHan"
++    return "ConHan"
++
++
++def _aggregate_chi_tiet(items: List["ChiTietXuatHuyItem"]) -> List[dict]:
++    """Gộp các dòng trùng MaLo để tránh vi phạm khóa chính (MaPhieuHuy, MaLo)."""
++    merged: dict[int, dict[str, Any]] = {}
++    for item in items:
++        if item.MaLo not in merged:
++            merged[item.MaLo] = {
++                "MaLo": int(item.MaLo),
++                "SoLuongHuy": int(item.SoLuongHuy),
++                "DonGiaNhap": float(item.DonGiaNhap),
++            }
++        else:
++            prev = merged[item.MaLo]
++            total_qty = prev["SoLuongHuy"] + int(item.SoLuongHuy)
++            total_val = (
++                prev["SoLuongHuy"] * prev["DonGiaNhap"]
++                + int(item.SoLuongHuy) * float(item.DonGiaNhap)
++            )
++            prev["SoLuongHuy"] = total_qty
++            prev["DonGiaNhap"] = round(total_val / total_qty, 2)
++    return list(merged.values())
++
++
+ class ChiTietXuatHuyItem(BaseModel):
+-    MaLo: int
++    MaLo: int = Field(..., gt=0)
+     SoLuongHuy: int = Field(..., gt=0)
+     DonGiaNhap: float = Field(..., ge=0)
+ 
+ 
+ class TaoPhieuXuatHuyReq(BaseModel):
+-    MaND: int
+-    LyDoHuy: str
++    MaND: Optional[int] = Field(default=None, gt=0)
++    LyDoHuy: str = Field(..., min_length=1, max_length=255)
+     ChiTiet: List[ChiTietXuatHuyItem]
+ 
+ 
+ @router.get("/lo-can-huy")
+-def lay_danh_sach_lo_can_huy():
++def lay_danh_sach_lo_can_huy(current_user=Depends(get_current_user)):
+     """Lấy các lô còn tồn đã hết hạn hoặc đang ở trạng thái HetHan."""
+     sql = """
+         SELECT l.MaLo, l.SoLo, t.TenThuoc, t.DonViBanLe,
+@@ -81,7 +130,34 @@ def lay_danh_sach_lo_can_huy():
+         JOIN Thuoc t ON l.MaThuoc = t.MaThuoc
+         WHERE l.SoLuongTon > 0
+           AND (l.TrangThai = N'HetHan' OR l.HanSuDung < CAST(GETDATE() AS DATE))
+-        ORDER BY l.HanSuDung ASC
++        ORDER BY l.HanSuDung ASC, l.MaLo ASC
++    """
++    with _open_session() as db:
++        if _is_sqlalchemy_session(db):
++            from sqlalchemy import text
++
++            rows = [dict(r._mapping) for r in db.execute(text(sql)).fetchall()]
++            return {"items": rows}
++        cur = db.cursor()
++        cur.execute(sql)
++        return {"items": _rows_to_dicts_cursor(cur)}
++
++
++@router.get("/lo-co-the-xuat")
++def lay_danh_sach_lo_co_the_xuat(current_user=Depends(get_current_user)):
++    """Lấy tất cả các lô còn tồn kho để lập phiếu xuất kho / xuất hủy."""
++    sql = """
++        SELECT l.MaLo, l.SoLo, l.MaThuoc, t.TenThuoc, t.DonViBanLe,
++               l.HanSuDung, l.SoLuongTon, l.GiaNhapCoBan, l.TrangThai,
++               DATEDIFF(day, CAST(GETDATE() AS DATE), l.HanSuDung) AS SoNgayConLai
++        FROM LoThuoc l
++        JOIN Thuoc t ON l.MaThuoc = t.MaThuoc
++        WHERE l.SoLuongTon > 0
++          AND l.TrangThai <> N'DaHuy'
++        ORDER BY
++            CASE WHEN l.TrangThai = N'HetHan' OR l.HanSuDung < CAST(GETDATE() AS DATE) THEN 0 ELSE 1 END,
++            l.HanSuDung ASC,
++            l.MaLo ASC
+     """
+     with _open_session() as db:
+         if _is_sqlalchemy_session(db):
+@@ -95,7 +171,7 @@ def lay_danh_sach_lo_can_huy():
+ 
+ 
+ @router.post("/khoa-lo-het-han")
+-def khoa_lo_het_han():
++def khoa_lo_het_han(current_user=Depends(require_roles(["QuanLy", "ThuKho"]))):
+     """Chuyển trạng thái lô quá hạn từ ConHan -> HetHan để chặn bán ở FEFO."""
+     sql = """
+         UPDATE LoThuoc
+@@ -120,7 +196,7 @@ def khoa_lo_het_han():
+ 
+ 
+ @router.get("/")
+-def danh_sach_phieu_xuat_huy():
++def danh_sach_phieu_xuat_huy(current_user=Depends(get_current_user)):
+     """Lấy danh sách PhieuXuatHuy kèm tổng số dòng chi tiết."""
+     sql = """
+         SELECT p.MaPhieuHuy, p.NgayHuy, p.MaND, nd.HoTen AS TenNguoiLap,
+@@ -130,7 +206,7 @@ def danh_sach_phieu_xuat_huy():
+         JOIN NguoiDung nd ON p.MaND = nd.MaND
+         LEFT JOIN ChiTietXuatHuy ct ON p.MaPhieuHuy = ct.MaPhieuHuy
+         GROUP BY p.MaPhieuHuy, p.NgayHuy, p.MaND, nd.HoTen, p.LyDoHuy, p.TongGiaTriHuy
+-        ORDER BY p.NgayHuy DESC
++        ORDER BY p.NgayHuy DESC, p.MaPhieuHuy DESC
+     """
+     with _open_session() as db:
+         if _is_sqlalchemy_session(db):
+@@ -144,7 +220,10 @@ def danh_sach_phieu_xuat_huy():
+ 
+ 
+ @router.get("/{ma_phieu_huy}/chi-tiet")
+-def lay_chi_tiet_xuat_huy(ma_phieu_huy: int):
++def lay_chi_tiet_xuat_huy(
++    ma_phieu_huy: int,
++    current_user=Depends(get_current_user),
++):
+     """Lấy chi tiết các lô trong 1 phiếu xuất hủy (ChiTietXuatHuy)."""
+     sql = """
+         SELECT ct.MaPhieuHuy, ct.MaLo, l.SoLo, t.TenThuoc, t.DonViBanLe,
+@@ -169,13 +248,26 @@ def lay_chi_tiet_xuat_huy(ma_phieu_huy: int):
+         return {"items": _rows_to_dicts_cursor(cur)}
+ 
+ 
+-@router.post("/")
+-def tao_phieu_xuat_huy(req: TaoPhieuXuatHuyReq):
++@router.post("/", status_code=status.HTTP_201_CREATED)
++def tao_phieu_xuat_huy(
++    req: TaoPhieuXuatHuyReq,
++    current_user=Depends(require_roles(["QuanLy", "ThuKho"])),
++):
+     """Tạo PhieuXuatHuy + ChiTietXuatHuy, trừ tồn LoThuoc trong 1 transaction."""
++    ly_do = (req.LyDoHuy or "").strip()
++    if not ly_do:
++        raise HTTPException(status_code=400, detail="Lý do xuất hủy không được để trống.")
+     if not req.ChiTiet:
+         raise HTTPException(status_code=400, detail="Cần ít nhất 1 lô trong ChiTietXuatHuy.")
+ 
+-    tong_gia_tri = sum(item.SoLuongHuy * item.DonGiaNhap for item in req.ChiTiet)
++    ma_nd = current_user.get("MaND") or req.MaND
++    if not ma_nd:
++        raise HTTPException(status_code=401, detail="Không xác định được người lập phiếu.")
++
++    chi_tiet_gop = _aggregate_chi_tiet(req.ChiTiet)
++    tong_gia_tri = round(
++        sum(item["SoLuongHuy"] * item["DonGiaNhap"] for item in chi_tiet_gop), 2
++    )
+ 
+     with _open_session() as db:
+         try:
+@@ -188,21 +280,26 @@ def tao_phieu_xuat_huy(req: TaoPhieuXuatHuyReq):
+                         OUTPUT INSERTED.MaPhieuHuy
+                         VALUES (:ma_nd, :ly_do, :tong)
+                     """),
+-                    {"ma_nd": req.MaND, "ly_do": req.LyDoHuy, "tong": tong_gia_tri},
++                    {"ma_nd": int(ma_nd), "ly_do": ly_do, "tong": tong_gia_tri},
+                 ).fetchone()
+-                ma_phieu_huy = row_phieu[0]
++                ma_phieu_huy = int(row_phieu[0])
+ 
+-                for item in req.ChiTiet:
++                for item in chi_tiet_gop:
+                     lo = db.execute(
+-                        text("SELECT SoLuongTon FROM LoThuoc WHERE MaLo = :ma_lo"),
+-                        {"ma_lo": item.MaLo},
++                        text("""
++                            SELECT SoLuongTon, HanSuDung, TrangThai
++                            FROM LoThuoc WITH (UPDLOCK, ROWLOCK)
++                            WHERE MaLo = :ma_lo
++                        """),
++                        {"ma_lo": item["MaLo"]},
+                     ).fetchone()
+                     if not lo:
+-                        raise HTTPException(status_code=404, detail=f"Không tìm thấy MaLo={item.MaLo}")
+-                    if lo[0] < item.SoLuongHuy:
++                        raise HTTPException(status_code=404, detail=f"Không tìm thấy MaLo={item['MaLo']}")
++                    ton_hien_tai = int(lo[0])
++                    if ton_hien_tai < item["SoLuongHuy"]:
+                         raise HTTPException(
+                             status_code=400,
+-                            detail=f"MaLo={item.MaLo} chỉ còn tồn {lo[0]}, không đủ hủy {item.SoLuongHuy}",
++                            detail=f"MaLo={item['MaLo']} chỉ còn tồn {ton_hien_tai}, không đủ xuất hủy {item['SoLuongHuy']}",
+                         )
+ 
+                     db.execute(
+@@ -212,21 +309,21 @@ def tao_phieu_xuat_huy(req: TaoPhieuXuatHuyReq):
+                         """),
+                         {
+                             "ma_phieu": ma_phieu_huy,
+-                            "ma_lo": item.MaLo,
+-                            "sl": item.SoLuongHuy,
+-                            "don_gia": item.DonGiaNhap,
++                            "ma_lo": item["MaLo"],
++                            "sl": item["SoLuongHuy"],
++                            "don_gia": item["DonGiaNhap"],
+                         },
+                     )
+ 
+-                    new_ton = lo[0] - item.SoLuongHuy
+-                    new_status = "DaHuy" if new_ton == 0 else "HetHan"
++                    new_ton = ton_hien_tai - item["SoLuongHuy"]
++                    new_status = _resolve_next_status(new_ton, lo[1], lo[2])
+                     db.execute(
+                         text("""
+                             UPDATE LoThuoc
+                             SET SoLuongTon = :ton, TrangThai = :status
+                             WHERE MaLo = :ma_lo
+                         """),
+-                        {"ton": new_ton, "status": new_status, "ma_lo": item.MaLo},
++                        {"ton": new_ton, "status": new_status, "ma_lo": item["MaLo"]},
+                     )
+ 
+                 db.commit()
+@@ -238,19 +335,27 @@ def tao_phieu_xuat_huy(req: TaoPhieuXuatHuyReq):
+                         OUTPUT INSERTED.MaPhieuHuy
+                         VALUES (?, ?, ?)
+                     """,
+-                    (req.MaND, req.LyDoHuy, tong_gia_tri),
++                    (int(ma_nd), ly_do, tong_gia_tri),
+                 )
+-                ma_phieu_huy = cur.fetchone()[0]
++                ma_phieu_huy = int(cur.fetchone()[0])
+ 
+-                for item in req.ChiTiet:
+-                    cur.execute("SELECT SoLuongTon FROM LoThuoc WHERE MaLo = ?", (item.MaLo,))
++                for item in chi_tiet_gop:
++                    cur.execute(
++                        """
++                        SELECT SoLuongTon, HanSuDung, TrangThai
++                        FROM LoThuoc WITH (UPDLOCK, ROWLOCK)
++                        WHERE MaLo = ?
++                        """,
++                        (item["MaLo"],),
++                    )
+                     lo = cur.fetchone()
+                     if not lo:
+-                        raise HTTPException(status_code=404, detail=f"Không tìm thấy MaLo={item.MaLo}")
+-                    if lo[0] < item.SoLuongHuy:
++                        raise HTTPException(status_code=404, detail=f"Không tìm thấy MaLo={item['MaLo']}")
++                    ton_hien_tai = int(lo[0])
++                    if ton_hien_tai < item["SoLuongHuy"]:
+                         raise HTTPException(
+                             status_code=400,
+-                            detail=f"MaLo={item.MaLo} chỉ còn tồn {lo[0]}, không đủ hủy {item.SoLuongHuy}",
++                            detail=f"MaLo={item['MaLo']} chỉ còn tồn {ton_hien_tai}, không đủ xuất hủy {item['SoLuongHuy']}",
+                         )
+ 
+                     cur.execute(
+@@ -258,26 +363,28 @@ def tao_phieu_xuat_huy(req: TaoPhieuXuatHuyReq):
+                             INSERT INTO ChiTietXuatHuy (MaPhieuHuy, MaLo, SoLuongHuy, DonGiaNhap)
+                             VALUES (?, ?, ?, ?)
+                         """,
+-                        (ma_phieu_huy, item.MaLo, item.SoLuongHuy, item.DonGiaNhap),
++                        (ma_phieu_huy, item["MaLo"], item["SoLuongHuy"], item["DonGiaNhap"]),
+                     )
+ 
+-                    new_ton = lo[0] - item.SoLuongHuy
+-                    new_status = "DaHuy" if new_ton == 0 else "HetHan"
++                    new_ton = ton_hien_tai - item["SoLuongHuy"]
++                    new_status = _resolve_next_status(new_ton, lo[1], lo[2])
+                     cur.execute(
+                         """
+                             UPDATE LoThuoc
+                             SET SoLuongTon = ?, TrangThai = ?
+                             WHERE MaLo = ?
+                         """,
+-                        (new_ton, new_status, item.MaLo),
++                        (new_ton, new_status, item["MaLo"]),
+                     )
+ 
+                 db.commit()
+ 
+             return {
+                 "MaPhieuHuy": ma_phieu_huy,
++                "MaND": int(ma_nd),
+                 "TongGiaTriHuy": tong_gia_tri,
+-                "message": "Đã lập phiếu và lưu ChiTietXuatHuy thành công.",
++                "SoLoHuy": len(chi_tiet_gop),
++                "message": "Đã lập phiếu xuất hủy và cập nhật tồn kho thành công.",
+             }
+         except HTTPException:
+             db.rollback()
+diff --git a/src/frontend/js/nav.js b/src/frontend/js/nav.js
+index 14bf62a..06d4342 100644
+--- a/src/frontend/js/nav.js
++++ b/src/frontend/js/nav.js
+@@ -8,6 +8,7 @@
+     ban_hang: `${rootPrefix}pages/ban_hang.html`,
+     thuoc: `${rootPrefix}pages/thuoc.html`,
+     nhap_kho: `${rootPrefix}pages/nhap_kho.html`,
++    xuat_huy: `${rootPrefix}pages/xuat_huy.html`,
+     nha_cung_cap: `${rootPrefix}pages/nha_cung_cap.html`,
+     canh_bao: `${rootPrefix}pages/canh_bao.html`,
+     login: `${rootPrefix}pages/login.html`,
+@@ -18,8 +19,9 @@
+     { key: "ban_hang", label: "Bán hàng & Hóa đơn", path: ROUTES.ban_hang, roles: ["QuanLy", "DuocSi"] },
+     { key: "thuoc", label: "Thuốc & Lô thuốc", path: ROUTES.thuoc, roles: ["QuanLy", "DuocSi", "ThuKho"] },
+     { key: "nhap_kho", label: "Nhập kho", path: ROUTES.nhap_kho, roles: ["QuanLy", "ThuKho"] },
++    { key: "xuat_huy", label: "Xuất kho / Xuất hủy", path: ROUTES.xuat_huy, roles: ["QuanLy", "ThuKho"] },
+     { key: "nha_cung_cap", label: "Nhà cung cấp", path: ROUTES.nha_cung_cap, roles: ["QuanLy", "ThuKho"] },
+-    { key: "canh_bao", label: "Cảnh báo tồn / HSD", path: ROUTES.canh_bao, roles: ["QuanLy", "DuocSi", "ThuKho"] },
++    { key: "canh_bao", label: "Tồn kho & Cảnh báo", path: ROUTES.canh_bao, roles: ["QuanLy", "DuocSi", "ThuKho"] },
+   ];
+ 
+   function getCurrentUser() {
+@@ -106,12 +108,54 @@
+       .join("");
+   }
+ 
++  window.renderNavbar = function renderNavbar(activeKey) {
++    const container = document.getElementById("navbarContainer");
++    if (!container) return;
++    const user = getCurrentUser();
++    const role = user?.VaiTro || user?.vai_tro || null;
++    const fullName = user?.HoTen || user?.TenDangNhap || "Người dùng";
++
++    const filteredItems = NAV_ITEMS.filter((item) => {
++      if (!role || !item.roles) return true;
++      return item.roles.includes(role);
++    });
++
++    const linksHtml = filteredItems
++      .map((item) => {
++        const isActive = item.key === activeKey || item.key.replace(/_/g, "-") === activeKey;
++        return `<li class="nav-item"><a class="nav-link${isActive ? " active fw-semibold" : ""}" href="${item.path}">${item.label}</a></li>`;
++      })
++      .join("");
++
++    container.innerHTML = `
++      <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
++        <div class="container-fluid">
++          <a class="navbar-brand fw-bold" href="${ROUTES.pos}">QLNHATHUOC</a>
++          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#qlntMainNav">
++            <span class="navbar-toggler-icon"></span>
++          </button>
++          <div class="collapse navbar-collapse" id="qlntMainNav">
++            <ul class="navbar-nav me-auto mb-2 mb-lg-0">${linksHtml}</ul>
++            <div class="d-flex align-items-center gap-2 text-white small">
++              <span>${fullName}${role ? ` (${role})` : ""}</span>
++              <button type="button" class="btn btn-outline-light btn-sm" id="qlntNavLogoutBtn">Đăng xuất</button>
++            </div>
++          </div>
++        </div>
++      </nav>
++    `;
++
++    const logoutBtn = document.getElementById("qlntNavLogoutBtn");
++    if (logoutBtn) logoutBtn.addEventListener("click", logout);
++  };
++
+   window.QLNHATHUOC_NAV = {
+     ROUTES,
+     NAV_ITEMS,
+     rootPrefix,
+     goTo,
+     renderNav,
++    renderNavbar: window.renderNavbar,
+     syncStaticLinks,
+     logout,
+     getCurrentUser,
+diff --git a/src/frontend/pages/xuat_huy.html b/src/frontend/pages/xuat_huy.html
+index 7cb4010..c467d28 100644
+--- a/src/frontend/pages/xuat_huy.html
++++ b/src/frontend/pages/xuat_huy.html
+@@ -3,44 +3,45 @@
+ <head>
+   <meta charset="UTF-8" />
+   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+-  <title>Phiếu & Chi Tiết Xuất Hủy - QLNHATHUOC</title>
++  <title>Xuất Kho &amp; Xuất Hủy - QLNHATHUOC</title>
+   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+ </head>
+ <body class="bg-light">
++  <div id="navbarContainer"></div>
++
+   <div class="container py-4">
++    <div id="alertBox"></div>
++
+     <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+       <div>
+-        <h3 class="fw-bold text-primary mb-0">Quản lý Xuất Hủy &amp; Chi Tiết Xuất Hủy</h3>
++        <h3 class="fw-bold text-primary mb-0">Quản lý Xuất Kho / Xuất Hủy</h3>
+         <div class="small text-muted">Đồng bộ bảng PhieuXuatHuy, ChiTietXuatHuy &amp; LoThuoc (SQL Server)</div>
+       </div>
+       <div class="d-flex gap-2">
++        <a href="canh_bao.html" class="btn btn-outline-secondary btn-sm">Xem tồn kho &amp; cảnh báo</a>
+         <a href="bao_cao.html" class="btn btn-outline-primary btn-sm">Báo cáo lợi nhuận</a>
+-        <button id="btnKhoaLo" class="btn btn-warning btn-sm fw-bold">Khóa lô hết hạn</button>
++        <button type="button" id="btnKhoaLo" class="btn btn-warning btn-sm fw-bold">Khóa lô hết hạn</button>
+       </div>
+     </div>
+ 
+     <!-- Form lập phiếu + nhiều dòng chi tiết -->
+     <div class="card border-0 shadow-sm rounded-4 mb-4">
+       <div class="card-body">
+-        <h6 class="fw-bold mb-3">Lập phiếu xuất hủy mới</h6>
++        <h6 class="fw-bold mb-3">Lập phiếu xuất kho / xuất hủy mới</h6>
+         <form id="formPhieu">
+           <div class="row g-2 mb-3">
+-            <div class="col-md-2">
+-              <label class="form-label small mb-1">Mã ND lập</label>
+-              <input id="maND" type="number" min="1" value="1" class="form-control form-control-sm" required />
++            <div class="col-md-8">
++              <label for="lyDoHuy" class="form-label small mb-1 fw-semibold">Lý do xuất hủy</label>
++              <input id="lyDoHuy" type="text" class="form-control form-control-sm" placeholder="VD: Hết hạn sử dụng / Hư hỏng bảo quản / Thu hồi lô" required />
+             </div>
+-            <div class="col-md-7">
+-              <label class="form-label small mb-1">Lý do hủy</label>
+-              <input id="lyDoHuy" type="text" class="form-control form-control-sm" placeholder="VD: Hết hạn sử dụng / Hư hỏng bảo quản" required />
+-            </div>
+-            <div class="col-md-3">
+-              <label class="form-label small mb-1">Tổng giá trị hủy (tự tính)</label>
+-              <input id="tongGiaTriView" type="text" class="form-control form-control-sm fw-bold text-danger bg-white" value="0đ" readonly />
++            <div class="col-md-4">
++              <label class="form-label small mb-1 fw-semibold">Tổng giá trị xuất hủy (tự tính)</label>
++              <input id="tongGiaTriView" type="text" class="form-control form-control-sm fw-bold text-danger bg-white" value="0 đ" readonly />
+             </div>
+           </div>
+ 
+           <div class="d-flex justify-content-between align-items-center mb-2">
+-            <span class="small fw-bold text-secondary">Danh sách dòng ChiTietXuatHuy</span>
++            <span class="small fw-bold text-secondary">Danh sách lô thuốc xuất hủy (ChiTietXuatHuy)</span>
+             <button type="button" id="btnAddRow" class="btn btn-outline-primary btn-sm">+ Thêm dòng lô</button>
+           </div>
+ 
+@@ -48,25 +49,54 @@
+             <table class="table table-sm table-bordered align-middle mb-2">
+               <thead class="table-light small">
+                 <tr>
+-                  <th style="width: 140px;">MaLo</th>
+-                  <th style="width: 160px;">SoLuongHuy</th>
+-                  <th style="width: 180px;">DonGiaNhap (đ)</th>
+-                  <th class="text-end">Thành tiền</th>
+-                  <th style="width: 60px;"></th>
++                  <th style="min-width: 280px;">Chọn lô thuốc</th>
++                  <th style="width: 110px;" class="text-end">Tồn hiện tại</th>
++                  <th style="width: 130px;">SoLuongHuy</th>
++                  <th style="width: 160px;">DonGiaNhap (đ)</th>
++                  <th class="text-end" style="width: 150px;">Thành tiền</th>
++                  <th style="width: 56px;"></th>
+                 </tr>
+               </thead>
+               <tbody id="detailBody"></tbody>
+             </table>
+           </div>
+ 
+-          <div class="d-flex align-items-center gap-3">
+-            <button type="submit" class="btn btn-primary btn-sm fw-bold px-4">Lưu phiếu xuất hủy</button>
++          <div class="d-flex align-items-center gap-3 flex-wrap">
++            <button type="submit" id="btnSubmitPhieu" class="btn btn-primary btn-sm fw-bold px-4">Lưu phiếu xuất hủy</button>
+             <span id="statusMsg" class="small fw-semibold"></span>
+           </div>
+         </form>
+       </div>
+     </div>
+ 
++    <!-- Danh sách lô cần xuất hủy nhanh -->
++    <div class="card border-0 shadow-sm rounded-4 mb-4">
++      <div class="card-body">
++        <div class="d-flex justify-content-between align-items-center mb-3">
++          <h6 class="fw-bold mb-0 text-danger">Lô đã hết hạn cần xử lý xuất hủy</h6>
++          <button type="button" id="btnTaiLoHetHan" class="btn btn-outline-danger btn-sm">Tải lại</button>
++        </div>
++        <div class="table-responsive">
++          <table class="table table-sm table-hover align-middle mb-0">
++            <thead class="table-light small">
++              <tr>
++                <th>MaLo</th>
++                <th>Số lô</th>
++                <th>Tên thuốc</th>
++                <th>HSD</th>
++                <th class="text-end">Tồn kho</th>
++                <th class="text-end">Giá nhập cơ bản</th>
++                <th class="text-end">Thao tác</th>
++              </tr>
++            </thead>
++            <tbody id="expiredLotsBody">
++              <tr><td colspan="7" class="text-center text-muted py-2">Đang tải dữ liệu...</td></tr>
++            </tbody>
++          </table>
++        </div>
++      </div>
++    </div>
++
+     <!-- Danh sách PhieuXuatHuy -->
+     <div class="card border-0 shadow-sm rounded-4">
+       <div class="card-body">
+@@ -119,10 +149,48 @@
+   </div>
+ 
+   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
++  <script src="../js/config.js"></script>
++  <script src="../js/nav.js"></script>
+   <script>
+-    const API_BASE = "/api/xuat-huy";
+-    const fmt = (n) => Number(n || 0).toLocaleString("vi-VN") + "đ";
++    if (!requireAuth()) {
++      throw new Error("Unauthorized");
++    }
++    renderNavbar("xuat_huy");
++
++    const API_BASE = "/xuat-huy";
++    const fmt = (n) => formatVND(n);
+     const detailModal = new bootstrap.Modal(document.getElementById("detailModal"));
++    let availableLots = [];
++    let lotMap = {};
++
++    function esc(str) {
++      return String(str ?? "")
++        .replaceAll("&", "&amp;")
++        .replaceAll("<", "&lt;")
++        .replaceAll(">", "&gt;")
++        .replaceAll('"', "&quot;");
++    }
++
++    function showAlert(message, type = "danger") {
++      document.getElementById("alertBox").innerHTML = `
++        <div class="alert alert-${type} alert-dismissible fade show" role="alert">
++          ${esc(message)}
++          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
++        </div>
++      `;
++    }
++
++    function buildLotOptions(selectedMaLo = "") {
++      const base = `<option value="">-- Chọn lô thuốc --</option>`;
++      const opts = availableLots.map((lo) => {
++        const isExpired = lo.TrangThai === "HetHan" || Number(lo.SoNgayConLai ?? 0) < 0;
++        const tag = isExpired ? "[HẾT HẠN]" : "[Còn hạn]";
++        const selected = String(lo.MaLo) === String(selectedMaLo) ? "selected" : "";
++        const hsd = String(lo.HanSuDung || "").slice(0, 10);
++        return `<option value="${lo.MaLo}" ${selected}>${tag} #${lo.MaLo} ${esc(lo.SoLo)} - ${esc(lo.TenThuoc)} (HSD: ${esc(hsd)}, tồn: ${lo.SoLuongTon})</option>`;
++      });
++      return base + opts.join("");
++    }
+ 
+     function calcTotal() {
+       let total = 0;
+@@ -136,15 +204,38 @@
+       document.getElementById("tongGiaTriView").value = fmt(total);
+     }
+ 
+-    function addDetailRow(maLo = "", sl = 1, dg = 0) {
++    function updateRowMeta(tr) {
++      const maLo = tr.querySelector(".sel-malo").value;
++      const lo = lotMap[maLo];
++      const tonCell = tr.querySelector(".cell-ton");
++      const slInput = tr.querySelector(".inp-sl");
++      const dgInput = tr.querySelector(".inp-dg");
++      if (lo) {
++        tonCell.textContent = `${lo.SoLuongTon} ${lo.DonViBanLe || ""}`.trim();
++        slInput.max = lo.SoLuongTon;
++        if (!Number(dgInput.value)) {
++          dgInput.value = Number(lo.GiaNhapCoBan || 0);
++        }
++      } else {
++        tonCell.textContent = "-";
++        slInput.removeAttribute("max");
++      }
++      calcTotal();
++    }
++
++    function addDetailRow(maLo = "", sl = 1, dg = "") {
+       const tr = document.createElement("tr");
++      const lo = lotMap[maLo];
++      const initialPrice = dg !== "" ? dg : (lo ? Number(lo.GiaNhapCoBan || 0) : 0);
+       tr.innerHTML = `
+-        <td><input type="number" min="1" class="form-control form-control-sm inp-malo" value="${maLo}" placeholder="VD: 1" required /></td>
++        <td><select class="form-select form-select-sm sel-malo" required>${buildLotOptions(maLo)}</select></td>
++        <td class="text-end small text-muted cell-ton">${lo ? `${lo.SoLuongTon} ${esc(lo.DonViBanLe || "")}` : "-"}</td>
+         <td><input type="number" min="1" class="form-control form-control-sm inp-sl" value="${sl}" required /></td>
+-        <td><input type="number" min="0" step="0.01" class="form-control form-control-sm inp-dg" value="${dg}" required /></td>
+-        <td class="text-end fw-semibold cell-tt">0đ</td>
++        <td><input type="number" min="0" step="0.01" class="form-control form-control-sm inp-dg" value="${initialPrice}" required /></td>
++        <td class="text-end fw-semibold cell-tt">0 đ</td>
+         <td class="text-center"><button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 btn-del">×</button></td>
+       `;
++      tr.querySelector(".sel-malo").addEventListener("change", () => updateRowMeta(tr));
+       tr.querySelectorAll("input").forEach((inp) => inp.addEventListener("input", calcTotal));
+       tr.querySelector(".btn-del").addEventListener("click", () => {
+         if (document.querySelectorAll("#detailBody tr").length > 1) {
+@@ -153,94 +244,186 @@
+         }
+       });
+       document.getElementById("detailBody").appendChild(tr);
+-      calcTotal();
++      if (maLo) updateRowMeta(tr);
++      else calcTotal();
++    }
++
++    function refreshAllSelects() {
++      document.querySelectorAll("#detailBody tr").forEach((tr) => {
++        const sel = tr.querySelector(".sel-malo");
++        const cur = sel.value;
++        sel.innerHTML = buildLotOptions(cur);
++        updateRowMeta(tr);
++      });
++    }
++
++    async function loadAvailableLots() {
++      try {
++        const data = await apiFetch(`${API_BASE}/lo-co-the-xuat`);
++        availableLots = data.items || [];
++        lotMap = {};
++        availableLots.forEach((lo) => { lotMap[String(lo.MaLo)] = lo; });
++        refreshAllSelects();
++      } catch (err) {
++        showAlert(err.message || "Không tải được danh sách lô thuốc.");
++      }
++    }
++
++    async function loadExpiredLots() {
++      const tbody = document.getElementById("expiredLotsBody");
++      try {
++        const data = await apiFetch(`${API_BASE}/lo-can-huy`);
++        const rows = data.items || [];
++        tbody.innerHTML = rows.length
++          ? rows.map((lo) => `
++            <tr>
++              <td>#${lo.MaLo}</td>
++              <td><span class="badge text-bg-danger">${esc(lo.SoLo)}</span></td>
++              <td class="fw-semibold">${esc(lo.TenThuoc)}</td>
++              <td class="text-danger">${esc(String(lo.HanSuDung || "").slice(0, 10))}</td>
++              <td class="text-end fw-bold">${lo.SoLuongTon} ${esc(lo.DonViBanLe || "")}</td>
++              <td class="text-end">${fmt(lo.GiaNhapCoBan)}</td>
++              <td class="text-end">
++                <button type="button" class="btn btn-outline-danger btn-sm" onclick="themLoVaoPhieu(${lo.MaLo}, ${lo.SoLuongTon}, ${Number(lo.GiaNhapCoBan || 0)})">
++                  + Đưa vào phiếu
++                </button>
++              </td>
++            </tr>
++          `).join("")
++          : `<tr><td colspan="7" class="text-center text-muted py-2">Không có lô thuốc hết hạn cần xử lý.</td></tr>`;
++      } catch (err) {
++        tbody.innerHTML = `<tr><td colspan="7" class="text-center text-danger py-2">${esc(err.message)}</td></tr>`;
++      }
++    }
++
++    function themLoVaoPhieu(maLo, soLuong, donGiaNhap) {
++      const lyDoEl = document.getElementById("lyDoHuy");
++      if (!lyDoEl.value.trim()) {
++        lyDoEl.value = "Xuất hủy lô thuốc hết hạn sử dụng";
++      }
++      const existingRows = Array.from(document.querySelectorAll("#detailBody tr"));
++      const emptyRow = existingRows.find((tr) => !tr.querySelector(".sel-malo").value);
++      if (emptyRow) {
++        emptyRow.querySelector(".sel-malo").value = String(maLo);
++        emptyRow.querySelector(".inp-sl").value = soLuong;
++        emptyRow.querySelector(".inp-dg").value = donGiaNhap;
++        updateRowMeta(emptyRow);
++      } else {
++        addDetailRow(maLo, soLuong, donGiaNhap);
++      }
++      window.scrollTo({ top: 0, behavior: "smooth" });
+     }
+ 
+     async function loadPhieuList() {
+-      const res = await fetch(`${API_BASE}/`);
+-      const data = await res.json();
+-      const rows = data.items || [];
+-      document.getElementById("listBody").innerHTML = rows.length
+-        ? rows.map((p) => `
+-          <tr>
+-            <td class="fw-bold">#${p.MaPhieuHuy}</td>
+-            <td>${String(p.NgayHuy).replace("T", " ").slice(0, 16)}</td>
+-            <td>${p.TenNguoiLap || ("MaND " + p.MaND)}</td>
+-            <td>${p.LyDoHuy}</td>
+-            <td class="text-center"><span class="badge text-bg-secondary">${p.SoLoHuy}</span></td>
+-            <td class="text-end fw-bold text-danger">${fmt(p.TongGiaTriHuy)}</td>
+-            <td class="text-end">
+-              <button class="btn btn-outline-primary btn-sm" onclick="xemChiTiet(${p.MaPhieuHuy})">Xem</button>
+-            </td>
+-          </tr>
+-        `).join("")
+-        : `<tr><td colspan="7" class="text-center text-muted py-3">Chưa có phiếu xuất hủy.</td></tr>`;
++      const tbody = document.getElementById("listBody");
++      try {
++        const data = await apiFetch(`${API_BASE}/`);
++        const rows = data.items || [];
++        tbody.innerHTML = rows.length
++          ? rows.map((p) => `
++            <tr>
++              <td class="fw-bold">#${p.MaPhieuHuy}</td>
++              <td>${esc(String(p.NgayHuy || "").replace("T", " ").slice(0, 16))}</td>
++              <td>${esc(p.TenNguoiLap || ("MaND " + p.MaND))}</td>
++              <td>${esc(p.LyDoHuy)}</td>
++              <td class="text-center"><span class="badge text-bg-secondary">${p.SoLoHuy}</span></td>
++              <td class="text-end fw-bold text-danger">${fmt(p.TongGiaTriHuy)}</td>
++              <td class="text-end">
++                <button type="button" class="btn btn-outline-primary btn-sm" onclick="xemChiTiet(${p.MaPhieuHuy})">Xem</button>
++              </td>
++            </tr>
++          `).join("")
++          : `<tr><td colspan="7" class="text-center text-muted py-3">Chưa có phiếu xuất hủy.</td></tr>`;
++      } catch (err) {
++        tbody.innerHTML = `<tr><td colspan="7" class="text-center text-danger py-3">${esc(err.message)}</td></tr>`;
++      }
+     }
+ 
+     async function xemChiTiet(maPhieuHuy) {
+       document.getElementById("modalTitle").textContent = `Chi tiết phiếu xuất hủy #${maPhieuHuy}`;
+-      const res = await fetch(`${API_BASE}/${maPhieuHuy}/chi-tiet`);
+-      const data = await res.json();
+-      const rows = data.items || [];
+-      document.getElementById("modalDetailBody").innerHTML = rows.length
+-        ? rows.map((r) => `
+-          <tr>
+-            <td>${r.MaLo}</td>
+-            <td>${r.SoLo}</td>
+-            <td>${r.TenThuoc} <span class="text-muted small">(${r.DonViBanLe})</span></td>
+-            <td class="text-end">${r.SoLuongHuy}</td>
+-            <td class="text-end">${fmt(r.DonGiaNhap)}</td>
+-            <td class="text-end fw-bold">${fmt(r.ThanhTien)}</td>
+-          </tr>
+-        `).join("")
+-        : `<tr><td colspan="6" class="text-center text-muted py-3">Không có dữ liệu chi tiết.</td></tr>`;
+-      detailModal.show();
++      const tbody = document.getElementById("modalDetailBody");
++      try {
++        const data = await apiFetch(`${API_BASE}/${maPhieuHuy}/chi-tiet`);
++        const rows = data.items || [];
++        tbody.innerHTML = rows.length
++          ? rows.map((r) => `
++            <tr>
++              <td>${r.MaLo}</td>
++              <td>${esc(r.SoLo)}</td>
++              <td>${esc(r.TenThuoc)} <span class="text-muted small">(${esc(r.DonViBanLe)})</span></td>
++              <td class="text-end">${r.SoLuongHuy}</td>
++              <td class="text-end">${fmt(r.DonGiaNhap)}</td>
++              <td class="text-end fw-bold">${fmt(r.ThanhTien)}</td>
++            </tr>
++          `).join("")
++          : `<tr><td colspan="6" class="text-center text-muted py-3">Không có dữ liệu chi tiết.</td></tr>`;
++        detailModal.show();
++      } catch (err) {
++        showAlert(err.message || "Không tải được chi tiết phiếu.");
++      }
+     }
+ 
+     document.getElementById("btnAddRow").addEventListener("click", () => addDetailRow());
++    document.getElementById("btnTaiLoHetHan").addEventListener("click", () => {
++      loadAvailableLots();
++      loadExpiredLots();
++    });
+ 
+     document.getElementById("btnKhoaLo").addEventListener("click", async () => {
+-      const res = await fetch(`${API_BASE}/khoa-lo-het-han`, { method: "POST" });
+-      const data = await res.json();
+       const msg = document.getElementById("statusMsg");
+-      msg.className = "small fw-semibold text-primary";
+-      msg.textContent = data.message || "Đã khóa lô hết hạn.";
++      try {
++        const data = await apiFetch(`${API_BASE}/khoa-lo-het-han`, { method: "POST" });
++        msg.className = "small fw-semibold text-primary";
++        msg.textContent = data.message || "Đã khóa lô hết hạn.";
++        await Promise.all([loadAvailableLots(), loadExpiredLots()]);
++      } catch (err) {
++        showAlert(err.message || "Không khóa được lô hết hạn.");
++      }
+     });
+ 
+     document.getElementById("formPhieu").addEventListener("submit", async (e) => {
+       e.preventDefault();
+       const msg = document.getElementById("statusMsg");
++      const btn = document.getElementById("btnSubmitPhieu");
+       const chiTiet = Array.from(document.querySelectorAll("#detailBody tr")).map((tr) => ({
+-        MaLo: Number(tr.querySelector(".inp-malo").value),
++        MaLo: Number(tr.querySelector(".sel-malo").value),
+         SoLuongHuy: Number(tr.querySelector(".inp-sl").value),
+         DonGiaNhap: Number(tr.querySelector(".inp-dg").value),
+       }));
+ 
+-      const res = await fetch(`${API_BASE}/`, {
+-        method: "POST",
+-        headers: { "Content-Type": "application/json" },
+-        body: JSON.stringify({
+-          MaND: Number(document.getElementById("maND").value),
+-          LyDoHuy: document.getElementById("lyDoHuy").value.trim(),
+-          ChiTiet: chiTiet,
+-        }),
+-      });
+-      const data = await res.json();
+-      if (!res.ok) {
++      if (chiTiet.some((it) => !it.MaLo || it.SoLuongHuy <= 0 || it.DonGiaNhap < 0)) {
+         msg.className = "small fw-semibold text-danger";
+-        msg.textContent = data.detail || "Có lỗi khi lưu phiếu.";
++        msg.textContent = "Vui lòng chọn lô và nhập số lượng / đơn giá hợp lệ.";
+         return;
+       }
+-      msg.className = "small fw-semibold text-success";
+-      msg.textContent = data.message || `Đã tạo phiếu #${data.MaPhieuHuy}`;
+-      document.getElementById("lyDoHuy").value = "";
+-      document.getElementById("detailBody").innerHTML = "";
+-      addDetailRow();
+-      loadPhieuList();
++
++      btn.disabled = true;
++      try {
++        const user = getCurrentUser();
++        const data = await apiFetch(`${API_BASE}/`, {
++          method: "POST",
++          body: JSON.stringify({
++            MaND: user?.MaND ? Number(user.MaND) : undefined,
++            LyDoHuy: document.getElementById("lyDoHuy").value.trim(),
++            ChiTiet: chiTiet,
++          }),
++        });
++        msg.className = "small fw-semibold text-success";
++        msg.textContent = data.message || `Đã tạo phiếu #${data.MaPhieuHuy}`;
++        document.getElementById("lyDoHuy").value = "";
++        document.getElementById("detailBody").innerHTML = "";
++        addDetailRow();
++        await Promise.all([loadAvailableLots(), loadExpiredLots(), loadPhieuList()]);
++      } catch (err) {
++        msg.className = "small fw-semibold text-danger";
++        msg.textContent = err.message || "Có lỗi khi lưu phiếu.";
++      } finally {
++        btn.disabled = false;
++      }
+     });
+ 
+     addDetailRow();
+-    loadPhieuList();
++    Promise.all([loadAvailableLots(), loadExpiredLots(), loadPhieuList()]);
+   </script>
+ </body>
+ </html>
+\ No newline at end of file
+-- 
+2.56.1
+

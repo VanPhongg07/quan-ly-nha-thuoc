@@ -1,46 +1,41 @@
-from fastapi import APIRouter, Depends, HTTPException
+from typing import Optional
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 from middlewares.auth_middleware import get_current_user, require_roles
-from services import thuoc_service
+from services.thuoc_service import cap_nhat_thuoc, get_ds_thuoc, tao_thuoc_moi, xoa_thuoc_theo_ma
 
-router = APIRouter(prefix="/api/thuoc", tags=["Quản lý Thuốc"])
+router = APIRouter(prefix="/api/thuoc", tags=["Quản lý danh mục thuốc"])
 
-class ThuocSchema(BaseModel):
-    MaVach: str
+
+class ThuocPayload(BaseModel):
     TenThuoc: str
-    HoatChat: str
-    DonViNhap: str
-    DonViBanLe: str
-    TyLeQuyDoi: int
-    GiaBanLe: float
-    TonToiThieu: int
-    LaThuocKeDon: bool
+    DonViTinh: str
+    GiaBan: float
+    HoatChat: Optional[str] = None
 
-@router.get("")
-def get_thuoc(keyword: str = "", current_user: dict = Depends(get_current_user)):
-    return {"success": True, "data": thuoc_service.list_thuoc(keyword)}
 
-@router.post("", dependencies=[Depends(require_roles(["QuanLy"]))])
-def post_thuoc(body: ThuocSchema):
-    try:
-        thuoc_service.add_thuoc(body.model_dump())
-        return {"success": True, "message": "Thêm thuốc thành công"}
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+@router.get("/")
+def danh_sach_thuoc(user=Depends(get_current_user)):
+    return {"success": True, "data": get_ds_thuoc()}
 
-@router.put("/{ma_thuoc}", dependencies=[Depends(require_roles(["QuanLy"]))])
-def put_thuoc(ma_thuoc: int, body: ThuocSchema):
-    try:
-        updated = thuoc_service.edit_thuoc(ma_thuoc, body.model_dump())
-        if not updated:
-            raise HTTPException(status_code=404, detail="Không tìm thấy thuốc")
-        return {"success": True, "message": "Cập nhật thuốc thành công"}
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
 
-@router.delete("/{ma_thuoc}", dependencies=[Depends(require_roles(["QuanLy"]))])
-def delete_thuoc(ma_thuoc: int):
-    deleted = thuoc_service.remove_thuoc(ma_thuoc)
-    if not deleted:
-        raise HTTPException(status_code=404, detail="Không tìm thấy thuốc")
-    return {"success": True, "message": "Đã xóa thuốc"}
+@router.post("/")
+def them_moi_thuoc(data: ThuocPayload, user=Depends(require_roles(["QuanLy"]))):
+    created = tao_thuoc_moi(data.TenThuoc, data.DonViTinh, data.GiaBan, data.HoatChat)
+    return {"success": True, "message": "Thêm thuốc thành công!", "data": created}
+
+
+@router.put("/{ma_thuoc}")
+def cap_nhat_thong_tin_thuoc(
+    ma_thuoc: int,
+    data: ThuocPayload,
+    user=Depends(require_roles(["QuanLy"])),
+):
+    updated = cap_nhat_thuoc(ma_thuoc, data.TenThuoc, data.DonViTinh, data.GiaBan, data.HoatChat)
+    return {"success": True, "message": "Cập nhật thuốc thành công!", "data": updated}
+
+
+@router.delete("/{ma_thuoc}")
+def xoa_mot_thuoc(ma_thuoc: int, user=Depends(require_roles(["QuanLy"]))):
+    deleted = xoa_thuoc_theo_ma(ma_thuoc)
+    return {"success": True, "message": "Xóa thuốc thành công!", "data": deleted}
