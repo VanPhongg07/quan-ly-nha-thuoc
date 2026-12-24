@@ -1,5 +1,18 @@
 const { body } = require('express-validator');
 
+function medicineDate(field, label) {
+  return body(field)
+    .notEmpty()
+    .withMessage(`${label} (${field}) không được để trống`)
+    .bail()
+    .isString()
+    .withMessage(`${label} phải là chuỗi ngày (YYYY-MM-DD)`)
+    .bail()
+    .isDate({ format: 'YYYY-MM-DD', strictMode: true })
+    .withMessage(`${label} phải là ngày hợp lệ (YYYY-MM-DD)`)
+    .bail();
+}
+
 const medicineValidationRules = [
   body('TenThuoc')
     .trim()
@@ -13,40 +26,31 @@ const medicineValidationRules = [
     .withMessage('Giá bán (GiaBan) phải lớn hơn 0')
     .toFloat(),
 
-  body('NgaySanXuat')
-    .notEmpty()
-    .withMessage('Ngày sản xuất (NgaySanXuat) không được để trống')
-    .isISO8601()
-    .withMessage('Ngày sản xuất phải đúng định dạng ngày (YYYY-MM-DD)'),
+  medicineDate('NgaySanXuat', 'Ngày sản xuất'),
 
-  body('HanSuDung')
-    .notEmpty()
-    .withMessage('Hạn sử dụng (HanSuDung) không được để trống')
-    .isISO8601()
-    .withMessage('Hạn sử dụng phải đúng định dạng ngày (YYYY-MM-DD)')
-    .custom((hanSuDung, { req }) => {
-      const nsx = new Date(req.body.NgaySanXuat);
-      const hsd = new Date(hanSuDung);
-      if (isNaN(nsx.getTime()) || isNaN(hsd.getTime())) {
-        return true;
-      }
-      if (hsd <= nsx) {
-        throw new Error('Hạn sử dụng (HanSuDung) phải sau Ngày sản xuất (NgaySanXuat)');
-      }
-      return true;
-    }),
+  medicineDate('HanSuDung', 'Hạn sử dụng')
+    .if(medicineDate('NgaySanXuat', 'Ngày sản xuất'))
+    .custom((hanSuDung, { req }) => hanSuDung > req.body.NgaySanXuat)
+    .withMessage('Hạn sử dụng (HanSuDung) phải sau Ngày sản xuất (NgaySanXuat)'),
 ];
 
 const customerPhoneValidationRules = [
   body('HoTenKhachHang')
+    .isString()
+    .withMessage('Tên khách hàng phải là chuỗi')
+    .bail()
     .trim()
     .notEmpty()
     .withMessage('Tên khách hàng không được để trống'),
 
   body('SoDienThoai')
+    .isString()
+    .withMessage('Số điện thoại khách hàng phải là chuỗi')
+    .bail()
     .trim()
     .notEmpty()
     .withMessage('Số điện thoại khách hàng không được để trống')
+    .bail()
     .matches(/^0\d{9}$/)
     .withMessage('Số điện thoại khách hàng phải đủ 10 chữ số và bắt đầu bằng số 0'),
 ];
