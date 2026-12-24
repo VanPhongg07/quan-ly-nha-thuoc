@@ -61,6 +61,10 @@ def _chuan_bi_chi_tiet_nhap(cursor, item: dict, seen_lots: set[tuple[int, str]])
 
     ngay_sx = _parse_date(item.get("ngaySanXuat"), "ngaySanXuat", ma_thuoc)
     han_sd = _parse_date(item.get("hanSuDung"), "hanSuDung", ma_thuoc)
+    if ngay_sx > date.today():
+        raise ValueError(
+            f"Ngày sản xuất không thể ở tương lai (MaThuoc={ma_thuoc}, SoLo={so_lo})."
+        )
     if han_sd <= ngay_sx:
         raise ValueError(
             f"Hạn sử dụng phải sau ngày sản xuất (MaThuoc={ma_thuoc}, SoLo={so_lo})."
@@ -175,6 +179,8 @@ def tao_phieu_nhap(
                     "maThuoc": item["maThuoc"],
                     "tenThuoc": item["tenThuoc"],
                     "soLo": item["soLo"],
+                    "ngaySanXuat": item["ngaySanXuat"].isoformat(),
+                    "hanSuDung": item["hanSuDung"].isoformat(),
                     "soLuongQuyDoi": item["soLuongQuyDoi"],
                     "donViCoBan": item["donViCoBan"],
                     "giaNhapCoBan": float(item["giaNhapCoBan"]),
