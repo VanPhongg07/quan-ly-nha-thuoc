@@ -330,9 +330,15 @@ class FakeCursor:
         self.closed = True
 
 
-async def _call_asgi(method: str, path: str, payload: dict) -> tuple[int, dict]:
+async def _call_asgi(
+    method: str, path: str, payload: dict | None = None, *, query: str = ""
+) -> tuple[int, dict]:
     """Gọi trực tiếp ASGI app FastAPI để kiểm tra routing và HTTP status codes."""
-    body = json.dumps(payload).encode("utf-8")
+    body = json.dumps(payload).encode("utf-8") if payload is not None else b""
+    headers = [(b"host", b"testserver")]
+    if payload is not None:
+        headers.append((b"content-type", b"application/json"))
+        headers.append((b"content-length", str(len(body)).encode("ascii")))
     scope = {
         "type": "http",
         "asgi": {"version": "3.0"},
@@ -341,12 +347,8 @@ async def _call_asgi(method: str, path: str, payload: dict) -> tuple[int, dict]:
         "scheme": "http",
         "path": path,
         "raw_path": path.encode("ascii"),
-        "query_string": b"",
-        "headers": [
-            (b"host", b"testserver"),
-            (b"content-type", b"application/json"),
-            (b"content-length", str(len(body)).encode("ascii")),
-        ],
+        "query_string": query.encode("utf-8"),
+        "headers": headers,
         "client": ("127.0.0.1", 12345),
         "server": ("testserver", 80),
     }
@@ -698,6 +700,126 @@ class TestNhapKhoVaBanHangFEFO(unittest.TestCase):
                     )
                 )
             self.assertEqual(exc_ctx.exception.status_code, 400)
+
+    def test_nhap_kho_tu_choi_ngay_san_xuat_tuong_lai_va_tra_ve_ngay_lo(self):
+        initial_state = deepcopy(self.db.state)
+        with patch.object(nhap_kho_service, "get_connection", self.db.connect):
+            with self.assertRaises(ValueError) as ctx:
+                nhap_kho_service.tao_phieu_nhap(
+                    ma_ncc=1,
+                    ma_nd=3,
+                    chi_tiet_nhap=[
+                        {
+                            "maThuoc": 1,
+                            "soLo": "LOT-FUTURE-NSX",
+                            "ngaySanXuat": self.today + timedelta(days=2),
+                            "hanSuDung": self.today + timedelta(days=180),
+                            "soLuongNhap": 1,
+                            "donViNhap": "Hộp",
+                            "donGiaNhap": 100000,
+                        }
+                    ],
+                )
+            self.assertIn("tương lai", str(ctx.exception))
+            self.assertEqual(self.db.rollback_count, 1)
+            self.assertEqual(self.db.state, initial_state)
+
+            nsx = self.today - timedelta(days=7)
+            hsd = self.today + timedelta(days=365)
+            res = nhap_kho_service.tao_phieu_nhap(
+                ma_ncc=1,
+                ma_nd=3,
+                chi_tiet_nhap=[
+                    {
+                        "maThuoc": 1,
+                        "soLo": "LOT-DATES-01",
+                        "ngaySanXuat": nsx,
+                        "hanSuDung": hsd,
+                        "soLuongNhap": 1,
+                        "donViNhap": "Hộp",
+                        "donGiaNhap": 100000,
+                    }
+                ],
+            )
+            self.assertEqual(res["chiTietLo"][0]["ngaySanXuat"], nsx.isoformat())
+            self.assertEqual(res["chiTietLo"][0]["hanSuDung"], hsd.isoformat())
+
+    def test_xem_truoc_xuat_kho_fefo_va_endpoint_http(self):
+        initial_state = deepcopy(self.db.state)
+        with patch.object(ban_hang_service, "get_connection", self.db.connect):
+            preview_ok = ban_hang_service.xem_truoc_xuat_kho_fefo(1, 50, "Viên")
+            self.assertTrue(preview_ok["duTonKho"])
+            self.assertEqual(preview_ok["soLuongThieu"], 0)
+            self.assertEqual(
+                [(x["soLo"], x["soLuongDuKien"]) for x in preview_ok["duKienLoXuat"]],
+                [("LOT-PN-02", 30), ("LOT-PN-03", 20)],
+            )
+            self.assertEqual(self.db.commit_count, 0)
+            self.assertEqual(self.db.state, initial_state)
+
+            preview_short = ban_hang_service.xem_truoc_xuat_kho_fefo(1, 600, "Viên")
+            self.assertFalse(preview_short["duTonKho"])
+            self.assertEqual(preview_short["soLuongThieu"], 70)
+            self.assertEqual(preview_short["tongKhaDung"], 530)
+
+            st_ok, data_ok = asyncio.run(
+                _call_asgi(
+                    "GET",
+                    "/api/hoa-don/du-kien-fefo",
+                    query="maThuoc=1&soLuongMua=1&donViBan=H%E1%BB%99p",
+                )
+            )
+            self.assertEqual(st_ok, 200)
+            self.assertTrue(data_ok["success"])
+            self.assertEqual(data_ok["data"]["soLuongCanXuat"], 100)
+            self.assertTrue(data_ok["data"]["duTonKho"])
+
+            st_err, data_err = asyncio.run(
+                _call_asgi(
+                    "GET",
+                    "/api/hoa-don/du-kien-fefo",
+                    query="maThuoc=99&soLuongMua=1",
+                )
+            )
+            self.assertEqual(st_err, 400)
+            self.assertIn("ngừng kinh doanh", data_err["detail"])
+
+    def test_tu_choi_don_vi_khong_hop_le_va_danh_muc_ngung_hoat_dong(self):
+        initial_state = deepcopy(self.db.state)
+        valid_item = {
+            "maThuoc": 1,
+            "soLo": "LOT-VALID-01",
+            "ngaySanXuat": self.today - timedelta(days=5),
+            "hanSuDung": self.today + timedelta(days=180),
+            "soLuongNhap": 1,
+            "donViNhap": "Hộp",
+            "donGiaNhap": 100000,
+        }
+        with patch.object(nhap_kho_service, "get_connection", self.db.connect), patch.object(
+            ban_hang_service, "get_connection", self.db.connect
+        ):
+            with self.assertRaises(ValueError) as ctx_in_unit:
+                nhap_kho_service.tao_phieu_nhap(
+                    1, 3, [{**valid_item, "donViNhap": "Thùng"}]
+                )
+            self.assertIn("không hợp lệ", str(ctx_in_unit.exception))
+
+            with self.assertRaises(ValueError) as ctx_out_unit:
+                ban_hang_service.tao_hoa_don_fefo(
+                    1, 2, [{"maThuoc": 1, "soLuongMua": 1, "donViBan": "Thùng"}]
+                )
+            self.assertIn("không hợp lệ", str(ctx_out_unit.exception))
+
+            with self.assertRaises(ValueError):
+                nhap_kho_service.tao_phieu_nhap(99, 3, [valid_item])
+            with self.assertRaises(ValueError):
+                nhap_kho_service.tao_phieu_nhap(1, 99, [valid_item])
+            with self.assertRaises(ValueError):
+                nhap_kho_service.tao_phieu_nhap(
+                    1, 3, [{**valid_item, "maThuoc": 99, "soLo": "LOT-INACTIVE"}]
+                )
+            self.assertEqual(self.db.rollback_count, 5)
+            self.assertEqual(self.db.state, initial_state)
 
 
 if __name__ == "__main__":

@@ -188,6 +188,88 @@ def tao_hoa_don_fefo(
         }
 
 
+def xem_truoc_xuat_kho_fefo(
+    ma_thuoc: int,
+    so_luong_mua: int,
+    don_vi_ban: Optional[str] = None,
+) -> dict:
+    """Xem trước phân bổ lô xuất kho theo nguyên tắc FEFO mà không cập nhật CSDL."""
+    ma_thuoc_int = int(ma_thuoc)
+    so_luong_mua_int = int(so_luong_mua)
+    if ma_thuoc_int <= 0:
+        raise ValueError("Mã thuốc phải lớn hơn 0.")
+    if so_luong_mua_int <= 0:
+        raise ValueError("Số lượng mua phải lớn hơn 0.")
+
+    conn = get_connection()
+    cursor = None
+    try:
+        cursor = conn.cursor()
+        thuoc = lay_thong_tin_thuoc(cursor, ma_thuoc_int)
+        he_so, don_vi_ap_dung = xac_dinh_he_so_quy_doi(
+            thuoc, don_vi_ban, default_to_import=False
+        )
+        can_xuat = so_luong_mua_int * he_so
+        don_gia_ban = thuoc["giaBanLe"].quantize(_TWO_DECIMALS, rounding=ROUND_HALF_UP)
+
+        cursor.execute(
+            """
+            SELECT MaLo, SoLo, HanSuDung, SoLuongTon
+            FROM LoThuoc
+            WHERE MaThuoc = ?
+              AND SoLuongTon > 0
+              AND HanSuDung > CAST(GETDATE() AS DATE)
+              AND TrangThai = N'ConHan'
+            ORDER BY HanSuDung ASC, MaLo ASC
+            """,
+            (ma_thuoc_int,),
+        )
+        lo_kha_dung = cursor.fetchall()
+        tong_kha_dung = sum(int(row[3]) for row in lo_kha_dung)
+
+        con_lai = can_xuat
+        du_kien_lo = []
+        for ma_lo, so_lo, han_su_dung, ton_lo in lo_kha_dung:
+            if con_lai == 0:
+                break
+            lay_tu_lo = min(int(ton_lo), con_lai)
+            con_lai -= lay_tu_lo
+            han_sd_str = (
+                han_su_dung.isoformat() if hasattr(han_su_dung, "isoformat") else str(han_su_dung)
+            )
+            du_kien_lo.append(
+                {
+                    "maLo": int(ma_lo),
+                    "soLo": so_lo,
+                    "hanSuDung": han_sd_str,
+                    "soLuongDuKien": lay_tu_lo,
+                }
+            )
+
+        tam_tinh = (Decimal(min(can_xuat, tong_kha_dung)) * don_gia_ban).quantize(
+            _TWO_DECIMALS, rounding=ROUND_HALF_UP
+        )
+        return {
+            "maThuoc": thuoc["maThuoc"],
+            "tenThuoc": thuoc["tenThuoc"],
+            "laThuocKeDon": thuoc["laThuocKeDon"],
+            "donViBan": don_vi_ap_dung,
+            "donViCoBan": thuoc["donViBanLe"],
+            "heSoQuyDoi": he_so,
+            "soLuongCanXuat": can_xuat,
+            "tongKhaDung": tong_kha_dung,
+            "duTonKho": tong_kha_dung >= can_xuat,
+            "soLuongThieu": max(0, can_xuat - tong_kha_dung),
+            "donGiaBan": float(don_gia_ban),
+            "tamTinh": float(tam_tinh),
+            "duKienLoXuat": du_kien_lo,
+        }
+    finally:
+        if cursor is not None:
+            cursor.close()
+        conn.close()
+
+
 def _normalize_items(payload: Any) -> tuple[list[dict[str, Any]], Optional[int], Optional[str], Optional[str]]:
     if hasattr(payload, "model_dump"):
         data = payload.model_dump()
