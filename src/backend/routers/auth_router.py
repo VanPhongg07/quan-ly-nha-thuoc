@@ -1,19 +1,22 @@
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter
 from pydantic import BaseModel
-from services.auth_service import authenticate_user
+from services.auth_service import dang_nhap_nguoi_dung
 
-router = APIRouter(prefix="/api/auth", tags=["Xác thực & Phân quyền"])
+router = APIRouter(prefix="/api/auth", tags=["Xác thực người dùng"])
+
 
 class LoginRequest(BaseModel):
     TenDangNhap: str
     MatKhau: str
 
+
 @router.post("/login")
 def login(data: LoginRequest):
-    result = authenticate_user(data.TenDangNhap, data.MatKhau)
-    if not result:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Sai tên đăng nhập hoặc mật khẩu"
-        )
-    return {"success": True, **result}
+    result = dang_nhap_nguoi_dung(data.TenDangNhap.strip(), data.MatKhau)
+    return {
+        "success": True,
+        "message": "Đăng nhập thành công!",
+        "access_token": result["access_token"],
+        "token": result["token"],
+        "user": result["user"],
+    }

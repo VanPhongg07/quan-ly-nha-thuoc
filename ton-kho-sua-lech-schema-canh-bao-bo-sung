@@ -1,0 +1,950 @@
+From a97a7c1dcd2315bcc55480e2b46d60dcba812053 Mon Sep 17 00:00:00 2001
+From: quandaychang <quandeptrai24112007@gmail.com>
+Date: Thu, 24 Dec 2026 17:37:43 +0000
+Subject: [PATCH 2/4] feat(ton-kho): sua lech schema canh bao, bo sung API va
+ giao dien ton kho theo thuoc/lo
+
+---
+ src/backend/dal/canh_bao_dal.py          | 228 +++++++++++++++++--
+ src/backend/routers/canh_bao_router.py   |  36 ++-
+ src/backend/services/canh_bao_service.py | 146 ++++++++++---
+ src/frontend/pages/canh_bao.html         | 267 ++++++++++++++++++-----
+ 4 files changed, 564 insertions(+), 113 deletions(-)
+
+diff --git a/src/backend/dal/canh_bao_dal.py b/src/backend/dal/canh_bao_dal.py
+index 482c375..4db0ac3 100644
+--- a/src/backend/dal/canh_bao_dal.py
++++ b/src/backend/dal/canh_bao_dal.py
+@@ -1,3 +1,4 @@
++from typing import Optional
+ from config.database import db_session
+ 
+ 
+@@ -11,51 +12,244 @@ def lay_lo_sap_het_han(so_ngay: int = 30):
+                 l.SoLo,
+                 l.HanSuDung,
+                 l.SoLuongTon,
+-                DATEDIFF(day, CAST(GETDATE() AS DATE), l.HanSuDung) AS SoNgayConLai
++                DATEDIFF(day, CAST(GETDATE() AS DATE), l.HanSuDung) AS SoNgayConLai,
++                t.DonViBanLe,
++                l.TrangThai
+             FROM LoThuoc l
+             JOIN Thuoc t ON l.MaThuoc = t.MaThuoc
+             WHERE l.SoLuongTon > 0
++              AND l.TrangThai IN (N'ConHan', N'HetHan')
+               AND l.HanSuDung <= DATEADD(day, ?, CAST(GETDATE() AS DATE))
+-            ORDER BY l.HanSuDung ASC
++            ORDER BY l.HanSuDung ASC, l.MaLo ASC
+         """
+-        cursor.execute(query, (so_ngay,))
++        cursor.execute(query, (int(so_ngay),))
+         rows = cursor.fetchall()
+         return [
+             {
+-                "MaLo": r[0],
++                "MaLo": int(r[0]),
+                 "TenThuoc": r[1],
+                 "SoLo": r[2],
+                 "HanSuDung": str(r[3]),
+                 "SoLuongTon": int(r[4]),
+                 "SoNgayConLai": int(r[5]),
++                "DonViBanLe": r[6],
++                "TrangThai": r[7],
+             }
+             for r in rows
+         ]
+ 
+ 
+-def lay_thuoc_ton_thap(nguong_toi_thieu: int = 10):
++def lay_thuoc_ton_thap(nguong_toi_thieu: Optional[int] = None):
+     with db_session() as conn:
+         cursor = conn.cursor()
+-        query = """
++        if nguong_toi_thieu is None:
++            query = """
++                SELECT
++                    t.MaThuoc,
++                    t.TenThuoc,
++                    t.DonViBanLe,
++                    t.TonToiThieu,
++                    COALESCE(SUM(
++                        CASE
++                            WHEN l.TrangThai = N'ConHan' AND l.HanSuDung >= CAST(GETDATE() AS DATE)
++                            THEN l.SoLuongTon
++                            ELSE 0
++                        END
++                    ), 0) AS TongTonKhaDung
++                FROM Thuoc t
++                LEFT JOIN LoThuoc l ON t.MaThuoc = l.MaThuoc
++                WHERE t.TrangThai = 1
++                GROUP BY t.MaThuoc, t.TenThuoc, t.DonViBanLe, t.TonToiThieu
++                HAVING COALESCE(SUM(
++                    CASE
++                        WHEN l.TrangThai = N'ConHan' AND l.HanSuDung >= CAST(GETDATE() AS DATE)
++                        THEN l.SoLuongTon
++                        ELSE 0
++                    END
++                ), 0) <= t.TonToiThieu
++                ORDER BY TongTonKhaDung ASC, t.TenThuoc ASC
++            """
++            cursor.execute(query)
++        else:
++            query = """
++                SELECT
++                    t.MaThuoc,
++                    t.TenThuoc,
++                    t.DonViBanLe,
++                    t.TonToiThieu,
++                    COALESCE(SUM(
++                        CASE
++                            WHEN l.TrangThai = N'ConHan' AND l.HanSuDung >= CAST(GETDATE() AS DATE)
++                            THEN l.SoLuongTon
++                            ELSE 0
++                        END
++                    ), 0) AS TongTonKhaDung
++                FROM Thuoc t
++                LEFT JOIN LoThuoc l ON t.MaThuoc = l.MaThuoc
++                WHERE t.TrangThai = 1
++                GROUP BY t.MaThuoc, t.TenThuoc, t.DonViBanLe, t.TonToiThieu
++                HAVING COALESCE(SUM(
++                    CASE
++                        WHEN l.TrangThai = N'ConHan' AND l.HanSuDung >= CAST(GETDATE() AS DATE)
++                        THEN l.SoLuongTon
++                        ELSE 0
++                    END
++                ), 0) <= ?
++                ORDER BY TongTonKhaDung ASC, t.TenThuoc ASC
++            """
++            cursor.execute(query, (int(nguong_toi_thieu),))
++
++        rows = cursor.fetchall()
++        return [
++            {
++                "MaThuoc": int(r[0]),
++                "TenThuoc": r[1],
++                "DonViBanLe": r[2],
++                "DonViTinh": r[2],
++                "TonToiThieu": int(r[3]),
++                "TongTonKhaDung": int(r[4]),
++                "TongTon": int(r[4]),
++            }
++            for r in rows
++        ]
++
++
++def lay_tong_quan_ton_kho(tu_khoa: Optional[str] = None, chi_con_hang: bool = False):
++    with db_session() as conn:
++        cursor = conn.cursor()
++        params = []
++        where_clauses = ["t.TrangThai = 1"]
++        if tu_khoa and tu_khoa.strip():
++            kw = f"%{tu_khoa.strip()}%"
++            where_clauses.append("(t.TenThuoc LIKE ? OR t.HoatChat LIKE ? OR t.MaVach LIKE ?)")
++            params.extend([kw, kw, kw])
++
++        having_clause = ""
++        if chi_con_hang:
++            having_clause = """
++                HAVING COALESCE(SUM(
++                    CASE
++                        WHEN l.TrangThai = N'ConHan' AND l.HanSuDung >= CAST(GETDATE() AS DATE)
++                        THEN l.SoLuongTon
++                        ELSE 0
++                    END
++                ), 0) > 0
++            """
++
++        query = f"""
+             SELECT
+                 t.MaThuoc,
++                t.MaVach,
+                 t.TenThuoc,
+-                t.DonViTinh,
+-                COALESCE(SUM(l.SoLuongTon), 0) AS TongTon
++                t.HoatChat,
++                t.DonViBanLe,
++                t.GiaBanLe,
++                t.TonToiThieu,
++                t.LaThuocKeDon,
++                COALESCE(SUM(
++                    CASE
++                        WHEN l.TrangThai = N'ConHan' AND l.HanSuDung >= CAST(GETDATE() AS DATE)
++                        THEN l.SoLuongTon
++                        ELSE 0
++                    END
++                ), 0) AS TonKhaDung,
++                COALESCE(SUM(
++                    CASE
++                        WHEN l.TrangThai = N'HetHan' OR (l.TrangThai = N'ConHan' AND l.HanSuDung < CAST(GETDATE() AS DATE))
++                        THEN l.SoLuongTon
++                        ELSE 0
++                    END
++                ), 0) AS TonHetHan,
++                COUNT(DISTINCT CASE WHEN l.SoLuongTon > 0 AND l.TrangThai <> N'DaHuy' THEN l.MaLo END) AS SoLoDangTon
+             FROM Thuoc t
+-            LEFT JOIN LoThuoc l ON t.MaThuoc = l.MaThuoc AND l.HanSuDung >= CAST(GETDATE() AS DATE)
+-            GROUP BY t.MaThuoc, t.TenThuoc, t.DonViTinh
+-            HAVING COALESCE(SUM(l.SoLuongTon), 0) <= ?
+-            ORDER BY TongTon ASC, t.TenThuoc ASC
++            LEFT JOIN LoThuoc l ON t.MaThuoc = l.MaThuoc
++            WHERE {' AND '.join(where_clauses)}
++            GROUP BY
++                t.MaThuoc,
++                t.MaVach,
++                t.TenThuoc,
++                t.HoatChat,
++                t.DonViBanLe,
++                t.GiaBanLe,
++                t.TonToiThieu,
++                t.LaThuocKeDon
++            {having_clause}
++            ORDER BY TonKhaDung ASC, t.TenThuoc ASC
+         """
+-        cursor.execute(query, (nguong_toi_thieu,))
++        cursor.execute(query, tuple(params))
++        rows = cursor.fetchall()
++        result = []
++        for r in rows:
++            ton_kha_dung = int(r[8])
++            ton_het_han = int(r[9])
++            ton_toi_thieu = int(r[6])
++            result.append(
++                {
++                    "MaThuoc": int(r[0]),
++                    "MaVach": r[1] or "",
++                    "TenThuoc": r[2],
++                    "HoatChat": r[3] or "",
++                    "DonViBanLe": r[4],
++                    "DonViTinh": r[4],
++                    "GiaBanLe": float(r[5]),
++                    "GiaBan": float(r[5]),
++                    "TonToiThieu": ton_toi_thieu,
++                    "LaThuocKeDon": bool(r[7]),
++                    "TonKhaDung": ton_kha_dung,
++                    "TonHetHan": ton_het_han,
++                    "TongTon": ton_kha_dung + ton_het_han,
++                    "SoLoDangTon": int(r[10]),
++                    "CanhBaoTonThap": ton_kha_dung <= ton_toi_thieu,
++                }
++            )
++        return result
++
++
++def lay_chi_tiet_ton_theo_lo(ma_thuoc: Optional[int] = None, trang_thai: Optional[str] = None):
++    with db_session() as conn:
++        cursor = conn.cursor()
++        params = []
++        where_clauses = ["l.SoLuongTon > 0"]
++        if ma_thuoc is not None:
++            where_clauses.append("l.MaThuoc = ?")
++            params.append(int(ma_thuoc))
++        if trang_thai and trang_thai.strip():
++            where_clauses.append("l.TrangThai = ?")
++            params.append(trang_thai.strip())
++
++        query = f"""
++            SELECT
++                l.MaLo,
++                l.MaThuoc,
++                t.TenThuoc,
++                t.DonViBanLe,
++                l.SoLo,
++                l.NgaySanXuat,
++                l.HanSuDung,
++                l.GiaNhapCoBan,
++                l.SoLuongTon,
++                l.TrangThai,
++                DATEDIFF(day, CAST(GETDATE() AS DATE), l.HanSuDung) AS SoNgayConLai
++            FROM LoThuoc l
++            JOIN Thuoc t ON l.MaThuoc = t.MaThuoc
++            WHERE {' AND '.join(where_clauses)}
++            ORDER BY l.HanSuDung ASC, l.MaLo ASC
++        """
++        cursor.execute(query, tuple(params))
+         rows = cursor.fetchall()
+         return [
+             {
+-                "MaThuoc": r[0],
+-                "TenThuoc": r[1],
+-                "DonViTinh": r[2],
+-                "TongTon": int(r[3]),
++                "MaLo": int(r[0]),
++                "MaThuoc": int(r[1]),
++                "TenThuoc": r[2],
++                "DonViBanLe": r[3],
++                "SoLo": r[4],
++                "NgaySanXuat": str(r[5]),
++                "HanSuDung": str(r[6]),
++                "GiaNhapCoBan": float(r[7]),
++                "SoLuongTon": int(r[8]),
++                "TrangThai": r[9],
++                "SoNgayConLai": int(r[10]),
+             }
+             for r in rows
+         ]
+\ No newline at end of file
+diff --git a/src/backend/routers/canh_bao_router.py b/src/backend/routers/canh_bao_router.py
+index 0d765b7..a200543 100644
+--- a/src/backend/routers/canh_bao_router.py
++++ b/src/backend/routers/canh_bao_router.py
+@@ -1,15 +1,43 @@
++from typing import Optional
++
+ from fastapi import APIRouter, Depends, Query
++
+ from middlewares.auth_middleware import get_current_user
+-from services.canh_bao_service import get_canh_bao_tong_hop
++from services.canh_bao_service import (
++    get_canh_bao_tong_hop,
++    lay_bao_cao_ton_kho,
++    lay_danh_sach_lo_ton_kho,
++)
+ 
+-router = APIRouter(prefix="/api/canh-bao", tags=["Cảnh báo tồn kho & hạn dùng"])
++router = APIRouter(prefix="/api/canh-bao", tags=["Tồn kho & Cảnh báo hạn dùng"])
+ 
+ 
+ @router.get("/")
+ def xem_canh_bao(
+     so_ngay: int = Query(default=30, ge=1, le=365),
+-    nguong_ton: int = Query(default=10, ge=0, le=100000),
++    nguong_ton: Optional[int] = Query(default=None, ge=0, le=100000),
+     user=Depends(get_current_user),
+ ):
+     data = get_canh_bao_tong_hop(so_ngay_het_han=so_ngay, nguong_ton_thap=nguong_ton)
+-    return {"success": True, "data": data}
+\ No newline at end of file
++    return {"success": True, "data": data}
++
++
++@router.get("/ton-kho")
++def xem_ton_kho_tong_hop(
++    tu_khoa: Optional[str] = Query(default=None),
++    chi_con_hang: bool = Query(default=False),
++    user=Depends(get_current_user),
++):
++    return {"success": True, "data": lay_bao_cao_ton_kho(tu_khoa=tu_khoa, chi_con_hang=chi_con_hang)}
++
++
++@router.get("/ton-kho/lo")
++def xem_ton_kho_theo_lo(
++    ma_thuoc: Optional[int] = Query(default=None, gt=0),
++    trang_thai: Optional[str] = Query(default=None),
++    user=Depends(get_current_user),
++):
++    return {
++        "success": True,
++        "data": lay_danh_sach_lo_ton_kho(ma_thuoc=ma_thuoc, trang_thai=trang_thai),
++    }
+\ No newline at end of file
+diff --git a/src/backend/services/canh_bao_service.py b/src/backend/services/canh_bao_service.py
+index 635d312..9ff37f2 100644
+--- a/src/backend/services/canh_bao_service.py
++++ b/src/backend/services/canh_bao_service.py
+@@ -1,6 +1,13 @@
+ from datetime import date, datetime
+-from typing import Any
++from typing import Any, Optional
++
+ from config.database import db_session
++from dal.canh_bao_dal import (
++    lay_chi_tiet_ton_theo_lo,
++    lay_lo_sap_het_han,
++    lay_thuoc_ton_thap,
++    lay_tong_quan_ton_kho,
++)
+ 
+ 
+ def _to_date(val: Any):
+@@ -11,7 +18,18 @@ def _to_date(val: Any):
+     return None
+ 
+ 
+-def get_canh_bao_tong_hop(sap_het_han_ngay: int = 30):
++def lay_thuoc_sap_het_han(so_ngay: int = 30):
++    return lay_lo_sap_het_han(so_ngay=so_ngay)
++
++
++def lay_thuoc_ton_kho_thap(nguong_toi_thieu: Optional[int] = None):
++    return lay_thuoc_ton_thap(nguong_toi_thieu=nguong_toi_thieu)
++
++
++def get_canh_bao_tong_hop(
++    so_ngay_het_han: int = 30,
++    nguong_ton_thap: Optional[int] = None,
++):
+     """
+     Tổng hợp cảnh báo thuốc sắp hết hạn, lô đã hết hạn và thuốc dưới tồn kho tối thiểu
+     theo schema bảng Thuoc và LoThuoc của [QLNHATHUOC].
+@@ -70,52 +88,93 @@ def get_canh_bao_tong_hop(sap_het_han_ngay: int = 30):
+ 
+             if trang_thai_lo == "HetHan" or (so_ngay_con_lai is not None and so_ngay_con_lai < 0):
+                 canh_bao_het_han.append(item)
+-            elif so_ngay_con_lai is not None and so_ngay_con_lai <= int(sap_het_han_ngay):
++            elif so_ngay_con_lai is not None and so_ngay_con_lai <= int(so_ngay_het_han):
+                 canh_bao_sap_het_han.append(item)
+ 
+-        cursor.execute(
+-            """
+-            SELECT
+-                t.MaThuoc,
+-                t.TenThuoc,
+-                t.HoatChat,
+-                t.DonViBanLe,
+-                t.TonToiThieu,
+-                COALESCE(SUM(
++        if nguong_ton_thap is None:
++            cursor.execute(
++                """
++                SELECT
++                    t.MaThuoc,
++                    t.TenThuoc,
++                    t.HoatChat,
++                    t.DonViBanLe,
++                    t.TonToiThieu,
++                    COALESCE(SUM(
++                        CASE
++                            WHEN lt.TrangThai = N'ConHan' AND lt.HanSuDung >= CAST(GETDATE() AS DATE)
++                            THEN lt.SoLuongTon
++                            ELSE 0
++                        END
++                    ), 0) AS TongTonKhaDung
++                FROM Thuoc t
++                LEFT JOIN LoThuoc lt ON t.MaThuoc = lt.MaThuoc
++                WHERE t.TrangThai = 1
++                GROUP BY
++                    t.MaThuoc,
++                    t.TenThuoc,
++                    t.HoatChat,
++                    t.DonViBanLe,
++                    t.TonToiThieu
++                HAVING COALESCE(SUM(
+                     CASE
+                         WHEN lt.TrangThai = N'ConHan' AND lt.HanSuDung >= CAST(GETDATE() AS DATE)
+                         THEN lt.SoLuongTon
+                         ELSE 0
+                     END
+-                ), 0) AS TongTonKhaDung
+-            FROM Thuoc t
+-            LEFT JOIN LoThuoc lt ON t.MaThuoc = lt.MaThuoc
+-            WHERE t.TrangThai = 1
+-            GROUP BY
+-                t.MaThuoc,
+-                t.TenThuoc,
+-                t.HoatChat,
+-                t.DonViBanLe,
+-                t.TonToiThieu
+-            HAVING COALESCE(SUM(
+-                CASE
+-                    WHEN lt.TrangThai = N'ConHan' AND lt.HanSuDung >= CAST(GETDATE() AS DATE)
+-                    THEN lt.SoLuongTon
+-                    ELSE 0
+-                END
+-            ), 0) <= t.TonToiThieu
+-            ORDER BY TongTonKhaDung ASC, t.MaThuoc ASC
+-            """
+-        )
++                ), 0) <= t.TonToiThieu
++                ORDER BY TongTonKhaDung ASC, t.MaThuoc ASC
++                """
++            )
++        else:
++            cursor.execute(
++                """
++                SELECT
++                    t.MaThuoc,
++                    t.TenThuoc,
++                    t.HoatChat,
++                    t.DonViBanLe,
++                    t.TonToiThieu,
++                    COALESCE(SUM(
++                        CASE
++                            WHEN lt.TrangThai = N'ConHan' AND lt.HanSuDung >= CAST(GETDATE() AS DATE)
++                            THEN lt.SoLuongTon
++                            ELSE 0
++                        END
++                    ), 0) AS TongTonKhaDung
++                FROM Thuoc t
++                LEFT JOIN LoThuoc lt ON t.MaThuoc = lt.MaThuoc
++                WHERE t.TrangThai = 1
++                GROUP BY
++                    t.MaThuoc,
++                    t.TenThuoc,
++                    t.HoatChat,
++                    t.DonViBanLe,
++                    t.TonToiThieu
++                HAVING COALESCE(SUM(
++                    CASE
++                        WHEN lt.TrangThai = N'ConHan' AND lt.HanSuDung >= CAST(GETDATE() AS DATE)
++                        THEN lt.SoLuongTon
++                        ELSE 0
++                    END
++                ), 0) <= ?
++                ORDER BY TongTonKhaDung ASC, t.MaThuoc ASC
++                """,
++                (int(nguong_ton_thap),),
++            )
++
+         for row in cursor.fetchall():
++            ton_kha_dung = int(row[5])
+             canh_bao_ton_thap.append(
+                 {
+                     "MaThuoc": int(row[0]),
+                     "TenThuoc": row[1],
+                     "HoatChat": row[2] or "",
+                     "DonViBanLe": row[3],
++                    "DonViTinh": row[3],
+                     "TonToiThieu": int(row[4]),
+-                    "TongTonKhaDung": int(row[5]),
++                    "TongTonKhaDung": ton_kha_dung,
++                    "TongTon": ton_kha_dung,
+                 }
+             )
+ 
+@@ -123,9 +182,28 @@ def get_canh_bao_tong_hop(sap_het_han_ngay: int = 30):
+         "sap_het_han": canh_bao_sap_het_han,
+         "het_han": canh_bao_het_han,
+         "ton_thap": canh_bao_ton_thap,
++        "ton_kho_thap": canh_bao_ton_thap,
+         "tong_canh_bao": (
+             len(canh_bao_sap_het_han)
+             + len(canh_bao_het_han)
+             + len(canh_bao_ton_thap)
+         ),
+-    }
+\ No newline at end of file
++    }
++
++
++def lay_bao_cao_ton_kho(tu_khoa: Optional[str] = None, chi_con_hang: bool = False):
++    items = lay_tong_quan_ton_kho(tu_khoa=tu_khoa, chi_con_hang=chi_con_hang)
++    return {
++        "items": items,
++        "summary": {
++            "tong_mat_hang": len(items),
++            "tong_ton_kha_dung": sum(it["TonKhaDung"] for it in items),
++            "tong_ton_het_han": sum(it["TonHetHan"] for it in items),
++            "so_mat_hang_ton_thap": sum(1 for it in items if it["CanhBaoTonThap"]),
++            "so_mat_hang_het_hang": sum(1 for it in items if it["TonKhaDung"] == 0),
++        },
++    }
++
++
++def lay_danh_sach_lo_ton_kho(ma_thuoc: Optional[int] = None, trang_thai: Optional[str] = None):
++    return lay_chi_tiet_ton_theo_lo(ma_thuoc=ma_thuoc, trang_thai=trang_thai)
+\ No newline at end of file
+diff --git a/src/frontend/pages/canh_bao.html b/src/frontend/pages/canh_bao.html
+index 4f541ba..c069611 100644
+--- a/src/frontend/pages/canh_bao.html
++++ b/src/frontend/pages/canh_bao.html
+@@ -3,7 +3,7 @@
+ <head>
+     <meta charset="UTF-8">
+     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+-    <title>Cảnh Báo Hạn Dùng & Tồn Kho - QLNHATHUOC</title>
++    <title>Tồn Kho &amp; Cảnh Báo Hạn Dùng - QLNHATHUOC</title>
+     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+ </head>
+ <body class="bg-light">
+@@ -12,27 +12,32 @@
+     <div class="container my-4">
+         <div id="alertBox"></div>
+ 
+-        <!-- Bộ lọc ngưỡng cảnh báo -->
++        <!-- Bộ lọc ngưỡng cảnh báo & tìm kiếm tồn kho -->
+         <div class="card shadow-sm border-0 mb-4">
+-            <div class="card-header bg-white fw-bold text-primary">
+-                BỘ LỌC NGƯỠNG CẢNH BÁO
++            <div class="card-header bg-white fw-bold text-primary d-flex justify-content-between align-items-center flex-wrap gap-2">
++                <span>BỘ LỌC TỒN KHO &amp; NGƯỠNG CẢNH BÁO</span>
++                <a href="xuat_huy.html" class="btn btn-outline-danger btn-sm">Đi tới Xuất kho / Xuất hủy</a>
+             </div>
+             <div class="card-body">
+                 <div class="row g-3 align-items-end">
+-                    <div class="col-md-4">
+-                        <label for="inpSoNgay" class="form-label fw-semibold">Cảnh báo sắp hết hạn (số ngày)</label>
++                    <div class="col-md-3">
++                        <label for="inpSoNgay" class="form-label fw-semibold">Sắp hết hạn (số ngày)</label>
+                         <input type="number" id="inpSoNgay" class="form-control" min="1" max="365" value="30">
+                     </div>
+-                    <div class="col-md-4">
+-                        <label for="inpNguongTon" class="form-label fw-semibold">Ngưỡng tồn kho tối thiểu</label>
+-                        <input type="number" id="inpNguongTon" class="form-control" min="0" max="100000" value="10">
++                    <div class="col-md-3">
++                        <label for="inpNguongTon" class="form-label fw-semibold">Ngưỡng tồn (trống = theo thuốc)</label>
++                        <input type="number" id="inpNguongTon" class="form-control" min="0" max="100000" placeholder="Mặc định: TonToiThieu">
+                     </div>
+-                    <div class="col-md-4 d-flex gap-2">
+-                        <button type="button" id="btnLocCanhBao" class="btn btn-primary fw-semibold">
+-                            Cập nhật cảnh báo
++                    <div class="col-md-3">
++                        <label for="inpTuKhoa" class="form-label fw-semibold">Tìm tên thuốc / hoạt chất</label>
++                        <input type="text" id="inpTuKhoa" class="form-control" placeholder="VD: Panadol, Paracetamol...">
++                    </div>
++                    <div class="col-md-3 d-flex gap-2">
++                        <button type="button" id="btnLocCanhBao" class="btn btn-primary fw-semibold flex-grow-1">
++                            Cập nhật
+                         </button>
+                         <button type="button" id="btnDatLai" class="btn btn-outline-secondary">
+-                            Mặc định (30 ngày / 10)
++                            Đặt lại
+                         </button>
+                     </div>
+                 </div>
+@@ -41,34 +46,97 @@
+ 
+         <!-- Thống kê nhanh -->
+         <div class="row g-3 mb-4">
+-            <div class="col-md-6">
+-                <div class="card shadow-sm border-0">
+-                    <div class="card-body d-flex justify-content-between align-items-center">
+-                        <div>
+-                            <div class="text-muted small">Lô thuốc sắp hết hạn</div>
+-                            <div class="fs-3 fw-bold text-danger" id="statSapHetHan">0</div>
+-                        </div>
+-                        <span class="badge bg-danger-subtle text-danger fs-6">FEFO / Hạn dùng</span>
++            <div class="col-md-3">
++                <div class="card shadow-sm border-0 h-100">
++                    <div class="card-body">
++                        <div class="text-muted small">Tổng đơn vị tồn khả dụng</div>
++                        <div class="fs-3 fw-bold text-primary" id="statTongTon">0</div>
++                    </div>
++                </div>
++            </div>
++            <div class="col-md-3">
++                <div class="card shadow-sm border-0 h-100">
++                    <div class="card-body">
++                        <div class="text-muted small">Lô đã hết hạn</div>
++                        <div class="fs-3 fw-bold text-danger" id="statDaHetHan">0</div>
++                    </div>
++                </div>
++            </div>
++            <div class="col-md-3">
++                <div class="card shadow-sm border-0 h-100">
++                    <div class="card-body">
++                        <div class="text-muted small">Lô sắp hết hạn</div>
++                        <div class="fs-3 fw-bold text-warning" id="statSapHetHan">0</div>
+                     </div>
+                 </div>
+             </div>
+-            <div class="col-md-6">
+-                <div class="card shadow-sm border-0">
+-                    <div class="card-body d-flex justify-content-between align-items-center">
+-                        <div>
+-                            <div class="text-muted small">Thuốc có tồn kho thấp</div>
+-                            <div class="fs-3 fw-bold text-warning" id="statTonThap">0</div>
+-                        </div>
+-                        <span class="badge bg-warning-subtle text-dark fs-6">Cần nhập thêm</span>
++            <div class="col-md-3">
++                <div class="card shadow-sm border-0 h-100">
++                    <div class="card-body">
++                        <div class="text-muted small">Thuốc tồn kho thấp</div>
++                        <div class="fs-3 fw-bold text-dark" id="statTonThap">0</div>
+                     </div>
+                 </div>
+             </div>
+         </div>
+ 
+-        <!-- Bảng 1: Lô thuốc sắp hết hạn -->
++        <!-- Bảng 1: Tồn kho tổng hợp theo thuốc -->
+         <div class="card shadow-sm border-0 mb-4">
+-            <div class="card-header bg-white fw-bold text-danger">
+-                DANH SÁCH LÔ THUỐC SẮP HẾT HẠN
++            <div class="card-header bg-white fw-bold text-primary d-flex justify-content-between align-items-center">
++                <span>TỒN KHO TỔNG HỢP THEO THUỐC</span>
++                <span class="small text-muted" id="lblSoMatHang">0 mặt hàng</span>
++            </div>
++            <div class="card-body table-responsive">
++                <table class="table table-hover align-middle mb-0">
++                    <thead class="table-light">
++                        <tr>
++                            <th>Mã</th>
++                            <th>Tên thuốc</th>
++                            <th>Hoạt chất</th>
++                            <th>ĐVT</th>
++                            <th class="text-end">Tồn khả dụng</th>
++                            <th class="text-end">Tồn hết hạn</th>
++                            <th class="text-end">Tối thiểu</th>
++                            <th class="text-center">Số lô</th>
++                            <th class="text-center">Trạng thái</th>
++                        </tr>
++                    </thead>
++                    <tbody id="tbodyTonKho">
++                        <tr><td colspan="9" class="text-center text-muted">Đang tải dữ liệu...</td></tr>
++                    </tbody>
++                </table>
++            </div>
++        </div>
++
++        <!-- Bảng 2: Lô thuốc đã hết hạn -->
++        <div class="card shadow-sm border-0 mb-4">
++            <div class="card-header bg-white fw-bold text-danger d-flex justify-content-between align-items-center">
++                <span>LÔ THUỐC ĐÃ HẾT HẠN (CẦN XUẤT HỦY)</span>
++                <a href="xuat_huy.html" class="btn btn-sm btn-danger">Lập phiếu xuất hủy</a>
++            </div>
++            <div class="card-body table-responsive">
++                <table class="table table-hover align-middle mb-0">
++                    <thead class="table-light">
++                        <tr>
++                            <th>Mã Lô</th>
++                            <th>Tên Thuốc</th>
++                            <th>Số Lô</th>
++                            <th>Hạn Sử Dụng</th>
++                            <th class="text-end">Quá Hạn</th>
++                            <th class="text-end">Tồn Kho</th>
++                        </tr>
++                    </thead>
++                    <tbody id="tbodyDaHetHan">
++                        <tr><td colspan="6" class="text-center text-muted">Đang tải dữ liệu...</td></tr>
++                    </tbody>
++                </table>
++            </div>
++        </div>
++
++        <!-- Bảng 3: Lô thuốc sắp hết hạn -->
++        <div class="card shadow-sm border-0 mb-4">
++            <div class="card-header bg-white fw-bold text-warning">
++                DANH SÁCH LÔ THUỐC SẮP HẾT HẠN (ƯU TIÊN XUẤT FEFO)
+             </div>
+             <div class="card-body table-responsive">
+                 <table class="table table-hover align-middle mb-0">
+@@ -89,9 +157,9 @@
+             </div>
+         </div>
+ 
+-        <!-- Bảng 2: Thuốc tồn kho thấp -->
++        <!-- Bảng 4: Thuốc tồn kho thấp -->
+         <div class="card shadow-sm border-0">
+-            <div class="card-header bg-white fw-bold text-warning">
++            <div class="card-header bg-white fw-bold text-dark">
+                 DANH SÁCH THUỐC TỒN KHO THẤP
+             </div>
+             <div class="card-body table-responsive">
+@@ -102,34 +170,103 @@
+                             <th>Tên Thuốc</th>
+                             <th>ĐVT</th>
+                             <th class="text-end">Tổng Tồn Khả Dụng</th>
++                            <th class="text-end">Mức Tối Thiểu</th>
+                             <th class="text-center">Trạng Thái</th>
+                         </tr>
+                     </thead>
+                     <tbody id="tbodyTonThap">
+-                        <tr><td colspan="5" class="text-center text-muted">Đang tải dữ liệu...</td></tr>
++                        <tr><td colspan="6" class="text-center text-muted">Đang tải dữ liệu...</td></tr>
+                     </tbody>
+                 </table>
+             </div>
+         </div>
+     </div>
+ 
++    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+     <script src="../js/config.js"></script>
+     <script src="../js/nav.js"></script>
+     <script>
+         if (!requireAuth()) {
+             throw new Error("Unauthorized");
+         }
+-        renderNavbar("canh-bao");
++        renderNavbar("canh_bao");
++
++        function esc(str) {
++            return String(str ?? "")
++                .replaceAll("&", "&amp;")
++                .replaceAll("<", "&lt;")
++                .replaceAll(">", "&gt;")
++                .replaceAll('"', "&quot;");
++        }
+ 
+         function hienThongBao(message, type = "danger") {
+             document.getElementById("alertBox").innerHTML = `
+                 <div class="alert alert-${type} alert-dismissible fade show" role="alert">
+-                    ${message}
++                    ${esc(message)}
+                     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+                 </div>
+             `;
+         }
+ 
++        function renderBangTonKho(data) {
++            const items = data?.items || [];
++            const summary = data?.summary || {};
++            document.getElementById("statTongTon").innerText = Number(summary.tong_ton_kha_dung || 0).toLocaleString("vi-VN");
++            document.getElementById("lblSoMatHang").innerText = `${items.length} mặt hàng`;
++
++            const tbody = document.getElementById("tbodyTonKho");
++            if (!items.length) {
++                tbody.innerHTML = `<tr><td colspan="9" class="text-center text-muted">Không có dữ liệu tồn kho phù hợp</td></tr>`;
++                return;
++            }
++
++            tbody.innerHTML = items.map(t => {
++                const badge = t.TonKhaDung === 0
++                    ? `<span class="badge bg-danger">Hết hàng</span>`
++                    : (t.CanhBaoTonThap
++                        ? `<span class="badge bg-warning text-dark">Tồn thấp</span>`
++                        : `<span class="badge bg-success">Ổn định</span>`);
++                return `
++                    <tr>
++                        <td>#${t.MaThuoc}</td>
++                        <td class="fw-semibold">${esc(t.TenThuoc)} ${t.LaThuocKeDon ? '<span class="badge bg-info text-dark">Rx</span>' : ""}</td>
++                        <td class="small text-muted">${esc(t.HoatChat)}</td>
++                        <td>${esc(t.DonViBanLe)}</td>
++                        <td class="text-end fw-bold text-primary">${Number(t.TonKhaDung).toLocaleString("vi-VN")}</td>
++                        <td class="text-end ${t.TonHetHan > 0 ? 'text-danger fw-semibold' : 'text-muted'}">${Number(t.TonHetHan).toLocaleString("vi-VN")}</td>
++                        <td class="text-end text-muted">${Number(t.TonToiThieu).toLocaleString("vi-VN")}</td>
++                        <td class="text-center">${t.SoLoDangTon}</td>
++                        <td class="text-center">${badge}</td>
++                    </tr>
++                `;
++            }).join("");
++        }
++
++        function renderBangDaHetHan(list) {
++            const tbody = document.getElementById("tbodyDaHetHan");
++            document.getElementById("statDaHetHan").innerText = list.length;
++
++            if (!list || list.length === 0) {
++                tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted">Không có lô thuốc nào đã hết hạn</td></tr>`;
++                return;
++            }
++
++            tbody.innerHTML = list.map(lo => {
++                const soNgay = Number(lo.SoNgayConLai ?? 0);
++                const quaHan = soNgay < 0 ? `${Math.abs(soNgay)} ngày` : "Đã khóa";
++                return `
++                    <tr>
++                        <td>#${lo.MaLo}</td>
++                        <td class="fw-semibold">${esc(lo.TenThuoc)}</td>
++                        <td><span class="badge bg-danger">${esc(lo.SoLo)}</span></td>
++                        <td class="text-danger fw-semibold">${esc(lo.HanSuDung)}</td>
++                        <td class="text-end"><span class="badge bg-danger-subtle text-danger">${quaHan}</span></td>
++                        <td class="text-end fw-bold">${lo.SoLuongTon} ${esc(lo.DonViBanLe || "")}</td>
++                    </tr>
++                `;
++            }).join("");
++        }
++
+         function renderBangSapHetHan(list) {
+             const tbody = document.getElementById("tbodySapHetHan");
+             document.getElementById("statSapHetHan").innerText = list.length;
+@@ -145,11 +282,11 @@
+                 return `
+                     <tr>
+                         <td>#${lo.MaLo}</td>
+-                        <td class="fw-semibold">${lo.TenThuoc}</td>
+-                        <td><span class="badge bg-secondary">${lo.SoLo}</span></td>
+-                        <td class="text-danger fw-semibold">${lo.HanSuDung}</td>
++                        <td class="fw-semibold">${esc(lo.TenThuoc)}</td>
++                        <td><span class="badge bg-secondary">${esc(lo.SoLo)}</span></td>
++                        <td class="text-danger fw-semibold">${esc(lo.HanSuDung)}</td>
+                         <td class="text-end"><span class="badge ${badgeClass}">${soNgay} ngày</span></td>
+-                        <td class="text-end fw-bold">${lo.SoLuongTon}</td>
++                        <td class="text-end fw-bold">${lo.SoLuongTon} ${esc(lo.DonViBanLe || "")}</td>
+                     </tr>
+                 `;
+             }).join("");
+@@ -160,21 +297,22 @@
+             document.getElementById("statTonThap").innerText = list.length;
+ 
+             if (!list || list.length === 0) {
+-                tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted">Không có thuốc nào dưới ngưỡng tồn kho tối thiểu</td></tr>`;
++                tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted">Không có thuốc nào dưới ngưỡng tồn kho tối thiểu</td></tr>`;
+                 return;
+             }
+ 
+             tbody.innerHTML = list.map(t => {
+-                const tongTon = Number(t.TongTon ?? 0);
++                const tongTon = Number(t.TongTonKhaDung ?? t.TongTon ?? 0);
+                 const statusBadge = tongTon === 0
+                     ? `<span class="badge bg-danger">Hết hàng</span>`
+                     : `<span class="badge bg-warning text-dark">Sắp hết</span>`;
+                 return `
+                     <tr>
+                         <td>#${t.MaThuoc}</td>
+-                        <td class="fw-semibold">${t.TenThuoc}</td>
+-                        <td>${t.DonViTinh || ""}</td>
++                        <td class="fw-semibold">${esc(t.TenThuoc)}</td>
++                        <td>${esc(t.DonViBanLe || t.DonViTinh || "")}</td>
+                         <td class="text-end fw-bold text-danger">${tongTon}</td>
++                        <td class="text-end text-muted">${Number(t.TonToiThieu ?? 0)}</td>
+                         <td class="text-center">${statusBadge}</td>
+                     </tr>
+                 `;
+@@ -183,15 +321,22 @@
+ 
+         async function taiCanhBao() {
+             const soNgay = parseInt(document.getElementById("inpSoNgay").value, 10);
+-            const nguongTon = parseInt(document.getElementById("inpNguongTon").value, 10);
++            const rawNguong = document.getElementById("inpNguongTon").value.trim();
++            const tuKhoa = document.getElementById("inpTuKhoa").value.trim();
+ 
+             if (Number.isNaN(soNgay) || soNgay < 1 || soNgay > 365) {
+                 hienThongBao("Số ngày cảnh báo hết hạn phải nằm trong khoảng 1 đến 365.", "warning");
+                 return;
+             }
+-            if (Number.isNaN(nguongTon) || nguongTon < 0) {
+-                hienThongBao("Ngưỡng tồn kho tối thiểu phải lớn hơn hoặc bằng 0.", "warning");
+-                return;
++
++            let nguongParam = "";
++            if (rawNguong !== "") {
++                const nguongTon = parseInt(rawNguong, 10);
++                if (Number.isNaN(nguongTon) || nguongTon < 0) {
++                    hienThongBao("Ngưỡng tồn kho tối thiểu phải lớn hơn hoặc bằng 0.", "warning");
++                    return;
++                }
++                nguongParam = `&nguong_ton=${encodeURIComponent(nguongTon)}`;
+             }
+ 
+             const btnLoc = document.getElementById("btnLocCanhBao");
+@@ -199,31 +344,37 @@
+             btnLoc.innerText = "Đang tải...";
+ 
+             try {
+-                const query = `/canh-bao/?so_ngay=${encodeURIComponent(soNgay)}&nguong_ton=${encodeURIComponent(nguongTon)}`;
+-                const res = await apiFetch(query);
+-                const data = res?.data || {};
++                const cbQuery = `/canh-bao/?so_ngay=${encodeURIComponent(soNgay)}${nguongParam}`;
++                const tkQuery = `/canh-bao/ton-kho${tuKhoa ? `?tu_khoa=${encodeURIComponent(tuKhoa)}` : ""}`;
++                const [cbRes, tkRes] = await Promise.all([apiFetch(cbQuery), apiFetch(tkQuery)]);
++                const cbData = cbRes?.data || {};
+ 
+-                renderBangSapHetHan(data.sap_het_han || []);
+-                renderBangTonThap(data.ton_kho_thap || []);
++                renderBangTonKho(tkRes?.data || {});
++                renderBangDaHetHan(cbData.het_han || []);
++                renderBangSapHetHan(cbData.sap_het_han || []);
++                renderBangTonThap(cbData.ton_thap || cbData.ton_kho_thap || []);
+             } catch (err) {
+-                hienThongBao(err.message || "Không thể tải dữ liệu cảnh báo.", "danger");
++                hienThongBao(err.message || "Không thể tải dữ liệu tồn kho & cảnh báo.", "danger");
+             } finally {
+                 btnLoc.disabled = false;
+-                btnLoc.innerText = "Cập nhật cảnh báo";
++                btnLoc.innerText = "Cập nhật";
+             }
+         }
+ 
+         function datLaiMacDinh() {
+             document.getElementById("inpSoNgay").value = 30;
+-            document.getElementById("inpNguongTon").value = 10;
++            document.getElementById("inpNguongTon").value = "";
++            document.getElementById("inpTuKhoa").value = "";
+             taiCanhBao();
+         }
+ 
+         document.getElementById("btnLocCanhBao").addEventListener("click", taiCanhBao);
+         document.getElementById("btnDatLai").addEventListener("click", datLaiMacDinh);
++        document.getElementById("inpTuKhoa").addEventListener("keydown", (e) => {
++            if (e.key === "Enter") taiCanhBao();
++        });
+ 
+         taiCanhBao();
+     </script>
+-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+ </body>
+ </html>
+\ No newline at end of file
+-- 
+2.56.1
+

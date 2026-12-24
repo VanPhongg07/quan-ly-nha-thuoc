@@ -25,12 +25,15 @@ async function createNguoiDung({ TenDangNhap, HoTen, MatKhau, VaiTro }) {
 
 async function login(req, res) {
   try {
-    const { TenDangNhap, MatKhau } = req.body;
+    const { TenDangNhap, MatKhau } = req.body ?? {};
 
-    if (!TenDangNhap || !MatKhau) {
+    if (
+      typeof TenDangNhap !== 'string' || !TenDangNhap.trim() ||
+      typeof MatKhau !== 'string' || !MatKhau
+    ) {
       return res.status(400).json({
         success: false,
-        message: 'Vui lòng nhập đầy đủ TenDangNhap và MatKhau',
+        message: 'TenDangNhap và MatKhau phải là chuỗi không rỗng',
       });
     }
 

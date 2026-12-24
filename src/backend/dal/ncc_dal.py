@@ -1,51 +1,81 @@
-from config.db import get_db_connection
+from config.database import db_session
 
-def get_all_ncc():
-    conn = get_db_connection()
-    cursor = conn.cursor()
-    cursor.execute("""
-        SELECT MaNCC, TenNCC, SoDienThoai, DiaChi
-        FROM NhaCungCap
-        WHERE TrangThai = 1
-        ORDER BY MaNCC DESC
-    """)
-    columns = [col[0] for col in cursor.description]
-    rows = [dict(zip(columns, row)) for row in cursor.fetchall()]
-    cursor.close()
-    conn.close()
-    return rows
 
-def create_ncc(data: dict):
-    conn = get_db_connection()
-    cursor = conn.cursor()
-    cursor.execute("""
-        INSERT INTO NhaCungCap (TenNCC, SoDienThoai, DiaChi, TrangThai)
-        VALUES (?, ?, ?, 1)
-    """, (data["TenNCC"], data["SoDienThoai"], data["DiaChi"]))
-    conn.commit()
-    cursor.close()
-    conn.close()
+def lay_danh_sach_ncc():
+    with db_session() as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            """
+            SELECT MaNCC, TenNCC, SoDienThoai, DiaChi
+            FROM NhaCungCap
+            ORDER BY MaNCC DESC
+            """
+        )
+        rows = cursor.fetchall()
+        return [
+            {
+                "MaNCC": int(r[0]),
+                "TenNCC": r[1],
+                "SoDienThoai": r[2],
+                "DiaChi": r[3],
+            }
+            for r in rows
+        ]
 
-def update_ncc(ma_ncc: int, data: dict):
-    conn = get_db_connection()
-    cursor = conn.cursor()
-    cursor.execute("""
-        UPDATE NhaCungCap
-        SET TenNCC = ?, SoDienThoai = ?, DiaChi = ?
-        WHERE MaNCC = ? AND TrangThai = 1
-    """, (data["TenNCC"], data["SoDienThoai"], data["DiaChi"], ma_ncc))
-    affected = cursor.rowcount
-    conn.commit()
-    cursor.close()
-    conn.close()
-    return affected > 0
 
-def soft_delete_ncc(ma_ncc: int):
-    conn = get_db_connection()
-    cursor = conn.cursor()
-    cursor.execute("UPDATE NhaCungCap SET TrangThai = 0 WHERE MaNCC = ?", (ma_ncc,))
-    affected = cursor.rowcount
-    conn.commit()
-    cursor.close()
-    conn.close()
-    return affected > 0
+def them_ncc(ten_ncc: str, so_dien_thoai: str | None, dia_chi: str | None):
+    with db_session() as conn:
+        cursor = conn.cursor()
+        try:
+            cursor.execute(
+                """
+                INSERT INTO NhaCungCap (TenNCC, SoDienThoai, DiaChi)
+                OUTPUT INSERTED.MaNCC
+                VALUES (?, ?, ?)
+                """,
+                (ten_ncc, so_dien_thoai, dia_chi),
+            )
+            ma_ncc = int(cursor.fetchone()[0])
+            conn.commit()
+            return {
+                "MaNCC": ma_ncc,
+                "TenNCC": ten_ncc,
+                "SoDienThoai": so_dien_thoai,
+                "DiaChi": dia_chi,
+            }
+        except Exception:
+            conn.rollback()
+            raise
+
+
+def sua_ncc(ma_ncc: int, ten_ncc: str, so_dien_thoai: str | None, dia_chi: str | None):
+    with db_session() as conn:
+        cursor = conn.cursor()
+        try:
+            cursor.execute(
+                """
+                UPDATE NhaCungCap
+                SET TenNCC = ?, SoDienThoai = ?, DiaChi = ?
+                WHERE MaNCC = ?
+                """,
+                (ten_ncc, so_dien_thoai, dia_chi, ma_ncc),
+            )
+            updated = cursor.rowcount
+            conn.commit()
+            return updated > 0
+        except Exception:
+            conn.rollback()
+            raise
+
+
+def xoa_ncc(ma_ncc: int):
+    with db_session() as conn:
+        cursor = conn.cursor()
+        try:
+            cursor.execute("DELETE FROM NhaCungCap WHERE MaNCC = ?", (ma_ncc,))
+            deleted = cursor.rowcount
+            conn.commit()
+            return deleted > 0
+        except Exception:
+            conn.rollback()
+            raise
