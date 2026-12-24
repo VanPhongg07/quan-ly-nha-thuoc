@@ -364,3 +364,15 @@ def lay_chi_tiet_hoa_don_khach_hang(ma_kh: int, ma_hd: int) -> dict:
             "khachHang": customer,
             "hoaDon": hoa_don_list[0],
         }
+
+
+def thong_ke_khach_hang() -> dict:
+    """Thống kê tổng số khách hàng thân thiết và số hồ sơ có cảnh báo dị ứng."""
+    customers = danh_sach_va_tim_kiem_khach_hang()
+    tong_kh = len(customers)
+    co_di_ung = sum(1 for c in customers if (c.get("GhiChuDiUng") or "").strip())
+    return {
+        "tongKhachHang": tong_kh,
+        "coGhiChuDiUng": co_di_ung,
+        "khongGhiChuDiUng": tong_kh - co_di_ung,
+    }

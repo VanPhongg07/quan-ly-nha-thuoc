@@ -144,9 +144,15 @@
   </div>
 
   <div class="lc-card p-3 p-md-4">
-    <div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
       <span class="fw-bold text-secondary small text-uppercase">Kết quả tra cứu</span>
-      <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2" id="customer-count">0 khách hàng</span>
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3" id="btn-filter-allergy" onclick="toggleAllergyFilter()">
+          <i class="bi bi-exclamation-triangle me-1"></i>Chỉ KH có dị ứng
+        </button>
+        <span class="badge bg-danger-subtle text-danger rounded-pill px-3 py-2" id="allergy-count">0 có dị ứng</span>
+        <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2" id="customer-count">0 khách hàng</span>
+      </div>
     </div>
 
     <div class="table-responsive">
@@ -297,6 +303,7 @@
   let currentCustomers = [];
   let activeHistoryInvoices = [];
   let isLiveBackend = false;
+  let onlyAllergy = false;
 
   const customerFormModal = new bootstrap.Modal(document.getElementById("customerFormModal"));
   const historyModal = new bootstrap.Modal(document.getElementById("historyModal"));
@@ -352,11 +359,27 @@
     renderCustomersTable();
   }
 
+  function toggleAllergyFilter() {
+    onlyAllergy = !onlyAllergy;
+    const btn = document.getElementById("btn-filter-allergy");
+    btn.className = onlyAllergy
+      ? "btn btn-danger btn-sm rounded-pill px-3"
+      : "btn btn-outline-danger btn-sm rounded-pill px-3";
+    renderCustomersTable();
+  }
+
   function renderCustomersTable() {
-    document.getElementById("customer-count").innerText = `${currentCustomers.length} khách hàng`;
+    const allergyTotal = currentCustomers.filter(c => Boolean((c.GhiChuDiUng || c.GhiChuYTe || "").trim())).length;
+    document.getElementById("allergy-count").innerText = `${allergyTotal} có dị ứng`;
+
+    const visibleCustomers = onlyAllergy
+      ? currentCustomers.filter(c => Boolean((c.GhiChuDiUng || c.GhiChuYTe || "").trim()))
+      : currentCustomers;
+
+    document.getElementById("customer-count").innerText = `${visibleCustomers.length} khách hàng`;
     const tbody = document.getElementById("customers-tbody");
 
-    if (currentCustomers.length === 0) {
+    if (visibleCustomers.length === 0) {
       tbody.innerHTML = `
         <tr>
           <td colspan="7" class="text-center text-muted py-5">
@@ -367,7 +390,7 @@
       return;
     }
 
-    tbody.innerHTML = currentCustomers.map(c => {
+    tbody.innerHTML = visibleCustomers.map(c => {
       const allergy = c.GhiChuDiUng || c.GhiChuYTe || "";
       const metaParts = [c.GioiTinh, c.NamSinh ? `Sinh ${c.NamSinh}` : ""].filter(Boolean).join(" • ");
       return `
@@ -408,6 +431,8 @@
   }
 
   function resetSearch() {
+    onlyAllergy = false;
+    document.getElementById("btn-filter-allergy").className = "btn btn-outline-danger btn-sm rounded-pill px-3";
     document.getElementById("customer-search").value = "";
     loadCustomers("");
   }
