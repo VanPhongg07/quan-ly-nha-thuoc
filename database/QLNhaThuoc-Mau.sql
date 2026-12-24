@@ -9,9 +9,9 @@ INSERT INTO NhaCungCap (TenNCC, SoDienThoai, DiaChi) VALUES
 (N'Công ty Dược phẩm Hậu Giang (DHG)', '02923891433', N'Cần Thơ'),
 (N'Công ty CP Traphaco', '02436815080', N'Hà Nội');
 
-INSERT INTO KhachHang (HoTen, SoDienThoai, NamSinh, GioiTinh, GhiChuYTe) VALUES
-(N'Phạm Minh Tuấn', '0905123456', 1985, N'Nam', N'Dị ứng kháng sinh nhóm Penicillin'),
-(N'Hoàng Thị Lan', '0914987654', 1992, N'Nữ', NULL);
+INSERT INTO KhachHang (HoTen, SoDienThoai, DiaChi, NamSinh, GioiTinh, GhiChuDiUng) VALUES
+(N'Phạm Minh Tuấn', '0905123456', N'TP. Huế', 1985, N'Nam', N'Dị ứng kháng sinh nhóm Penicillin'),
+(N'Hoàng Thị Lan', '0914987654', N'Đà Nẵng', 1992, N'Nữ', NULL);
 
 -- 3. Tạo danh mục thuốc
 INSERT INTO Thuoc (MaVach, TenThuoc, HoatChat, DonViNhap, DonViBanLe, TyLeQuyDoi, GiaBanLe, TonToiThieu, LaThuocKeDon) VALUES
@@ -31,4 +31,13 @@ INSERT INTO LoThuoc (MaThuoc, SoLo, NgaySanXuat, HanSuDung, GiaNhapCoBan, SoLuon
 
 -- Lô 4: Thuốc kê đơn, tồn kho thấp (28 viên < TonToiThieu 70) -> Test cảnh báo tồn tối thiểu
 (2, 'LOT-AU-01', DATEADD(MONTH, -3, GETDATE()), DATEADD(MONTH, 10, GETDATE()), 14000, 28, N'ConHan');
+
+-- 5. Dữ liệu hóa đơn mẫu để test tra cứu lịch sử mua thuốc của khách hàng (US-09)
+INSERT INTO HoaDon (NgayLap, MaND, MaKH, ThongTinDonBacSi, TongTien) VALUES
+(DATEADD(DAY, -10, GETDATE()), 2, 1, NULL, 15000),
+(DATEADD(DAY, -3, GETDATE()), 2, 2, N'BS. Lê Minh - BV Trung ương Huế', 252000);
+
+INSERT INTO ChiTietHoaDon (MaHD, MaLo, SoLuongBan, DonGiaBan) VALUES
+(1, 3, 10, 1500),
+(2, 4, 14, 18000);
 GO

@@ -121,9 +121,143 @@ const DRUGS_CATALOG = [
   { maThuoc: "TH100", barcode: "8934588100", tenThuoc: "Que Thử Thai Quickstick Chính Hãng", hangSX: "Pharmatech", nhom: "Dụng cụ y tế", keDon: false, donViLe: "Hộp", giaLe: 25000, heSoVi: 0, heSoHop: 1, tonKho: 55, tonToiThieu: 15, soLo: "LC26-100", hsd: "2027-11-10" }
 ];
 
-// Danh sách khách hàng thân thiết mẫu (phục vụ kiểm thử tra cứu SĐT & cảnh báo dị ứng)
+// Danh sách khách hàng thân thiết mẫu (phục vụ kiểm thử tra cứu SĐT, cảnh báo dị ứng & lịch sử đơn)
 const SAMPLE_CUSTOMERS = [
-  { MaKH: 1, HoTen: "Nguyễn Văn An", SoDienThoai: "0912345678", NamSinh: 1985, GhiChuYTe: "Dị ứng nặng với Aspirin và nhóm Penicillin (Augmentin, Amoxicillin)" },
-  { MaKH: 2, HoTen: "Trần Thị Minh Châu", SoDienThoai: "0987654321", NamSinh: 1968, GhiChuYTe: "Tiền sử cao huyết áp và tiểu đường tuýp 2 - tránh thuốc chứa corticoid" },
-  { MaKH: 3, HoTen: "Lê Hoàng Nam", SoDienThoai: "0905112233", NamSinh: 1995, GhiChuYTe: "" }
+  {
+    MaKH: 1,
+    HoTen: "Phạm Minh Tuấn",
+    SoDienThoai: "0905123456",
+    DiaChi: "12 Lê Lợi, TP. Huế",
+    NamSinh: 1985,
+    GioiTinh: "Nam",
+    GhiChuDiUng: "Dị ứng kháng sinh nhóm Penicillin (Augmentin, Amoxicillin)",
+    NgayTao: "2026-11-15T08:30:00"
+  },
+  {
+    MaKH: 2,
+    HoTen: "Nguyễn Văn An",
+    SoDienThoai: "0912345678",
+    DiaChi: "45 Hùng Vương, TP. Huế",
+    NamSinh: 1985,
+    GioiTinh: "Nam",
+    GhiChuDiUng: "Dị ứng nặng với Aspirin và nhóm Penicillin",
+    NgayTao: "2026-11-20T09:15:00"
+  },
+  {
+    MaKH: 3,
+    HoTen: "Trần Thị Minh Châu",
+    SoDienThoai: "0987654321",
+    DiaChi: "88 Nguyễn Huệ, Đà Nẵng",
+    NamSinh: 1968,
+    GioiTinh: "Nữ",
+    GhiChuDiUng: "Tiền sử cao huyết áp và tiểu đường tuýp 2 - tránh thuốc chứa corticoid",
+    NgayTao: "2026-11-25T14:20:00"
+  },
+  {
+    MaKH: 4,
+    HoTen: "Hoàng Thị Lan",
+    SoDienThoai: "0914987654",
+    DiaChi: "09 Trần Phú, TP. Huế",
+    NamSinh: 1992,
+    GioiTinh: "Nữ",
+    GhiChuDiUng: "",
+    NgayTao: "2026-12-01T10:05:00"
+  }
 ];
+
+const SAMPLE_CUSTOMER_HISTORIES = {
+  1: [
+    {
+      MaHD: 101,
+      NgayLap: "2026-11-28T16:40:00",
+      NguoiLap: "Trần Thị Dược Sĩ",
+      ThongTinDonBacSi: null,
+      TongTien: 36000,
+      chiTietThuoc: [
+        {
+          MaLo: 3,
+          SoLo: "LOT-PN-03",
+          HanSuDung: "2027-11-30",
+          MaThuoc: 1,
+          TenThuoc: "Panadol Extra Đỏ 500mg/65mg",
+          HoatChat: "Paracetamol 500mg + Caffeine 65mg",
+          DonViBanLe: "Viên",
+          LaThuocKeDon: false,
+          SoLuongBan: 20,
+          DonGiaBan: 1800,
+          ThanhTien: 36000
+        }
+      ]
+    },
+    {
+      MaHD: 92,
+      NgayLap: "2026-11-18T09:10:00",
+      NguoiLap: "Trần Thị Dược Sĩ",
+      ThongTinDonBacSi: "BS. Nguyễn Quốc Bảo - Phòng khám Tai Mũi Họng",
+      TongTien: 210000,
+      chiTietThuoc: [
+        {
+          MaLo: 14,
+          SoLo: "LC26-014",
+          HanSuDung: "2027-09-10",
+          MaThuoc: 14,
+          TenThuoc: "Zinnat 500mg (Cefuroxim)",
+          HoatChat: "Cefuroxime 500mg",
+          DonViBanLe: "Viên",
+          LaThuocKeDon: true,
+          SoLuongBan: 10,
+          DonGiaBan: 21000,
+          ThanhTien: 210000
+        }
+      ]
+    }
+  ],
+  2: [
+    {
+      MaHD: 105,
+      NgayLap: "2026-11-30T11:25:00",
+      NguoiLap: "Nguyễn Văn Quản Lý",
+      ThongTinDonBacSi: null,
+      TongTien: 70000,
+      chiTietThuoc: [
+        {
+          MaLo: 5,
+          SoLo: "LC26-005",
+          HanSuDung: "2026-12-22",
+          MaThuoc: 5,
+          TenThuoc: "Efferalgan 500mg Viên Sủi",
+          HoatChat: "Paracetamol 500mg",
+          DonViBanLe: "Viên",
+          LaThuocKeDon: false,
+          SoLuongBan: 20,
+          DonGiaBan: 3500,
+          ThanhTien: 70000
+        }
+      ]
+    }
+  ],
+  3: [
+    {
+      MaHD: 108,
+      NgayLap: "2026-12-01T15:05:00",
+      NguoiLap: "Trần Thị Dược Sĩ",
+      ThongTinDonBacSi: "BS. Lê Minh - BV Trung ương Huế",
+      TongTien: 252000,
+      chiTietThuoc: [
+        {
+          MaLo: 4,
+          SoLo: "LOT-AU-01",
+          HanSuDung: "2027-10-03",
+          MaThuoc: 2,
+          TenThuoc: "Augmentin 625mg",
+          HoatChat: "Amoxicillin + Acid Clavulanic",
+          DonViBanLe: "Viên",
+          LaThuocKeDon: true,
+          SoLuongBan: 14,
+          DonGiaBan: 18000,
+          ThanhTien: 252000
+        }
+      ]
+    }
+  ]
+};
