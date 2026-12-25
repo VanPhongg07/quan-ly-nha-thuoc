@@ -15,11 +15,14 @@
     const clean = src.replace(/^\/+/, "");
     const pathname = window.location.pathname;
 
-    const stripped = clean.replace(/^src\/frontend\//, "");
+    // Nếu server đặt root ở quan-ly-nha-thuoc (có /src/frontend/ trong URL)
     if (pathname.includes("/src/frontend/")) {
-      return clean.startsWith("src/frontend/") ? `./${clean}` : `./src/frontend/${stripped}`;
+      return clean.startsWith("src/frontend/") ? `/${clean}` : `/src/frontend/${clean}`;
     }
-    return `./${stripped}`;
+
+    // Nếu server đặt root ở src/frontend (ví dụ /pages/thuoc.html)
+    const stripped = clean.replace(/^src\/frontend\//, "");
+    return `/${stripped}`;
   }
 
   async function loadManifest(candidates) {
@@ -46,9 +49,11 @@
     if (!track) return;
 
     const manifestCandidates = [
-      "./public/banners/banners.json",
+      resolveBannerUrl("src/frontend/public/banners/banners.json"),
       "../public/banners/banners.json",
-      "/src/frontend/public/banners/banners.json"
+      "./public/banners/banners.json",
+      "/src/frontend/public/banners/banners.json",
+      "/public/banners/banners.json",
     ];
 
     const banners = await loadManifest(manifestCandidates);

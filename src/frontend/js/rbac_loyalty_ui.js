@@ -46,9 +46,7 @@
             }
           : null,
       };
-      const apiBase = window.CONFIG && window.CONFIG.API_BASE_URL;
-      if (!apiBase) throw new Error("Chức năng POS tích điểm cần kết nối Backend.");
-      const res = await fetch(`${apiBase}/pos/ban-hang-tich-diem`, {
+      const res = await fetch("/api/pos/ban-hang-tich-diem", {
         method: "POST",
         headers: window.QLNT_AUTH.headers(),
         body: JSON.stringify(payload),

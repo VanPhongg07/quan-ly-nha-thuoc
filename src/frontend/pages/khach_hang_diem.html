@@ -247,12 +247,11 @@
         if (!cred) return;
         setBusy(true);
         try {
-          const isLocalHost = ["localhost", "127.0.0.1"].includes(window.location.hostname);
-          const apiRes = isLocalHost ? await tryApi("http://127.0.0.1:8000/api/khach-hang/dang-ky", {
+          const apiRes = await tryApi("http://127.0.0.1:8000/api/khach-hang/dang-ky", {
             SoDienThoai: cred.phone,
             MatKhau: cred.password,
             HoTen: cred.name
-          }) : null;
+          });
           if (apiRes && apiRes.user) {
             const acc = {
               name: apiRes.user.HoTen || cred.name,
