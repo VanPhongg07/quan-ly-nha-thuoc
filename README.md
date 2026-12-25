@@ -10,6 +10,7 @@
 
 ## Cài đặt và chạy
 
+
 1. Yêu cầu: Python 3.x, Node.js >= 20 (nếu chạy test JS hoặc triển khai API đăng nhập Vercel), SQL Server kèm `ODBC Driver 17 for SQL Server`.
 2. Cài thư viện: `pip install -r requirements.txt python-dotenv` (lưu ý: `src/backend/config/database.py` có dùng `python-dotenv`; file `src/backend/requirements.txt` hiện lưu ở định dạng UTF-16). Nếu chạy test API đăng nhập ở frontend: `cd src/frontend && npm ci && npm test`.
 3. Tạo cơ sở dữ liệu: Mở SQL Server Management Studio (SSMS) hoặc Azure Data Studio, chạy lần lượt `database/QlNhaThuoc-Database.sql` (tạo CSDL `QLNHATHUOC` và các bảng) rồi chạy `database/QLNhaThuoc_Mau.sql` (nạp dữ liệu mẫu). Cấu hình biến môi trường `DB_SERVER`, `DB_NAME` (mặc định `QLNHATHUOC`), `DB_DRIVER`, `DB_USER`, `DB_PASSWORD`, `DB_TRUSTED_CONNECTION` trong file `.env` nếu không dùng xác thực Windows mặc định.
