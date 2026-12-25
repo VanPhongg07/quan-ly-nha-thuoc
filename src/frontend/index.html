@@ -5223,20 +5223,48 @@
 
       async function initSavedBanners() {
         try {
-          const response = await fetch("/public/banners/banners.json", { cache: "no-store" });
-          if (!response.ok) return;
-          const banners = await response.json();
-          if (!Array.isArray(banners) || !banners.length) return;
+          const manifestCandidates = [
+            "./public/banners/banners.json",
+            "./public/banners/banners.json?v=" + Date.now(),
+            "/quan-ly-nha-thuoc/public/banners/banners.json"
+          ];
+          let banners = [];
+          for (const candidate of manifestCandidates) {
+            try {
+              const response = await fetch(candidate, { cache: "no-store" });
+              if (!response.ok) continue;
+              const data = await response.json();
+              if (Array.isArray(data) && data.length) {
+                banners = data;
+                break;
+              }
+            } catch (_) {}
+          }
+          if (!banners.length) {
+            banners = [
+              { src: "./public/banners/D_H1_Desktop_1200x367_1_1a62ad28d3.webp", alt: "Banner 1", href: "#" },
+              { src: "./public/banners/D_H1_Desktop_1200x367_1_f328f6f413.webp", alt: "Banner 2", href: "#" },
+              { src: "./public/banners/D_H1_Desktop_1200x367_6c638757a5.webp", alt: "Banner 3", href: "#" },
+              { src: "./public/banners/D_Hero_1620x372_0f67e6eb41.gif", alt: "Banner 4", href: "#" },
+              { src: "./public/banners/D_Hero_Banner_1620x372_8_c79a5acbeb.webp", alt: "Banner 5", href: "#" },
+              { src: "./public/banners/D_Hero_Banner_1620x372_9_1b81e6f572.webp", alt: "Banner 6", href: "#" },
+              { src: "./public/banners/H1_Desktop_d49f2d33bc.webp", alt: "Banner 7", href: "#" }
+            ];
+          }
 
           const track = document.getElementById("lcBannerTrack");
           const dotsBox = document.getElementById("lcBannerDots");
           if (!track || !dotsBox) return;
 
-          track.innerHTML = banners.map((banner, index) =>
+          track.innerHTML = banners.map((banner, index) => {
+            const src = String(banner.src || "").replace(/^\/+/, "");
+            const resolvedSrc = /^https?:\/\//i.test(src) ? src : `./${src.replace(/^public\//, "public/")}`;
+            return (
             `<a class="lc-banner-slide" href="${esc(banner.href && banner.href !== "#" ? banner.href : "javascript:void(0)")}" title="${esc(banner.alt || `Banner ${index + 1}`)}">
-              <img src="${esc(banner.src)}" alt="${esc(banner.alt || `Banner ${index + 1}`)}" loading="${index === 0 ? "eager" : "lazy"}" />
+              <img src="${esc(resolvedSrc)}" alt="${esc(banner.alt || `Banner ${index + 1}`)}" loading="${index === 0 ? "eager" : "lazy"}" />
             </a>`
-          ).join("");
+            );
+          }).join("");
 
           dotsBox.innerHTML = banners.map((banner, index) =>
             `<button type="button" class="lc-banner-dot ${index === 0 ? "active" : ""}" aria-label="Banner ${index + 1}" data-banner-index="${index}"></button>`
