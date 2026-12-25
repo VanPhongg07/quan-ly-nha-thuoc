@@ -12,6 +12,18 @@
     .nav-pill-btn { border: none; background: transparent; padding: 8px 12px; border-radius: 10px; font-weight: 700; font-size: 13.5px; color: #334155; }
     .nav-pill-btn.active { background: #e8f1ff; color: #0f2966; }
     .floating-report { position: fixed; right: 18px; bottom: 18px; z-index: 1050; border-radius: 999px; font-weight: 700; }
+    .revenue-chart { min-height: 220px; }
+    .revenue-chart-columns { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; height: 190px; }
+    .revenue-chart-column { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; min-width: 0; }
+    .revenue-chart-value { min-height: 18px; max-width: 100%; overflow: hidden; color: #1d5fd6; font-size: 11px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+    .revenue-chart-track { display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 145px; border-bottom: 1px solid #cbd5e1; }
+    .revenue-chart-bar { width: min(64px, 72%); min-height: 2px; border-radius: 5px 5px 0 0; background: #2563eb; }
+    .revenue-chart-day { margin-top: 6px; color: #334155; font-size: 11px; line-height: 1.2; text-align: center; }
+    .revenue-chart-day span { display: block; color: #64748b; }
+    @media (max-width: 480px) {
+      .revenue-chart-columns { gap: 3px; }
+      .revenue-chart-value, .revenue-chart-day { font-size: 10px; }
+    }
   </style>
 </head>
 <body>
@@ -52,10 +64,11 @@
 
     <section class="card-box mb-4" id="secOverview">
       <div class="d-flex justify-content-between align-items-center mb-2">
-        <h6 class="fw-bold m-0">Tổng quan &amp; Doanh thu ca</h6>
+        <h6 class="fw-bold m-0">Doanh thu 7 ngày gần nhất</h6>
         <span class="badge text-bg-light border" id="catalogStatusMsg">Sẵn sàng</span>
       </div>
-      <div id="overviewChart" style="height: 150px; border-bottom: 1px solid #e2e8f0;" class="d-flex align-items-end justify-content-around gap-3 px-4 pb-2 text-muted small">
+      <div id="overviewRevenueTotal" class="small fw-bold text-primary text-end mb-1"></div>
+      <div id="overviewChart" class="revenue-chart px-2 pb-2 text-muted small" role="img" aria-label="Biểu đồ doanh thu đang tải">
         <div class="text-center text-muted small w-100">Đang tải dữ liệu doanh thu...</div>
       </div>
     </section>
@@ -589,94 +602,114 @@
         }
       }
 
-      function renderOverviewBars(doanhThu, chiPhiNhap, loiNhuan, noteText, isWarning) {
+      function localDateKey(date) {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, "0");
+        const day = String(date.getDate()).padStart(2, "0");
+        return `${year}-${month}-${day}`;
+      }
+
+      function getLastSevenDays() {
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        return Array.from({ length: 7 }, (_, index) => {
+          const date = new Date(today);
+          date.setDate(today.getDate() - (6 - index));
+          return { date, key: localDateKey(date) };
+        });
+      }
+
+      function renderOverviewBars(dailyRevenue) {
         const chart = document.getElementById("overviewChart");
         if (!chart) return;
-        chart.className = "w-100 px-3 pt-2 pb-2 small";
-        chart.style.height = "auto";
-        chart.style.borderBottom = "1px solid #e2e8f0";
+        const revenueByDate = new Map(dailyRevenue.map((item) => [item.date, item.value]));
+        const days = getLastSevenDays().map((day) => ({
+          ...day,
+          value: revenueByDate.get(day.key) || 0
+        }));
+        const total = days.reduce((sum, day) => sum + day.value, 0);
+        const max = Math.max(...days.map((day) => day.value), 1);
+        const fullVnd = (value) => `${value.toLocaleString("vi-VN")}đ`;
+        const compactVnd = (value) => {
+          if (value >= 1000000000) return `${(value / 1000000000).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} tỷđ`;
+          if (value >= 1000000) return `${(value / 1000000).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} trđ`;
+          if (value >= 1000) return `${(value / 1000).toLocaleString("vi-VN", { maximumFractionDigits: 1 })}kđ`;
+          return fullVnd(value);
+        };
+        document.getElementById("overviewRevenueTotal").textContent = `Tổng doanh thu: ${fullVnd(total)}`;
 
-        const values = [
-          { label: "Doanh thu", value: Number(doanhThu || 0), color: "#2563eb" },
-          { label: "Chi phí nhập", value: Number(chiPhiNhap || 0), color: "#f59e0b" },
-          { label: "Lợi nhuận", value: Number(loiNhuan || 0), color: Number(loiNhuan || 0) >= 0 ? "#16a34a" : "#dc2626" }
-        ];
-        const max = Math.max(...values.map((v) => Math.abs(v.value)), 1);
-
-        const barsHtml = values.map((item) => {
-          const height = item.value === 0 ? 10 : Math.max(14, Math.round((Math.abs(item.value) / max) * 120));
+        const barsHtml = days.map((day) => {
+          const height = day.value > 0 ? Math.max(4, Math.round((day.value / max) * 132)) : 2;
+          const weekday = day.date.toLocaleDateString("vi-VN", { weekday: "short" });
+          const dateLabel = day.date.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit" });
           return `
-            <div class="text-center" style="width:130px;">
-              <div class="fw-bold small mb-1" style="color:${item.color};">${item.value.toLocaleString("vi-VN")}đ</div>
-              <div class="rounded-top mx-auto" style="width:64px;height:${height}px;background:${item.color};"></div>
-              <div class="mt-2 fw-semibold text-dark">${esc(item.label)}</div>
+            <div class="revenue-chart-column" title="${esc(dateLabel)}: ${fullVnd(day.value)}">
+              <div class="revenue-chart-value">${compactVnd(day.value)}</div>
+              <div class="revenue-chart-track"><div class="revenue-chart-bar" style="height:${height}px;"></div></div>
+              <div class="revenue-chart-day">${esc(weekday)}<span>${esc(dateLabel)}</span></div>
             </div>`;
         }).join("");
 
-        const noteHtml = noteText
-          ? `<div class="mt-2 text-center ${isWarning ? "text-warning-emphasis" : "text-success"}" style="font-size:12px;">
-               ${esc(noteText)}
-               ${isWarning ? ' · <a href="login.html" class="fw-semibold">Đăng nhập lại</a>' : ""}
-             </div>`
-          : "";
-
-        chart.innerHTML = `<div class="d-flex align-items-end justify-content-around gap-3 w-100" style="min-height:155px;">${barsHtml}</div>${noteHtml}`;
+        chart.setAttribute("aria-label", `Biểu đồ cột doanh thu 7 ngày gần nhất, tổng ${fullVnd(total)}`);
+        chart.innerHTML = `<div class="revenue-chart-columns">${barsHtml}</div>`;
       }
 
-      function computeLocalOverview() {
+      function computeLocalRevenueSeries() {
         let orders = [];
         try {
           const raw = JSON.parse(localStorage.getItem("qlnt_orders") || "[]");
           if (Array.isArray(raw)) orders = raw;
         } catch (_) {}
-        const doanhThu = orders
-          .filter((o) => String(o.status || o.TrangThai || "") !== "Đã hủy")
-          .reduce((sum, o) => sum + Number(o.tongTien ?? o.total ?? o.TongTien ?? 0), 0);
-
-        let batches = [];
-        try {
-          const raw = JSON.parse(localStorage.getItem("qlnt_batches") || "[]");
-          if (Array.isArray(raw)) batches = raw;
-        } catch (_) {}
-        const chiPhiNhap = batches.reduce(
-          (sum, b) => sum + Number(b.soLuongNhap ?? b.qty ?? 0) * Number(b.donGiaNhap ?? b.importPrice ?? b.cost ?? 0),
-          0
-        );
-        return { doanhThu, chiPhiNhap, loiNhuan: doanhThu - chiPhiNhap, orderCount: orders.length };
+        const validDates = new Set(getLastSevenDays().map((day) => day.key));
+        const totals = new Map();
+        orders.forEach((order) => {
+          if (String(order.status || order.TrangThai || "") === "Đã hủy") return;
+          const createdAt = order.createdAt || order.NgayLap || order.ngayLap;
+          const dateOnly = String(createdAt || "").match(/^\d{4}-\d{2}-\d{2}$/);
+          const date = createdAt ? new Date(createdAt) : null;
+          if (!dateOnly && (!date || Number.isNaN(date.getTime()))) return;
+          const key = dateOnly ? dateOnly[0] : localDateKey(date);
+          if (!validDates.has(key)) return;
+          const value = Number(order.tongTien ?? order.total ?? order.TongTien ?? 0);
+          if (!Number.isFinite(value)) return;
+          totals.set(key, (totals.get(key) || 0) + value);
+        });
+        return { dailyRevenue: Array.from(totals, ([date, value]) => ({ date, value })) };
       }
 
       async function loadOverview() {
         const token = getToken();
         const apiBase = ((window.CONFIG && window.CONFIG.API_BASE_URL) || "http://127.0.0.1:8000/api").replace(/\/+$/, "");
+        const days = getLastSevenDays();
+        const startDate = days[0].key;
+        const endDate = days[days.length - 1].key;
 
         if (token) {
           try {
-            const res = await fetch(`${apiBase}/thong-ke/tong-quan`, {
+            const res = await fetch(`${apiBase}/thong-ke/tong-quan?tu_ngay=${startDate}&den_ngay=${endDate}`, {
               headers: { Authorization: `Bearer ${token}` }
             });
             const payload = await res.json().catch(() => ({}));
             if (!res.ok) throw new Error(payload.detail || `HTTP ${res.status}`);
             const data = payload.data || payload;
-            const doanhThu = Number(data.DoanhThu ?? data.tong_doanh_thu ?? data.TongDoanhThu ?? 0);
-            const chiPhiNhap = Number(data.ChiPhiNhap ?? data.tong_tien_nhap ?? data.TongTienNhap ?? 0);
-            const loiNhuan = Number(data.LoiNhuan ?? data.tong_loi_nhuan ?? data.TongLoiNhuan ?? data.ChenhLechDoanhThuVsNhap ?? (doanhThu - chiPhiNhap));
-            renderOverviewBars(doanhThu, chiPhiNhap, loiNhuan, "Số liệu trực tiếp từ API (SQL Server)", false);
+            const dailyRevenue = Array.isArray(data.ChiTietTheoNgay)
+              ? data.ChiTietTheoNgay.map((item) => ({
+                date: String(item.Ngay || item.ngay || "").slice(0, 10),
+                value: Number(item.DoanhThu ?? item.doanh_thu ?? 0)
+              })).filter((item) => item.date && Number.isFinite(item.value))
+              : [];
+            renderOverviewBars(dailyRevenue);
             return;
           } catch (err) {
-            const local = computeLocalOverview();
-            renderOverviewBars(
-              local.doanhThu,
-              local.chiPhiNhap,
-              local.loiNhuan,
-              `Hiển thị tạm từ ${local.orderCount} đơn cục bộ (API: ${err.message || "chưa xác thực"})`,
-              true
-            );
+            const local = computeLocalRevenueSeries();
+            console.warn("Không tải được báo cáo doanh thu từ API, đang dùng dữ liệu cục bộ.", err);
+            renderOverviewBars(local.dailyRevenue);
             return;
           }
         }
 
-        const local = computeLocalOverview();
-        renderOverviewBars(local.doanhThu, local.chiPhiNhap, local.loiNhuan, `Hiển thị từ ${local.orderCount} đơn cục bộ (chưa đăng nhập API)`, true);
+        const local = computeLocalRevenueSeries();
+        renderOverviewBars(local.dailyRevenue);
       }
       async function initAdminDashboard() {
         await loadProducts();
