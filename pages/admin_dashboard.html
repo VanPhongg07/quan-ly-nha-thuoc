@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Quản trị - QLNHATHUOC</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <style>
+    body { background: #f2f5fa; color: #0f172a; font-family: system-ui, -apple-system, sans-serif; }
+    .topbar { background: linear-gradient(90deg, #0b2f73, #1d5fd6); color: #fff; }
+    .card-box { background: #fff; border: 1px solid #dce5f2; border-radius: 16px; padding: 18px; }
+    .nav-pill-btn { border: none; background: transparent; padding: 8px 12px; border-radius: 10px; font-weight: 700; font-size: 13.5px; color: #334155; }
+    .nav-pill-btn.active { background: #e8f1ff; color: #0f2966; }
+    .floating-report { position: fixed; right: 18px; bottom: 18px; z-index: 1050; border-radius: 999px; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <header class="topbar py-2 mb-3">
+    <div class="container-fluid px-4">
+      <div class="d-flex justify-content-between small opacity-90 mb-1">
+        <span>Cổng Quản trị Hệ thống GPP</span>
+        <span>Tư vấn ngay: 1800 6928</span>
+      </div>
+      <div class="d-flex align-items-center gap-3 flex-wrap">
+        <a href="../index.html" class="text-white text-decoration-none fw-bold fs-5 d-flex align-items-center gap-2">
+          <span class="badge text-bg-warning text-dark">+</span>
+          <span>QLNHATHUOC</span>
+        </a>
+        <div class="flex-grow-1" style="max-width: 520px;">
+          <div class="input-group input-group-sm">
+            <input id="adminSearchInput" type="search" class="form-control rounded-start-pill" placeholder="Tìm thuốc, mã HĐ, ca làm việc hoặc khách hàng..." />
+            <button id="adminSearchBtn" class="btn btn-primary rounded-end-pill px-3 fw-bold" type="button">Tìm</button>
+          </div>
+        </div>
+        <div class="d-flex align-items-center gap-2 ms-auto">
+          <span class="badge text-bg-warning text-dark fw-bold">ADMIN / QUẢN LÝ</span>
+          <a href="../index.html" class="btn btn-sm btn-outline-light fw-semibold">Storefront</a>
+          <a href="khach_hang_diem.html" class="btn btn-sm btn-light text-primary fw-bold">Cổng KH</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container-fluid px-4 pb-5">
+    <div class="d-flex gap-2 flex-wrap mb-3">
+      <button type="button" class="nav-pill-btn" data-tab="overview">Tổng quan &amp; Doanh thu ca</button>
+      <button type="button" class="nav-pill-btn active" data-tab="catalog">Quản lý danh mục sản phẩm</button>
+      <button type="button" class="nav-pill-btn" data-tab="orders">Đơn hàng đã bán</button>
+      <button type="button" class="nav-pill-btn" data-tab="fefo">Xuất hủy &amp; Khóa lô FEFO</button>
+      <button type="button" class="nav-pill-btn" data-tab="profit">Báo cáo lợi nhuận</button>
+    </div>
+
+    <section class="card-box mb-4" id="secOverview">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="fw-bold m-0">Tổng quan &amp; Doanh thu ca</h6>
+        <span class="badge text-bg-light border" id="catalogStatusMsg">Sẵn sàng</span>
+      </div>
+      <div id="overviewChart" style="height: 150px; border-bottom: 1px solid #e2e8f0;" class="d-flex align-items-end justify-content-around gap-3 px-4 pb-2 text-muted small">
+        <div class="text-center text-muted small w-100">Đang tải dữ liệu doanh thu...</div>
+      </div>
+    </section>
+
+    <section class="card-box mb-4" id="secCatalog">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <h5 class="fw-bold m-0">Quản lý toàn bộ danh mục sản phẩm (Thêm / Sửa / Ẩn)</h5>
+        <div class="d-flex gap-2">
+          <button type="button" class="btn btn-outline-primary btn-sm rounded-pill fw-semibold" id="btnNewProduct">Tạo sản phẩm mới</button>
+        </div>
+      </div>
+
+      <form id="productForm" class="row g-2 align-items-center mb-3">
+        <div class="col-md-1">
+          <input id="prodCode" type="text" class="form-control form-control-sm" placeholder="Mã (VD: P99)" />
+        </div>
+        <div class="col-md-3">
+          <input id="prodName" type="text" class="form-control form-control-sm" placeholder="Tên thuốc *" required />
+        </div>
+        <div class="col-md-2">
+          <input id="prodIngredient" type="text" class="form-control form-control-sm" placeholder="Hoạt chất *" required />
+        </div>
+        <div class="col-md-2">
+          <input id="prodPrice" type="number" min="0" step="1000" class="form-control form-control-sm" placeholder="Giá bán lẻ (đ) *" required />
+        </div>
+        <div class="col-md-1">
+          <input id="prodStock" type="number" min="0" class="form-control form-control-sm" value="50" />
+        </div>
+        <div class="col-md-1">
+          <select id="prodStatus" class="form-select form-select-sm">
+            <option value="Đang bán" selected>Hiện</option>
+            <option value="Ẩn">Ẩn</option>
+          </select>
+        </div>
+        <div class="col-md-2 d-flex gap-1">
+          <button type="submit" class="btn btn-primary btn-sm fw-bold flex-grow-1" id="btnSaveCatalog">Lưu danh mục</button>
+          <button type="button" class="btn btn-outline-secondary btn-sm d-none" id="btnCancelEdit">Hủy</button>
+        </div>
+      </form>
+
+      <div id="productAlert" class="alert py-2 small d-none"></div>
+
+      <div class="table-responsive">
+        <table class="table table-hover align-middle small mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Mã</th>
+              <th>Tên thuốc</th>
+              <th>Hoạt chất</th>
+              <th class="text-end">Giá bán lẻ</th>
+              <th>Trạng thái</th>
+              <th class="text-end">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="productTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card-box" id="secOrders">
+      <h6 class="fw-bold mb-3">Danh sách đơn hàng đã bán</h6>
+      <div class="table-responsive">
+        <table class="table table-sm small mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Mã HĐ</th>
+              <th>Thời gian</th>
+              <th>Ca</th>
+              <th>Nhân viên</th>
+              <th>Khách hàng</th>
+              <th class="text-end">Tổng tiền</th>
+              <th class="text-end">Điểm +</th>
+              <th>Trạng thái</th>
+              <th class="text-end">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="ordersTableBody">
+            <tr><td colspan="9" class="text-center text-muted py-4">Chưa có đơn hàng phù hợp bộ lọc.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <button type="button" class="btn btn-primary floating-report px-3 py-2" id="btnReport">📊 Báo cáo</button>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "qlnt_admin_products";
+      const DEFAULT_PRODUCTS = [
+        { id: 1, code: "#1", name: "Nước Hồng Sâm 6 Năm Tuổi KGC", ingredient: "Hồng sâm", price: 1250000, stock: 50, status: "Đang bán" },
+        { id: 2, code: "#2", name: "Ostelin Calcium & Vitamin D3", ingredient: "Canxi + D3", price: 135000, stock: 50, status: "Đang bán" }
+      ];
+
+      let products = [];
+      let editingId = null;
+
+      const esc = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+      async function loadProducts() {
+        let localProducts = [];
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length) {
+              localProducts = parsed.filter((item) => !/^#(1|2)$/.test(String(item.code || "")));
+            }
+          }
+        } catch (_) {}
+
+        try {
+          const response = await fetch(`../public/products-manifest.json?v=${Date.now()}`, { cache: "no-store" });
+          if (response.ok) {
+            const manifest = await response.json();
+            if (Array.isArray(manifest) && manifest.length) {
+              const manifestProducts = manifest.map((item, index) => ({
+                id: index + 1,
+                code: item.ma || `#${index + 1}`,
+                name: item.ten,
+                ingredient: item.brand === "Đang cập nhật" ? "Chưa cập nhật" : (item.brand || "Chưa cập nhật"),
+                price: Number(item.gia || 0),
+                stock: Number(item.stock ?? item.tonKho ?? 50),
+                status: "Đang bán"
+              }));
+              const localByCode = new Map(localProducts.map((item) => [String(item.code), item]));
+              products = manifestProducts.map((item) => {
+                const local = localByCode.get(String(item.code));
+                return local ? { ...item, ...local, code: item.code } : item;
+              });
+              localProducts.forEach((item) => {
+                if (!products.some((p) => String(p.code) === String(item.code))) products.push(item);
+              });
+              saveProducts();
+              document.getElementById("catalogStatusMsg").textContent = `Đã nạp ${products.length} sản phẩm`;
+              return;
+            }
+          }
+        } catch (_) {}
+
+        products = DEFAULT_PRODUCTS.slice();
+        saveProducts();
+      }
+
+      function saveProducts() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(products)); } catch (_) {}
+      }
+
+      function showAlert(msg, type = "success") {
+        const el = document.getElementById("productAlert");
+        el.className = `alert alert-${type} py-2 small`;
+        el.textContent = msg;
+        el.classList.remove("d-none");
+      }
+
+      function resetForm() {
+        editingId = null;
+        document.getElementById("productForm").reset();
+        document.getElementById("prodStock").value = "50";
+        document.getElementById("prodStatus").value = "Đang bán";
+        document.getElementById("btnSaveCatalog").textContent = "Lưu danh mục";
+        document.getElementById("btnCancelEdit").classList.add("d-none");
+        document.getElementById("prodName").focus();
+      }
+
+      function renderTable(filter = "") {
+        const q = filter.trim().toLowerCase();
+        const rows = products.filter((p) =>
+          !q ||
+          String(p.code).toLowerCase().includes(q) ||
+          String(p.name).toLowerCase().includes(q) ||
+          String(p.ingredient).toLowerCase().includes(q)
+        );
+        const tbody = document.getElementById("productTableBody");
+        if (!rows.length) {
+          tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-3">Không có sản phẩm phù hợp.</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = rows.map((p) => `
+          <tr>
+            <td class="text-muted fw-semibold">${esc(p.code || "#" + p.id)}</td>
+            <td class="fw-semibold">${esc(p.name)}</td>
+            <td>${esc(p.ingredient)}</td>
+            <td class="text-end fw-bold text-primary">${Number(p.price || 0).toLocaleString("vi-VN")}đ</td>
+            <td>
+              <span class="badge ${p.status === "Đang bán" ? "text-bg-success" : "text-bg-secondary"}">${esc(p.status)}</span>
+            </td>
+            <td class="text-end">
+              <div class="d-inline-flex gap-1 flex-wrap justify-content-end">
+                <button type="button" class="btn btn-primary btn-sm py-0 px-2" data-edit="${p.id}" title="Sửa sản phẩm">Sửa</button>
+                ${p.status === "Đang bán"
+                  ? `<button type="button" class="btn btn-outline-danger btn-sm py-0 px-2" data-toggle="${p.id}" title="Ẩn sản phẩm khỏi trang bán hàng">Ẩn</button>`
+                  : `<button type="button" class="btn btn-outline-success btn-sm py-0 px-2" data-toggle="${p.id}" title="Hiện lại sản phẩm trên trang bán hàng">Hiện</button>`}
+              </div>
+            </td>
+          </tr>
+        `).join("");
+
+        tbody.querySelectorAll("[data-edit]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const item = products.find((x) => Number(x.id) === Number(btn.dataset.edit));
+            if (!item) return;
+            editingId = item.id;
+            document.getElementById("prodCode").value = item.code || "";
+            document.getElementById("prodName").value = item.name || "";
+            document.getElementById("prodIngredient").value = item.ingredient || "";
+            document.getElementById("prodPrice").value = item.price || 0;
+            document.getElementById("prodStock").value = item.stock ?? 50;
+            document.getElementById("prodStatus").value = item.status || "Đang bán";
+            document.getElementById("btnSaveCatalog").textContent = "Cập nhật SP";
+            document.getElementById("btnCancelEdit").classList.remove("d-none");
+            document.getElementById("prodName").focus();
+          });
+        });
+
+        tbody.querySelectorAll("[data-toggle]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const item = products.find((x) => Number(x.id) === Number(btn.dataset.toggle));
+            if (!item) return;
+            const isHiding = item.status === "Đang bán";
+            if (isHiding && !window.confirm(`Ẩn sản phẩm "${item.name}" khỏi trang bán hàng?`)) return;
+            item.status = isHiding ? "Ẩn" : "Đang bán";
+            saveProducts();
+            renderTable(document.getElementById("adminSearchInput").value);
+            showAlert(isHiding
+              ? `Đã ẩn sản phẩm "${item.name}" khỏi trang bán hàng.`
+              : `Đã hiện lại sản phẩm "${item.name}".`, "info");
+          });
+        });
+      }
+
+      async function trySyncBackend(payload, isEdit) {
+        try {
+          const url = isEdit ? `/api/products/${payload.id}` : "/api/products";
+          const method = isEdit ? "PUT" : "POST";
+          const res = await fetch(url, {
+            method,
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          if (res.ok) {
+            document.getElementById("catalogStatusMsg").textContent = "Đã đồng bộ API";
+            return true;
+          }
+        } catch (_) {}
+        document.getElementById("catalogStatusMsg").textContent = "Đã lưu localStorage";
+        return false;
+      }
+
+      document.getElementById("btnNewProduct").addEventListener("click", resetForm);
+      document.getElementById("btnCancelEdit").addEventListener("click", resetForm);
+
+      document.getElementById("productForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const name = document.getElementById("prodName").value.trim();
+        const ingredient = document.getElementById("prodIngredient").value.trim();
+        const price = Number(document.getElementById("prodPrice").value || 0);
+        const stock = Number(document.getElementById("prodStock").value || 0);
+        const status = document.getElementById("prodStatus").value;
+        const rawCode = document.getElementById("prodCode").value.trim();
+
+        if (!name || !ingredient) {
+          showAlert("Vui lòng nhập đầy đủ Tên thuốc và Hoạt chất.", "danger");
+          return;
+        }
+
+        if (editingId !== null) {
+          const item = products.find((x) => Number(x.id) === Number(editingId));
+          if (item) {
+            item.code = rawCode || item.code;
+            item.name = name;
+            item.ingredient = ingredient;
+            item.price = price;
+            item.stock = stock;
+            item.status = status;
+            saveProducts();
+            renderTable(document.getElementById("adminSearchInput").value);
+            await trySyncBackend(item, true);
+            showAlert(`Đã cập nhật sản phẩm "${name}".`, "success");
+            resetForm();
+          }
+          return;
+        }
+
+        const nextId = products.reduce((m, x) => Math.max(m, Number(x.id || 0)), 0) + 1;
+        const newItem = {
+          id: nextId,
+          code: rawCode || `#${nextId}`,
+          name,
+          ingredient,
+          price,
+          stock,
+          status
+        };
+        products.push(newItem);
+        saveProducts();
+        renderTable(document.getElementById("adminSearchInput").value);
+        await trySyncBackend(newItem, false);
+        showAlert(`Đã thêm sản phẩm mới "${name}" (${newItem.code}).`, "success");
+        resetForm();
+      });
+
+      document.getElementById("adminSearchBtn").addEventListener("click", () => {
+        renderTable(document.getElementById("adminSearchInput").value);
+      });
+      document.getElementById("adminSearchInput").addEventListener("input", (e) => {
+        renderTable(e.target.value);
+      });
+
+      document.querySelectorAll(".nav-pill-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".nav-pill-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          document.getElementById("catalogStatusMsg").textContent = `Đang xem: ${btn.textContent.trim()}`;
+        });
+      });
+
+      document.getElementById("btnReport").addEventListener("click", () => {
+        const activeCount = products.filter((p) => p.status === "Đang bán").length;
+        showAlert(`Báo cáo nhanh: ${products.length} sản phẩm trong danh mục (${activeCount} đang bán).`, "info");
+      });
+
+      function getToken() {
+        return localStorage.getItem("qlnt_token") ||
+          localStorage.getItem("access_token") ||
+          localStorage.getItem("token") ||
+          "";
+      }
+
+      function isOrderAdmin() {
+        for (const key of ["qlnt_user", "qlnt_current_user", "user"]) {
+          try {
+            const raw = JSON.parse(localStorage.getItem(key) || "null");
+            if (!raw) continue;
+            const role = String(raw.role || raw.VaiTro || raw.view_role || "").toLowerCase();
+            if (role) return role.includes("admin") || role.includes("quanly") || role.includes("quan_tri");
+          } catch (_) {}
+        }
+        return true;
+      }
+
+      async function loadOrders() {
+        const tbody = document.getElementById("ordersTableBody");
+        const token = getToken();
+        let apiItems = [];
+        try {
+          if (token) {
+            const res = await fetch("http://127.0.0.1:8000/api/ban-hang/hoa-don?limit=100", {
+              headers: { Authorization: `Bearer ${token}` }
+            });
+            const payload = await res.json();
+            if (res.ok && Array.isArray(payload)) apiItems = payload;
+          }
+        } catch (_) {}
+
+        let localItems = [];
+        try {
+          const raw = JSON.parse(localStorage.getItem("qlnt_orders") || "[]");
+          if (Array.isArray(raw)) localItems = raw;
+        } catch (_) {}
+
+        const seen = new Set();
+        const items = [
+          ...localItems.map((item) => ({
+            MaHD: item.maHoaDon || item.code || item.id || "-",
+            NgayLap: item.createdAt || item.NgayLap || null,
+            TenNguoiLap: item.buyer || item.customer?.name || "-",
+            TenKhachHang: item.customer?.name || item.buyer || "Khách vãng lai",
+            TongTien: Number(item.tongTien ?? item.total ?? item.TongTien ?? 0),
+            TrangThai: item.status || item.TrangThai || "Mới",
+            _local: true,
+            _raw: item
+          })),
+          ...apiItems.map((item) => ({ ...item, _local: false }))
+        ].filter((item) => {
+          const key = String(item.MaHD || item.maHoaDon || "");
+          if (!key || seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+
+        if (!items.length) {
+          tbody.innerHTML = `<tr><td colspan="9" class="text-center text-muted py-4">Chưa có đơn hàng phù hợp bộ lọc.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = items.map((item) => {
+            const time = item.NgayLap ? new Date(item.NgayLap).toLocaleString("vi-VN") : "-";
+            const points = Math.floor(Number(item.TongTien || 0) / 10000);
+            const status = item.TrangThai || item.status || "Mới";
+            const statusBadge = status === "Hoàn thành"
+              ? `<span class="badge text-bg-success">Hoàn thành</span>`
+              : status === "Đang giao"
+                ? `<span class="badge text-bg-warning text-dark">Đang giao</span>`
+                : status === "Đã xác nhận"
+                  ? `<span class="badge text-bg-primary">Đã xác nhận</span>`
+                  : status === "Đã hủy"
+                    ? `<span class="badge text-bg-secondary">Đã hủy</span>`
+                    : `<span class="badge text-bg-danger">Mới</span>`;
+            return `
+              <tr>
+                <td class="fw-semibold">#${esc(item.MaHD)}</td>
+                <td>${esc(time)}</td>
+                <td>-</td>
+                <td>${esc(item.TenNguoiLap || "-")}</td>
+                <td>${esc(item.TenKhachHang || "Khách vãng lai")}</td>
+                <td class="text-end fw-bold">${Number(item.TongTien || 0).toLocaleString("vi-VN")}đ</td>
+                <td class="text-end text-success fw-bold">+${points}</td>
+                <td>${statusBadge}</td>
+                <td class="text-end text-nowrap">
+                  ${item._local && isOrderAdmin() ? `
+                    <button type="button" class="btn btn-outline-warning btn-sm py-0 px-1" data-order-act="edit" data-order-code="${esc(item.MaHD)}" title="Sửa đơn">✎</button>
+                    ${status === "Mới" ? `<button type="button" class="btn btn-outline-success btn-sm py-0 px-1" data-order-act="confirm" data-order-code="${esc(item.MaHD)}" title="Xác nhận đơn">✓</button>` : ""}
+                    ${status === "Đã xác nhận" ? `<button type="button" class="btn btn-info btn-sm py-0 px-1" data-order-act="ship" data-order-code="${esc(item.MaHD)}" title="Shipper đã lấy hàng">🚚</button>` : ""}
+                    ${status === "Đang giao" ? `<button type="button" class="btn btn-success btn-sm py-0 px-1" data-order-act="done" data-order-code="${esc(item.MaHD)}" title="Giao thành công">✔</button>` : ""}
+                    <button type="button" class="btn btn-outline-danger btn-sm py-0 px-1" data-order-act="cancel" data-order-code="${esc(item.MaHD)}" title="Hủy đơn">✕</button>
+                    <button type="button" class="btn btn-danger btn-sm py-0 px-1" data-order-act="delete" data-order-code="${esc(item.MaHD)}" title="Xóa đơn">🗑</button>
+                  ` : `<span class="text-muted">-</span>`}
+                </td>
+              </tr>`;
+        }).join("");
+        tbody.querySelectorAll("[data-order-act]").forEach((btn) => {
+          btn.addEventListener("click", () => handleLocalOrderAction(btn.dataset.orderAct, btn.dataset.orderCode));
+        });
+      }
+
+      function handleLocalOrderAction(action, orderCode) {
+        if (!isOrderAdmin()) {
+          alert("Chỉ tài khoản Quản lý/Admin mới có quyền sửa, xóa hoặc hủy đơn.");
+          return;
+        }
+
+        let orders = [];
+        try { orders = JSON.parse(localStorage.getItem("qlnt_orders") || "[]"); } catch (_) {}
+        if (!Array.isArray(orders)) orders = [];
+        const order = orders.find((item) => (item.maHoaDon || item.code || item.id) === orderCode);
+        if (!order) return;
+
+        if (action === "edit") {
+          const name = window.prompt("Tên khách hàng:", order.customer?.name || order.buyer || "");
+          if (name === null) return;
+          const phone = window.prompt("Số điện thoại:", order.customer?.phone || order.buyerPhone || "");
+          if (phone === null) return;
+          const payment = window.prompt("Phương thức thanh toán:", order.paymentMethod || "Tiền mặt");
+          if (payment === null) return;
+          order.customer = { ...(order.customer || {}), name: name.trim() || "Khách lẻ", phone: phone.trim() };
+          order.buyer = name.trim() || "Khách lẻ";
+          order.buyerPhone = phone.trim();
+          order.paymentMethod = payment.trim() || "Tiền mặt";
+          order.isRead = true;
+          localStorage.setItem("qlnt_orders", JSON.stringify(orders));
+          loadOrders();
+          return;
+        }
+
+        if (action === "confirm") {
+          order.status = "Đã xác nhận";
+          order.isRead = true;
+          localStorage.setItem("qlnt_orders", JSON.stringify(orders));
+          loadOrders();
+          return;
+        }
+
+        if (action === "ship") {
+          const shipper = window.prompt("Tên hoặc mã shipper đã đến lấy hàng:", order.shipperName || "");
+          if (shipper === null) return;
+          order.status = "Đang giao";
+          order.shipperName = shipper.trim();
+          order.shipperPickedAt = new Date().toISOString();
+          order.isRead = true;
+          localStorage.setItem("qlnt_orders", JSON.stringify(orders));
+          loadOrders();
+          return;
+        }
+
+        if (action === "done") {
+          order.status = "Hoàn thành";
+          order.deliveredAt = new Date().toISOString();
+          order.isRead = true;
+          localStorage.setItem("qlnt_orders", JSON.stringify(orders));
+          loadOrders();
+          return;
+        }
+
+        if (action === "cancel") {
+          if (!window.confirm(`Hủy đơn ${orderCode} và hoàn lại tồn kho FEFO?`)) return;
+          if (order.status !== "Đã hủy") {
+            try {
+              const batches = JSON.parse(localStorage.getItem("qlnt_batches") || "[]");
+              (order.items || []).forEach((item) => {
+                if (!item.lotId) return;
+                const batch = batches.find((entry) => entry.id === item.lotId);
+                if (batch) batch.ton = Number(batch.ton || 0) + Number(item.so_luong || 0);
+              });
+              localStorage.setItem("qlnt_batches", JSON.stringify(batches));
+            } catch (_) {}
+          }
+          order.status = "Đã hủy";
+          order.isRead = true;
+          localStorage.setItem("qlnt_orders", JSON.stringify(orders));
+          loadOrders();
+          return;
+        }
+
+        if (action === "delete") {
+          if (!window.confirm(`Xóa vĩnh viễn đơn ${orderCode}? Hành động này không thể hoàn tác.`)) return;
+          if (order.status !== "Đã hủy") {
+            try {
+              const batches = JSON.parse(localStorage.getItem("qlnt_batches") || "[]");
+              (order.items || []).forEach((item) => {
+                if (!item.lotId) return;
+                const batch = batches.find((entry) => entry.id === item.lotId);
+                if (batch) batch.ton = Number(batch.ton || 0) + Number(item.so_luong || 0);
+              });
+              localStorage.setItem("qlnt_batches", JSON.stringify(batches));
+            } catch (_) {}
+          }
+          orders = orders.filter((item) => (item.maHoaDon || item.code || item.id) !== orderCode);
+          localStorage.setItem("qlnt_orders", JSON.stringify(orders));
+
+          for (const key of ["qlnt_invoices", "hoa_don"]) {
+            try {
+              const list = JSON.parse(localStorage.getItem(key) || "[]");
+              if (Array.isArray(list)) {
+                localStorage.setItem(key, JSON.stringify(list.filter((item) => (item.maHoaDon || item.code || item.id) !== orderCode)));
+              }
+            } catch (_) {}
+          }
+          loadOrders();
+        }
+      }
+
+      async function loadOverview() {
+        const chart = document.getElementById("overviewChart");
+        const token = getToken();
+        if (!token) return;
+
+        try {
+          const res = await fetch("http://127.0.0.1:8000/api/thong-ke/tong-quan", {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          const payload = await res.json();
+          if (!res.ok) throw new Error(payload.detail || "Không thể tải doanh thu");
+          const data = payload.data || payload;
+          const values = [
+            { label: "Doanh thu", value: Number(data.DoanhThu || data.tong_doanh_thu || data.TongDoanhThu || 0) },
+            { label: "Chi phí nhập", value: Number(data.ChiPhiNhap || data.tong_tien_nhap || data.TongTienNhap || 0) },
+            { label: "Lợi nhuận", value: Number(data.LoiNhuan || data.tong_loi_nhuan || data.TongLoiNhuan || 0) }
+          ];
+          const max = Math.max(...values.map((v) => Math.abs(v.value)), 1);
+          chart.innerHTML = values.map((item) => {
+            const height = Math.max(8, Math.round(Math.abs(item.value) / max * 120));
+            return `
+              <div class="text-center" style="width:120px;">
+                <div class="text-primary fw-bold small mb-1">${item.value.toLocaleString("vi-VN")}đ</div>
+                <div class="rounded-top mx-auto" style="width:62px;height:${height}px;background:${item.label === "Lợi nhuận" ? "#22c55e" : "#3b82f6"};"></div>
+                <div class="mt-1 fw-semibold">${esc(item.label)}</div>
+              </div>`;
+          }).join("");
+        } catch (err) {
+          chart.innerHTML = `<div class="text-center text-danger w-100">${esc(err.message || "Không thể tải dữ liệu doanh thu.")}</div>`;
+        }
+      }
+
+      async function initAdminDashboard() {
+        await loadProducts();
+        renderTable();
+        await Promise.all([loadOrders(), loadOverview()]);
+      }
+
+      initAdminDashboard();
+    })();
+  </script>
+</body>
+</html>

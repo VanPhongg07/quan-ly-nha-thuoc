@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Quản Lý Nhà Cung Cấp</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+  <nav class="navbar navbar-dark bg-primary px-4">
+    <span class="navbar-brand fw-bold">QUẢN LÝ NHÀ THUỐC</span>
+    <a href="thuoc.html" class="btn btn-outline-light btn-sm">Quay lại Danh mục thuốc</a>
+  </nav>
+
+  <div class="container mt-4">
+    <h4 class="mb-3">Quản lý Nhà cung cấp</h4>
+    <div class="card p-3 mb-4 shadow-sm">
+      <div class="row g-2">
+        <input type="hidden" id="maNCC">
+        <div class="col-md-4"><input id="tenNCC" class="form-control" placeholder="Tên nhà cung cấp"></div>
+        <div class="col-md-3"><input id="soDienThoai" class="form-control" placeholder="Số điện thoại"></div>
+        <div class="col-md-3"><input id="diaChi" class="form-control" placeholder="Địa chỉ"></div>
+        <div class="col-md-2"><button class="btn btn-success w-100" onclick="saveNCC()">Lưu NCC</button></div>
+      </div>
+    </div>
+
+    <table class="table table-bordered bg-white shadow-sm">
+      <thead class="table-light">
+        <tr><th>Mã</th><th>Tên nhà cung cấp</th><th>Số điện thoại</th><th>Địa chỉ</th><th>Thao tác</th></tr>
+      </thead>
+      <tbody id="nccBody"></tbody>
+    </table>
+  </div>
+
+  <script>
+    const API_NCC = 'http://127.0.0.1:8000/api/nha-cung-cap';
+    const token = localStorage.getItem('token');
+    if (!token) window.location.href = 'login.html';
+
+    async function loadNCC() {
+      const res = await fetch(API_NCC, { headers: { 'Authorization': `Bearer ${token}` } });
+      const data = await res.json();
+      document.getElementById('nccBody').innerHTML = (data.data || []).map(n => `
+        <tr>
+          <td>${n.MaNCC}</td>
+          <td>${n.TenNCC}</td>
+          <td>${n.SoDienThoai}</td>
+          <td>${n.DiaChi}</td>
+          <td>
+            <button class="btn btn-sm btn-warning" onclick='editRow(${JSON.stringify(n)})'>Sửa</button>
+            <button class="btn btn-sm btn-danger" onclick="deleteNCC(${n.MaNCC})">Xóa</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function editRow(n) {
+      document.getElementById('maNCC').value = n.MaNCC;
+      document.getElementById('tenNCC').value = n.TenNCC;
+      document.getElementById('soDienThoai').value = n.SoDienThoai;
+      document.getElementById('diaChi').value = n.DiaChi;
+    }
+
+    async function saveNCC() {
+      const id = document.getElementById('maNCC').value;
+      const payload = {
+        TenNCC: document.getElementById('tenNCC').value,
+        SoDienThoai: document.getElementById('soDienThoai').value,
+        DiaChi: document.getElementById('diaChi').value
+      };
+      const res = await fetch(id ? `${API_NCC}/${id}` : API_NCC, {
+        method: id ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) return alert(data.detail || 'Không có quyền thao tác');
+      document.getElementById('maNCC').value = '';
+      document.getElementById('tenNCC').value = '';
+      document.getElementById('soDienThoai').value = '';
+      document.getElementById('diaChi').value = '';
+      loadNCC();
+    }
+
+    async function deleteNCC(id) {
+      if (!confirm('Xác nhận xóa nhà cung cấp này?')) return;
+      const res = await fetch(`${API_NCC}/${id}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (!res.ok) return alert('Chỉ Quản lý mới được xóa nhà cung cấp');
+      loadNCC();
+    }
+
+    loadNCC();
+  </script>
+</body>
+</html>
