@@ -42,6 +42,16 @@
       const errBox = document.getElementById("loginError");
       const btn = document.getElementById("btnLoginSubmit");
       const createBtn = document.getElementById("btnCreateAccount");
+      const isLocalHost = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+
+      function completeDemoAdminLogin() {
+        if (!isLocalHost) return false;
+        const user = { username: "admin", full_name: "Quản trị viên", role: "admin", VaiTro: "Admin" };
+        localStorage.setItem("qlnt_user", JSON.stringify(user));
+        localStorage.setItem("qlnt_token", "demo-public-token");
+        window.location.replace("admin_dashboard.html");
+        return true;
+      }
 
       createBtn.addEventListener("click", async () => {
         const username = document.getElementById("username").value.trim();
@@ -97,33 +107,15 @@
         try {
           const username = document.getElementById("username").value.trim();
           const password = document.getElementById("password").value;
-          const apiBase = (window.CONFIG && window.CONFIG.API_BASE_URL) ||
-            (["localhost", "127.0.0.1"].includes(window.location.hostname)
-              ? "http://127.0.0.1:8000/api"
-              : "");
+          const apiBase = (window.CONFIG && window.CONFIG.API_BASE_URL) || "";
           if (!apiBase) {
-            if (username === "admin" && password === "123456") {
-              const user = { username: "admin", full_name: "Quản trị viên", role: "admin", VaiTro: "Admin" };
-              localStorage.setItem("qlnt_user", JSON.stringify(user));
-              localStorage.setItem("qlnt_token", "demo-public-token");
-              window.location.replace("admin_dashboard.html");
+            if (isLocalHost && username === "admin" && password === "123456") {
+              completeDemoAdminLogin();
               return;
             }
-            if (/^0\d{9,10}$/.test(username) && password.length >= 3) {
-              const user = {
-                username,
-                full_name: `Khách hàng ${username.slice(-4)}`,
-                role: "customer",
-                VaiTro: "KhachHang"
-              };
-              localStorage.setItem("qlnt_user", JSON.stringify(user));
-              localStorage.setItem("qlnt_kh_token", "demo-public-token");
-              window.location.replace("khach_hang_diem.html");
-              return;
-            }
-            throw new Error(username === "admin"
-              ? "Sai mật khẩu Admin. Tài khoản demo: admin / 123456"
-              : "Đăng nhập công khai: dùng admin/123456 hoặc số điện thoại 10-11 chữ số.");
+            throw new Error(isLocalHost && username === "admin"
+              ? "Sai mật khẩu demo. Tài khoản: admin / 123456."
+              : "Backend đăng nhập chưa được cấu hình.");
           }
           const result = await window.QLNT_GATE.login(username, password);
           const roleRaw = String(
@@ -153,7 +145,18 @@
             window.location.replace("../index.html");
           }
         } catch (err) {
-          errBox.textContent = err.message || "KhĂ´ng thá»ƒ Ä‘Äƒng nháº­p.";
+          const username = document.getElementById("username").value.trim();
+          const password = document.getElementById("password").value;
+          const networkFailure = err instanceof TypeError || err?.name === "AbortError";
+          if (networkFailure && isLocalHost && username === "admin" && password === "123456") {
+            completeDemoAdminLogin();
+            return;
+          }
+          errBox.textContent = networkFailure
+            ? isLocalHost
+              ? "Máy chủ đăng nhập không phản hồi. Tài khoản demo: admin / 123456."
+              : "Máy chủ đăng nhập không phản hồi."
+            : err.message || "Không thể đăng nhập.";
           errBox.classList.remove("d-none");
         } finally {
           btn.disabled = false;

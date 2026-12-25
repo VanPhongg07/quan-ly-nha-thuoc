@@ -3121,12 +3121,17 @@
 
       // Auth helpers
       const isAdminUser = () => currentUser && String(currentUser.role || "").toLowerCase() === "admin";
-      const getApiBaseUrl = () => (
-        localStorage.getItem(STORAGE_KEYS.API_URL) ||
-        ((window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")
-          ? "http://127.0.0.1:8000/api"
-          : "")
-      ).trim().replace(/\/+$/, "");
+      const isLocalHost = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+      const getApiBaseUrl = () => {
+        const configuredUrl = (localStorage.getItem(STORAGE_KEYS.API_URL) || "").trim();
+        const isLoopbackUrl = /^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?(?:\/|$)/i.test(configuredUrl);
+        const apiUrl = configuredUrl && (isLocalHost || !isLoopbackUrl)
+          ? configuredUrl
+          : isLocalHost
+            ? "http://127.0.0.1:8000/api"
+            : "";
+        return apiUrl.replace(/\/+$/, "");
+      };
 
       function updateAuthUi() {
         const loginBtn = document.getElementById("headerLoginBtn");
@@ -3162,6 +3167,21 @@
         adminBtn.classList.toggle("text-dark", isAdminUser());
         adminBtn.classList.toggle("btn-outline-light", !isAdminUser());
         updateUnreadBadges();
+      }
+
+      function completeDemoAdminLogin() {
+        currentUser = {
+          full_name: ADMIN_ACCOUNT.full_name,
+          username: ADMIN_ACCOUNT.username,
+          role: ADMIN_ACCOUNT.role
+        };
+        writeJson(STORAGE_KEYS.USER, currentUser);
+        localStorage.setItem(STORAGE_KEYS.TOKEN, "demo-public-token");
+        updateAuthUi();
+        loginModal.hide();
+        document.getElementById("modalPass").value = "";
+        showToast(`Đăng nhập demo thành công (${currentUser.full_name}).`, "success");
+        window.location.href = "pages/admin_dashboard.html";
       }
 
       function updateUnreadBadges() {
@@ -4948,39 +4968,44 @@
           return;
         }
 
-        const apiBase = getApiBaseUrl();
-        if (!apiBase) {
-          const wantedAdmin = document.querySelector('input[name="loginRole"]:checked')?.value === "admin";
-          if (wantedAdmin) {
-            if (u !== "admin" || pw !== "123456") {
-              errEl.textContent = "Sai tài khoản Admin demo. Gợi ý: admin / 123456";
-              errEl.classList.remove("d-none");
-              return;
-            }
-            currentUser = { full_name: "Quản trị viên", username: "admin", role: "admin" };
-          } else {
-            currentUser = { full_name: u, username: u, role: "customer" };
-          }
-          writeJson(STORAGE_KEYS.USER, currentUser);
-          localStorage.setItem(STORAGE_KEYS.TOKEN, "demo-public-token");
-          updateAuthUi();
-          loginModal.hide();
-          document.getElementById("modalPass").value = "";
-          showToast(`Đăng nhập thành công (${currentUser.full_name}).`, "success");
-          if (wantedAdmin) {
-            pendingAdminTabAfterLogin = null;
-            window.location.href = "pages/admin_dashboard.html";
-          }
-          return;
-        }
+        const submitButton = e.currentTarget.querySelector('button[type="submit"]');
+        const submitLabel = submitButton.textContent;
+        submitButton.disabled = true;
+        submitButton.textContent = "Đang đăng nhập...";
 
         try {
-          const res = await fetch(`${apiBase}/auth/login`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ identifier: u, password: pw })
-          });
-          const data = await res.json().catch(() => null);
+          const apiBase = getApiBaseUrl();
+          if (!apiBase) {
+            if (isLocalHost && u === ADMIN_ACCOUNT.username && pw === ADMIN_ACCOUNT.pass) {
+              completeDemoAdminLogin();
+              return;
+            }
+            errEl.textContent = isLocalHost && u === ADMIN_ACCOUNT.username
+              ? "Sai mật khẩu demo. Tài khoản: admin / 123456."
+              : "Backend đăng nhập chưa được cấu hình.";
+            errEl.classList.remove("d-none");
+            return;
+          }
+
+          const controller = new AbortController();
+          const timeout = setTimeout(() => controller.abort(), 4000);
+          let res;
+          let data = null;
+          try {
+            res = await fetch(`${apiBase}/auth/login`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ identifier: u, password: pw }),
+              signal: controller.signal
+            });
+            try {
+              data = await res.json();
+            } catch (error) {
+              if (error?.name === "AbortError") throw error;
+            }
+          } finally {
+            clearTimeout(timeout);
+          }
           if (!res.ok) {
             const detail = data?.detail || data?.message || "Sai tài khoản hoặc mật khẩu.";
             errEl.textContent = typeof detail === "string" ? detail : "Đăng nhập thất bại.";
@@ -5040,9 +5065,21 @@
           } else {
             pendingAdminTabAfterLogin = null;
           }
-        } catch {
-          errEl.textContent = "Không thể kết nối máy chủ đăng nhập.";
+        } catch (error) {
+          const networkFailure = error instanceof TypeError || error?.name === "AbortError";
+          if (networkFailure && isLocalHost && u === ADMIN_ACCOUNT.username && pw === ADMIN_ACCOUNT.pass) {
+            completeDemoAdminLogin();
+            return;
+          }
+          errEl.textContent = networkFailure
+            ? isLocalHost
+              ? "Máy chủ đăng nhập không phản hồi. Tài khoản demo: admin / 123456."
+              : "Máy chủ đăng nhập không phản hồi."
+            : "Không thể kết nối máy chủ đăng nhập.";
           errEl.classList.remove("d-none");
+        } finally {
+          submitButton.disabled = false;
+          submitButton.textContent = submitLabel;
         }
       });
 

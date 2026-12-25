@@ -1,14 +1,30 @@
+const isLocalHost = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+const configuredApiBase =
+    localStorage.getItem("qlnt_api_base_url") ||
+    localStorage.getItem("api_base_url") ||
+    "";
+const isLoopbackApi = /^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?(?:\/|$)/i.test(configuredApiBase);
+
 const CONFIG = {
-    API_BASE_URL: "http://127.0.0.1:8000/api"
+    API_BASE_URL: configuredApiBase && (isLocalHost || !isLoopbackApi)
+        ? configuredApiBase
+        : isLocalHost
+            ? "http://127.0.0.1:8000/api"
+            : ""
 };
 
 function getAuthToken() {
-    return localStorage.getItem("token") || "";
+    return (
+        localStorage.getItem("access_token") ||
+        localStorage.getItem("token") ||
+        localStorage.getItem("qlnt_token") ||
+        ""
+    );
 }
 
 function getCurrentUser() {
     try {
-        const raw = localStorage.getItem("user");
+        const raw = localStorage.getItem("user") || localStorage.getItem("qlnt_user");
         return raw ? JSON.parse(raw) : { TenDangNhap: "", HoTen: "", VaiTro: "DuocSi" };
     } catch {
         return { TenDangNhap: "", HoTen: "", VaiTro: "DuocSi" };
@@ -16,8 +32,11 @@ function getCurrentUser() {
 }
 
 function logoutToLogin() {
+    localStorage.removeItem("access_token");
     localStorage.removeItem("token");
     localStorage.removeItem("user");
+    localStorage.removeItem("qlnt_token");
+    localStorage.removeItem("qlnt_user");
     const inPagesFolder = window.location.pathname.includes("/pages/");
     window.location.href = inPagesFolder ? "login.html" : "pages/login.html";
 }

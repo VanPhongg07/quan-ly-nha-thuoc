@@ -2888,7 +2888,13 @@
 
       // Auth helpers
       const isAdminUser = () => currentUser && String(currentUser.role || "").toLowerCase() === "admin";
-      const getApiBaseUrl = () => (localStorage.getItem(STORAGE_KEYS.API_URL) || "").trim().replace(/\/+$/, "");
+      const getApiBaseUrl = () => {
+        const configuredUrl = (localStorage.getItem(STORAGE_KEYS.API_URL) || "").trim();
+        const isLocalHost = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+        const isLoopbackUrl = /^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?(?:\/|$)/i.test(configuredUrl);
+        const apiUrl = configuredUrl && (isLocalHost || !isLoopbackUrl) ? configuredUrl : "";
+        return apiUrl.replace(/\/+$/, "");
+      };
 
       function updateAuthUi() {
         const loginBtn = document.getElementById("headerLoginBtn");
@@ -4502,68 +4508,84 @@
         }
 
         // Attempt backend login first if configured
+        const isLocalHost = ["localhost", "127.0.0.1"].includes(window.location.hostname);
         const apiBase = getApiBaseUrl();
         if (apiBase) {
+          const controller = new AbortController();
+          const timeout = setTimeout(() => controller.abort(), 4000);
           try {
             const res = await fetch(`${apiBase}/auth/login`, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ username: u, password: pw, TenDangNhap: u, MatKhau: pw })
+              body: JSON.stringify({ username: u, password: pw, TenDangNhap: u, MatKhau: pw }),
+              signal: controller.signal
             });
-            if (res.ok) {
-              const data = await res.json();
-              const token = data.access_token || data.token || "";
-              const roleRaw = String(data.user?.VaiTro || data.user?.role || data.role || wantedRole).toLowerCase();
-              const isAdm = roleRaw.includes("admin") || roleRaw.includes("quanly") || roleRaw.includes("quan_tri");
-              if (token) localStorage.setItem(STORAGE_KEYS.TOKEN, token);
-              currentUser = { full_name: data.user?.HoTen || data.user?.full_name || u, username: u, role: isAdm ? "admin" : "customer" };
-              writeJson(STORAGE_KEYS.USER, currentUser);
-              updateAuthUi();
-              loginModal.hide();
-              showToast(`Đăng nhập thành công (${currentUser.full_name}).`, "success");
-              if (pendingAdminTabAfterLogin && isAdm) {
-                const t = pendingAdminTabAfterLogin;
-                pendingAdminTabAfterLogin = null;
-                showAdminView(true, t);
-              }
+            const data = await res.json().catch(() => null);
+            if (!res.ok) {
+              errEl.textContent = data?.detail || data?.message || "Sai tài khoản hoặc mật khẩu.";
+              errEl.classList.remove("d-none");
               return;
             }
-          } catch {
-            // Fall through to local admin authentication
-          }
-        }
-
-        if (!apiBase && wantedRole === "admin") {
-          if (u !== "admin" || pw !== "123456") {
-            errEl.textContent = "Sai tài khoản Admin demo. Gợi ý: admin / 123456";
-            errEl.classList.remove("d-none");
+            const token = data?.access_token || data?.token || "";
+            if (!token) {
+              errEl.textContent = "Máy chủ không trả về token đăng nhập.";
+              errEl.classList.remove("d-none");
+              return;
+            }
+            const roleRaw = String(data.user?.VaiTro || data.user?.role || data.role || "").toLowerCase();
+            if (!roleRaw) {
+              errEl.textContent = "Máy chủ không trả về vai trò người dùng.";
+              errEl.classList.remove("d-none");
+              return;
+            }
+            const isAdm = roleRaw.includes("admin") || roleRaw.includes("quanly") || roleRaw.includes("quan_tri");
+            localStorage.setItem(STORAGE_KEYS.TOKEN, token);
+            currentUser = { full_name: data.user?.HoTen || data.user?.full_name || u, username: u, role: isAdm ? "admin" : "customer" };
+            writeJson(STORAGE_KEYS.USER, currentUser);
+            updateAuthUi();
+            loginModal.hide();
+            showToast(`Đăng nhập thành công (${currentUser.full_name}).`, "success");
+            if (pendingAdminTabAfterLogin && isAdm) {
+              const t = pendingAdminTabAfterLogin;
+              pendingAdminTabAfterLogin = null;
+              showAdminView(true, t);
+            }
             return;
+          } catch (error) {
+            const networkFailure = error instanceof TypeError || error?.name === "AbortError";
+            if (!networkFailure || !isLocalHost) {
+              errEl.textContent = networkFailure
+                ? "Máy chủ đăng nhập không phản hồi."
+                : "Không thể kết nối máy chủ đăng nhập.";
+              errEl.classList.remove("d-none");
+              return;
+            }
+          } finally {
+            clearTimeout(timeout);
           }
-          currentUser = { full_name: "Quản trị viên", username: "admin", role: "admin" };
-          writeJson(STORAGE_KEYS.USER, currentUser);
-          localStorage.setItem(STORAGE_KEYS.TOKEN, "demo-public-token");
-          updateAuthUi();
-          loginModal.hide();
-          showToast("Đăng nhập thành công (Quản trị viên).", "success");
-          if (pendingAdminTabAfterLogin) {
-            const tab = pendingAdminTabAfterLogin;
-            pendingAdminTabAfterLogin = null;
-            showAdminView(true, tab);
-          }
-          return;
         }
 
         if (wantedRole === "admin") {
+          if (!isLocalHost) {
+            errEl.textContent = "Backend đăng nhập chưa được cấu hình.";
+            errEl.classList.remove("d-none");
+            return;
+          }
           if (u !== ADMIN_ACCOUNT.username || pw !== ADMIN_ACCOUNT.pass) {
             errEl.textContent = "Sai tài khoản Admin demo. Gợi ý: admin / 123456";
             errEl.classList.remove("d-none");
             return;
           }
-          currentUser = { full_name: ADMIN_ACCOUNT.full_name, username: DEMO_ADMIN.username, role: "admin" };
+          currentUser = { full_name: ADMIN_ACCOUNT.full_name, username: ADMIN_ACCOUNT.username, role: "admin" };
         } else {
-          currentUser = { full_name: u, username: u, role: "customer" };
+          errEl.textContent = "Đăng nhập khách hàng cần có backend xác thực.";
+          errEl.classList.remove("d-none");
+          return;
         }
         writeJson(STORAGE_KEYS.USER, currentUser);
+        if (wantedRole === "admin") {
+          localStorage.setItem(STORAGE_KEYS.TOKEN, "demo-public-token");
+        }
         updateAuthUi();
         loginModal.hide();
         document.getElementById("modalPass").value = "";

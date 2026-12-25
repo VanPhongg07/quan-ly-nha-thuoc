@@ -1,13 +1,27 @@
-const API_BASE_URL = localStorage.getItem("api_base_url") || "http://localhost:5000/api";
+const localHost = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+const configuredApiBase =
+  localStorage.getItem("api_base_url") ||
+  localStorage.getItem("qlnt_api_base_url") ||
+  "";
+const isLoopbackApi = /^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?(?:\/|$)/i.test(configuredApiBase);
+const API_BASE_URL = configuredApiBase && (localHost || !isLoopbackApi)
+  ? configuredApiBase
+  : localHost
+    ? "http://localhost:5000/api"
+    : "";
 
 async function _fetchApi(endpoint, options = {}) {
-  const token = localStorage.getItem("access_token") || "demo-jwt-token";
+  const token =
+    localStorage.getItem("access_token") ||
+    localStorage.getItem("token") ||
+    localStorage.getItem("qlnt_token") ||
+    "";
 
   const headers = {
     "Content-Type": "application/json",
-    "Authorization": `Bearer ${token}`,
     ...(options.headers || {})
   };
+  if (token) headers.Authorization = `Bearer ${token}`;
 
   const response = await fetch(`${API_BASE_URL}${endpoint}`, {
     ...options,

@@ -11,8 +11,10 @@
     return (
       localStorage.getItem("access_token") ||
       localStorage.getItem("token") ||
+      localStorage.getItem("qlnt_token") ||
       sessionStorage.getItem("access_token") ||
       sessionStorage.getItem("token") ||
+      sessionStorage.getItem("qlnt_token") ||
       ""
     );
   }
@@ -21,7 +23,9 @@
     const raw =
       localStorage.getItem("user") ||
       localStorage.getItem("currentUser") ||
-      sessionStorage.getItem("user");
+      localStorage.getItem("qlnt_user") ||
+      sessionStorage.getItem("user") ||
+      sessionStorage.getItem("qlnt_user");
     if (!raw) return null;
     try {
       return JSON.parse(raw);
@@ -39,6 +43,8 @@
 
     if (
       rawRole.includes("admin") ||
+      rawRole.includes("quanly") ||
+      rawRole.includes("quản lý") ||
       rawRole.includes("quan_tri") ||
       rawRole.includes("quản trị") ||
       rawRole.includes("chu") ||
@@ -64,8 +70,12 @@
   function logout() {
     localStorage.removeItem("access_token");
     localStorage.removeItem("token");
+    localStorage.removeItem("qlnt_token");
     localStorage.removeItem("user");
     localStorage.removeItem("currentUser");
+    localStorage.removeItem("qlnt_user");
+    sessionStorage.removeItem("qlnt_token");
+    sessionStorage.removeItem("qlnt_user");
     sessionStorage.clear();
     window.location.href = loginUrl;
   }
