@@ -856,7 +856,8 @@
           <span>QLNHATHUOC</span>
         </a>
         <form class="lc-search-box" id="searchForm">
-          <input id="searchInput" type="search" placeholder="Mua trước trả sau 0% lãi suất • Tìm thuốc, hoạt chất..." />
+          <input id="searchInput" type="search" list="productSuggestions" autocomplete="off" aria-label="Tìm theo tên, mã hoặc thương hiệu" placeholder="Tìm theo tên, mã hoặc thương hiệu..." />
+          <datalist id="productSuggestions"></datalist>
           <button type="submit">Tìm</button>
         </form>
         <div class="d-flex align-items-center gap-2 flex-wrap">
@@ -1787,11 +1788,17 @@
         if (sortMode === "desc") list = list.slice().sort((a, b) => b.gia - a.gia);
 
         document.getElementById("filteredCountLabel").textContent = `${list.length} sản phẩm`;
-        renderCardList(document.getElementById("filteredProductGrid"), list.length ? list : currentCatalogList);
+        renderCardList(document.getElementById("filteredProductGrid"), list);
+        if (!list.length) {
+          const empty = document.createElement("p");
+          empty.style.gridColumn = "1 / -1";
+          empty.textContent = "Không tìm thấy sản phẩm. Hãy thử từ khóa khác hoặc xóa bộ lọc.";
+          cartEl("filteredProductGrid").append(empty);
+        }
       }
 
       function activateCatalog(title, breadcrumb, list) {
-        currentCatalogList = list.length ? list : PRODUCTS;
+        currentCatalogList = list;
         document.getElementById("breadcrumbBar").textContent = breadcrumb;
         document.getElementById("catalogHeading").textContent = title;
         document.getElementById("mainProductGrid").classList.add("d-none");
@@ -2154,12 +2161,29 @@
         activateCatalog(activeSubName || "Tất cả sản phẩm", `Trang chủ / ${activeSubName || "Danh mục"}`, list);
       });
 
-      document.getElementById("searchForm").addEventListener("submit", (e) => {
-        e.preventDefault();
-        const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      // Tìm kiếm theo từng từ, kể cả không dấu hoặc khác thứ tự.
+      const normalizeSearch = text => text.toLowerCase().normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").trim();
+      const searchBox = cartEl("searchInput");
+      const searchIndex = PRODUCTS.map(p => ({
+        p, text: normalizeSearch([p.ma, p.ten, p.brand, p.sub, p.origin].join(" "))
+      }));
+      function searchProducts(query) {
+        const words = normalizeSearch(query).split(/\s+/);
+        return searchIndex.filter(entry => words.every(w => entry.text.includes(w))).map(entry => entry.p);
+      }
+      searchBox.addEventListener("input", () => {
+        const hits = searchBox.value.trim() ? searchProducts(searchBox.value).slice(0, 6) : [];
+        cartEl("productSuggestions").replaceChildren(...hits.map(p => new Option(p.ma + " · " + p.brand, p.ten)));
+      });
+      cartEl("searchForm").addEventListener("submit", event => {
+        event.preventDefault();
+        const q = searchBox.value.trim();
         showStoreTab(false);
-        const list = PRODUCTS.filter((p) => !q || p.ten.toLowerCase().includes(q) || p.sub.toLowerCase().includes(q) || p.brand.toLowerCase().includes(q));
-        activateCatalog(q ? `Kết quả: ${q}` : "Sản phẩm nổi bật", `Trang chủ / Tìm kiếm`, list.length ? list : PRODUCTS);
+        activateCatalog(q ? "Kết quả tìm kiếm: " + q : "Tất cả sản phẩm", "Trang chủ / Tìm kiếm", searchProducts(q));
+        const heading = cartEl("catalogHeading");
+        heading.style.scrollMarginTop = (cartEl("siteHeader").offsetHeight + 12) + "px";
+        heading.scrollIntoView({block:"start"});
       });
 
       document.querySelectorAll("#hotkeyBar button").forEach((b) => b.addEventListener("click", () => {
