@@ -1683,7 +1683,7 @@
             <input id="modalPass" type="password" class="form-control" placeholder="Mật khẩu" required />
           </div>
           <div id="adminDemoHint" class="small text-muted bg-light border rounded-3 p-2 d-none">
-            <b>Tài khoản quản trị mặc định:</b> <code>admin</code> / <code>admin123</code>.
+            <b>Tài khoản quản trị mặc định:</b> <code>admin</code> / <code>123456</code>.
             <button type="button" class="btn btn-link btn-sm p-0 ms-1 text-decoration-none" id="btnFillDemoAdmin">Điền nhanh</button>
             <div class="mt-1 opacity-75">Khi cấu hình URL Backend API trong Admin, hệ thống sẽ xác thực trực tiếp qua <code>/auth/login</code>.</div>
           </div>
@@ -1819,7 +1819,7 @@
         API_URL: "qlnt_api_base_url"
       };
 
-      const ADMIN_ACCOUNT = { username: "admin", pass: "admin123", full_name: "Quản trị viên", role: "admin" };
+      const ADMIN_ACCOUNT = { username: "admin", pass: "123456", full_name: "Quản trị viên", role: "admin" };
 
       const P = (ma, ten, dvt, gia, cu, giam, promo, tab, side, sub, origin, brand, aud) =>
         ({ ma, ten, dvt, gia, cu, giam, promo, tab, side, sub, origin, brand, aud });
@@ -4533,9 +4533,29 @@
           }
         }
 
+        if (!apiBase && wantedRole === "admin") {
+          if (u !== "admin" || pw !== "123456") {
+            errEl.textContent = "Sai tài khoản Admin demo. Gợi ý: admin / 123456";
+            errEl.classList.remove("d-none");
+            return;
+          }
+          currentUser = { full_name: "Quản trị viên", username: "admin", role: "admin" };
+          writeJson(STORAGE_KEYS.USER, currentUser);
+          localStorage.setItem(STORAGE_KEYS.TOKEN, "demo-public-token");
+          updateAuthUi();
+          loginModal.hide();
+          showToast("Đăng nhập thành công (Quản trị viên).", "success");
+          if (pendingAdminTabAfterLogin) {
+            const tab = pendingAdminTabAfterLogin;
+            pendingAdminTabAfterLogin = null;
+            showAdminView(true, tab);
+          }
+          return;
+        }
+
         if (wantedRole === "admin") {
           if (u !== ADMIN_ACCOUNT.username || pw !== ADMIN_ACCOUNT.pass) {
-            errEl.textContent = "Sai tài khoản Admin demo. Gợi ý: admin / admin123";
+            errEl.textContent = "Sai tài khoản Admin demo. Gợi ý: admin / 123456";
             errEl.classList.remove("d-none");
             return;
           }

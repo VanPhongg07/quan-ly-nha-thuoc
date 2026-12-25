@@ -3123,7 +3123,9 @@
       const isAdminUser = () => currentUser && String(currentUser.role || "").toLowerCase() === "admin";
       const getApiBaseUrl = () => (
         localStorage.getItem(STORAGE_KEYS.API_URL) ||
-        "http://127.0.0.1:8000/api"
+        ((window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")
+          ? "http://127.0.0.1:8000/api"
+          : "")
       ).trim().replace(/\/+$/, "");
 
       function updateAuthUi() {
@@ -4948,8 +4950,27 @@
 
         const apiBase = getApiBaseUrl();
         if (!apiBase) {
-          errEl.textContent = "Chưa cấu hình API backend.";
-          errEl.classList.remove("d-none");
+          const wantedAdmin = document.querySelector('input[name="loginRole"]:checked')?.value === "admin";
+          if (wantedAdmin) {
+            if (u !== "admin" || pw !== "123456") {
+              errEl.textContent = "Sai tài khoản Admin demo. Gợi ý: admin / 123456";
+              errEl.classList.remove("d-none");
+              return;
+            }
+            currentUser = { full_name: "Quản trị viên", username: "admin", role: "admin" };
+          } else {
+            currentUser = { full_name: u, username: u, role: "customer" };
+          }
+          writeJson(STORAGE_KEYS.USER, currentUser);
+          localStorage.setItem(STORAGE_KEYS.TOKEN, "demo-public-token");
+          updateAuthUi();
+          loginModal.hide();
+          document.getElementById("modalPass").value = "";
+          showToast(`Đăng nhập thành công (${currentUser.full_name}).`, "success");
+          if (wantedAdmin) {
+            pendingAdminTabAfterLogin = null;
+            window.location.href = "pages/admin_dashboard.html";
+          }
           return;
         }
 
