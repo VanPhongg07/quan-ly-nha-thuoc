@@ -1934,10 +1934,13 @@
     </div>
   </div>
 
+  <script src="./js/config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="js/deployment_config.js"></script>
+<<<<<<< HEAD
   <script src="js/held_carts.js"></script>
   <script src="js/held_carts_ui.js"></script>
+=======
+>>>>>>> 37525dc (Add Vercel-hosted login API)
   <script>
     (function () {
       const STORAGE_KEYS = {
@@ -3125,9 +3128,9 @@
 
       // Auth helpers
       const isAdminUser = () => currentUser && String(currentUser.role || "").toLowerCase() === "admin";
-      const isLocalHost = ["localhost", "127.0.0.1"].includes(window.location.hostname);
       const getApiBaseUrl = () => {
-        const configuredUrl = (window.QLNT_API_BASE_URL || localStorage.getItem(STORAGE_KEYS.API_URL) || "").trim();
+        const configuredUrl = (localStorage.getItem(STORAGE_KEYS.API_URL) || "").trim();
+        const isLocalHost = ["localhost", "127.0.0.1"].includes(window.location.hostname);
         const isLoopbackUrl = /^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?(?:\/|$)/i.test(configuredUrl);
         const apiUrl = configuredUrl && (isLocalHost || !isLoopbackUrl)
           ? configuredUrl
@@ -5005,13 +5008,13 @@
         try {
           const apiBase = getApiBaseUrl();
           if (!apiBase) {
-            if (isLocalHost && u === ADMIN_ACCOUNT.username && pw === ADMIN_ACCOUNT.pass) {
+            if (u === ADMIN_ACCOUNT.username && pw === ADMIN_ACCOUNT.pass) {
               completeDemoAdminLogin();
               return;
             }
-            errEl.textContent = isLocalHost && u === ADMIN_ACCOUNT.username
+            errEl.textContent = u === ADMIN_ACCOUNT.username
               ? "Sai mật khẩu demo. Tài khoản: admin / 123456."
-              : "Backend đăng nhập chưa được cấu hình.";
+              : "Backend đăng nhập chưa được cấu hình. Tài khoản demo: admin / 123456.";
             errEl.classList.remove("d-none");
             return;
           }
@@ -5097,14 +5100,12 @@
           }
         } catch (error) {
           const networkFailure = error instanceof TypeError || error?.name === "AbortError";
-          if (networkFailure && isLocalHost && u === ADMIN_ACCOUNT.username && pw === ADMIN_ACCOUNT.pass) {
+          if (networkFailure && u === ADMIN_ACCOUNT.username && pw === ADMIN_ACCOUNT.pass) {
             completeDemoAdminLogin();
             return;
           }
           errEl.textContent = networkFailure
-            ? isLocalHost
-              ? "Máy chủ đăng nhập không phản hồi. Tài khoản demo: admin / 123456."
-              : "Máy chủ đăng nhập không phản hồi."
+            ? "Máy chủ đăng nhập không phản hồi. Tài khoản demo: admin / 123456."
             : "Không thể kết nối máy chủ đăng nhập.";
           errEl.classList.remove("d-none");
         } finally {

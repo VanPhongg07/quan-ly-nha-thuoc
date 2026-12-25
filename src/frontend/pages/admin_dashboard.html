@@ -142,6 +142,7 @@
 
   <button type="button" class="btn btn-primary floating-report px-3 py-2" id="btnReport">📊 Báo cáo</button>
 
+  <script src="../js/config.js"></script>
   <script>
     (function () {
       const STORAGE_KEY = "qlnt_admin_products";
@@ -403,7 +404,7 @@
         let apiItems = [];
         try {
           if (token) {
-            const res = await fetch("http://127.0.0.1:8000/api/ban-hang/hoa-don?limit=100", {
+            const res = await fetch(`${window.CONFIG.API_BASE_URL}/ban-hang/hoa-don?limit=100`, {
               headers: { Authorization: `Bearer ${token}` }
             });
             const payload = await res.json();
@@ -594,7 +595,7 @@
         if (!token) return;
 
         try {
-          const res = await fetch("http://127.0.0.1:8000/api/thong-ke/tong-quan", {
+          const res = await fetch(`${window.CONFIG.API_BASE_URL}/thong-ke/tong-quan`, {
             headers: { Authorization: `Bearer ${token}` }
           });
           const payload = await res.json();

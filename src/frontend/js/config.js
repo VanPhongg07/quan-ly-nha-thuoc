@@ -1,37 +1,14 @@
-const isLocalHost = ["localhost", "127.0.0.1"].includes(window.location.hostname);
-const deployedApiBase = String(window.QLNT_API_BASE_URL || "").trim();
-const configuredApiBase =
-    deployedApiBase ||
-    localStorage.getItem("qlnt_api_base_url") ||
-    localStorage.getItem("api_base_url") ||
-    "";
-const isLoopbackApi = /^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?(?:\/|$)/i.test(configuredApiBase);
-
-if (deployedApiBase) {
-    localStorage.setItem("qlnt_api_base_url", deployedApiBase);
-}
-
-const CONFIG = {
-    API_BASE_URL: configuredApiBase && (isLocalHost || !isLoopbackApi)
-        ? configuredApiBase
-        : isLocalHost
-            ? "http://127.0.0.1:8000/api"
-            : ""
+const CONFIG = window.CONFIG = {
+    API_BASE_URL: "https://chapter-screen-occurring-plays.trycloudflare.com/api"
 };
-window.CONFIG = CONFIG;
 
 function getAuthToken() {
-    return (
-        localStorage.getItem("access_token") ||
-        localStorage.getItem("token") ||
-        localStorage.getItem("qlnt_token") ||
-        ""
-    );
+    return localStorage.getItem("token") || "";
 }
 
 function getCurrentUser() {
     try {
-        const raw = localStorage.getItem("user") || localStorage.getItem("qlnt_user");
+        const raw = localStorage.getItem("user");
         return raw ? JSON.parse(raw) : { TenDangNhap: "", HoTen: "", VaiTro: "DuocSi" };
     } catch {
         return { TenDangNhap: "", HoTen: "", VaiTro: "DuocSi" };
@@ -42,8 +19,6 @@ function logoutToLogin() {
     localStorage.removeItem("access_token");
     localStorage.removeItem("token");
     localStorage.removeItem("user");
-    localStorage.removeItem("qlnt_token");
-    localStorage.removeItem("qlnt_user");
     const inPagesFolder = window.location.pathname.includes("/pages/");
     window.location.href = inPagesFolder ? "login.html" : "pages/login.html";
 }
