@@ -1,6 +1,0 @@
-{
-  "python.analysis.extraPaths": [
-    "src/backend"
-  ],
-  "python.defaultInterpreterPath": "src/backend/venv/Scripts/python.exe"
-}
