@@ -11,8 +11,8 @@ def lay_thong_ke_theo_khoang_ngay(tu_ngay: date, den_ngay: date):
             """
             SELECT
                 COUNT(DISTINCT hd.MaHD) AS SoHoaDon,
-                COALESCE(SUM(ct.SoLuong), 0) AS TongSoLuongBan,
-                COALESCE(SUM(ct.SoLuong * ct.DonGiaBan), 0) AS TongDoanhThu
+                COALESCE(SUM(ct.SoLuongBan), 0) AS TongSoLuongBan,
+                COALESCE(SUM(ct.SoLuongBan * ct.DonGiaBan), 0) AS TongDoanhThu
             FROM HoaDon hd
             LEFT JOIN ChiTietHoaDon ct ON hd.MaHD = ct.MaHD
             WHERE CAST(hd.NgayLap AS DATE) >= ?
@@ -32,8 +32,8 @@ def lay_thong_ke_theo_khoang_ngay(tu_ngay: date, den_ngay: date):
             """
             SELECT
                 COUNT(DISTINCT pn.MaPN) AS SoPhieuNhap,
-                COALESCE(SUM(ct.SoLuong), 0) AS TongSoLuongNhap,
-                COALESCE(SUM(ct.SoLuong * ct.GiaNhap), 0) AS TongTienNhap
+                COALESCE(SUM(ct.SoLuongNhap), 0) AS TongSoLuongNhap,
+                COALESCE(SUM(ct.SoLuongNhap * ct.DonGiaNhap), 0) AS TongTienNhap
             FROM PhieuNhap pn
             LEFT JOIN ChiTietPhieuNhap ct ON pn.MaPN = ct.MaPN
             WHERE CAST(pn.NgayNhap AS DATE) >= ?
@@ -54,7 +54,7 @@ def lay_thong_ke_theo_khoang_ngay(tu_ngay: date, den_ngay: date):
             SELECT
                 CAST(hd.NgayLap AS DATE) AS Ngay,
                 COUNT(DISTINCT hd.MaHD) AS SoHoaDon,
-                COALESCE(SUM(ct.SoLuong * ct.DonGiaBan), 0) AS DoanhThu
+                COALESCE(SUM(ct.SoLuongBan * ct.DonGiaBan), 0) AS DoanhThu
             FROM HoaDon hd
             LEFT JOIN ChiTietHoaDon ct ON hd.MaHD = ct.MaHD
             WHERE CAST(hd.NgayLap AS DATE) >= ?
@@ -81,7 +81,7 @@ def lay_thong_ke_theo_khoang_ngay(tu_ngay: date, den_ngay: date):
             SELECT
                 CAST(pn.NgayNhap AS DATE) AS Ngay,
                 COUNT(DISTINCT pn.MaPN) AS SoPhieuNhap,
-                COALESCE(SUM(ct.SoLuong * ct.GiaNhap), 0) AS TienNhap
+                COALESCE(SUM(ct.SoLuongNhap * ct.DonGiaNhap), 0) AS TienNhap
             FROM PhieuNhap pn
             LEFT JOIN ChiTietPhieuNhap ct ON pn.MaPN = ct.MaPN
             WHERE CAST(pn.NgayNhap AS DATE) >= ?
