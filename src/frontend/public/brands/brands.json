@@ -2,55 +2,55 @@
   {
     "ma": "BR001",
     "name": "Vitamins For Life",
-    "src": "/public/brands/00029880_prostate_fort_200mg_vitamins_for_life_30v_6588_6331_large_01e479a6bd.webp",
+    "src": "./public/brands/00029880_prostate_fort_200mg_vitamins_for_life_30v_6588_6331_large_01e479a6bd.webp",
     "file": "00029880_prostate_fort_200mg_vitamins_for_life_30v_6588_6331_large_01e479a6bd.webp"
   },
   {
     "ma": "BR002",
     "name": "Datino",
-    "src": "/public/brands/00031150_bot_can_tay_nguyen_chat_datino_3gx15_goi_1483_62ad_large_f0aacc5800.webp",
+    "src": "./public/brands/00031150_bot_can_tay_nguyen_chat_datino_3gx15_goi_1483_62ad_large_f0aacc5800.webp",
     "file": "00031150_bot_can_tay_nguyen_chat_datino_3gx15_goi_1483_62ad_large_f0aacc5800.webp"
   },
   {
     "ma": "BR003",
-    "name": "Thảo Nguyên",
-    "src": "/public/brands/00032125_tinh_dau_khu_khuan_chong_virus_sa_chanh_thao_nguyen_500ml_3465_62af_large_96673ae14f.webp",
+    "name": "Tháº£o NguyĂªn",
+    "src": "./public/brands/00032125_tinh_dau_khu_khuan_chong_virus_sa_chanh_thao_nguyen_500ml_3465_62af_large_96673ae14f.webp",
     "file": "00032125_tinh_dau_khu_khuan_chong_virus_sa_chanh_thao_nguyen_500ml_3465_62af_large_96673ae14f.webp"
   },
   {
     "ma": "BR004",
     "name": "JpanWell",
-    "src": "/public/brands/00032919_vien_uong_ho_tro_huyet_ap_blood_pressure_jpanwell_60v_5669_61a5_large_1e2df2f228.webp",
+    "src": "./public/brands/00032919_vien_uong_ho_tro_huyet_ap_blood_pressure_jpanwell_60v_5669_61a5_large_1e2df2f228.webp",
     "file": "00032919_vien_uong_ho_tro_huyet_ap_blood_pressure_jpanwell_60v_5669_61a5_large_1e2df2f228.webp"
   },
   {
     "ma": "BR005",
     "name": "Greenbird",
-    "src": "/public/brands/00503504_che_duong_nhan_to_yen_va_trung_thao_greenbird_6_chai_x_185ml_1704_6401_large_a00c48645c.webp",
+    "src": "./public/brands/00503504_che_duong_nhan_to_yen_va_trung_thao_greenbird_6_chai_x_185ml_1704_6401_large_a00c48645c.webp",
     "file": "00503504_che_duong_nhan_to_yen_va_trung_thao_greenbird_6_chai_x_185ml_1704_6401_large_a00c48645c.webp"
   },
   {
     "ma": "BR006",
     "name": "BRAUER",
-    "src": "/public/brands/brauer_baby_child_immunity_support_100ml_00033689_1_18a2e3ebfc.webp",
+    "src": "./public/brands/brauer_baby_child_immunity_support_100ml_00033689_1_18a2e3ebfc.webp",
     "file": "brauer_baby_child_immunity_support_100ml_00033689_1_18a2e3ebfc.webp"
   },
   {
     "ma": "BR007",
-    "name": "Thương hiệu nổi bật",
-    "src": "/public/brands/DSC_07904_1a3a2aabbd.webp",
+    "name": "ThÆ°Æ¡ng hiá»‡u ná»•i báº­t",
+    "src": "./public/brands/DSC_07904_1a3a2aabbd.webp",
     "file": "DSC_07904_1a3a2aabbd.webp"
   },
   {
     "ma": "BR008",
-    "name": "Thương hiệu nổi bật",
-    "src": "/public/brands/DSC_09612_482a78bdc1.webp",
+    "name": "ThÆ°Æ¡ng hiá»‡u ná»•i báº­t",
+    "src": "./public/brands/DSC_09612_482a78bdc1.webp",
     "file": "DSC_09612_482a78bdc1.webp"
   },
   {
     "ma": "BR009",
     "name": "VITATREE",
-    "src": "/public/brands/vien_uong_ho_tro_chong_oxy_hoa_ho_tro_duy_tri_suc_khoe_tot_cho_mat_cell_restore_60v_vitatree_00051568_4_fd5f7f00b9.webp",
+    "src": "./public/brands/vien_uong_ho_tro_chong_oxy_hoa_ho_tro_duy_tri_suc_khoe_tot_cho_mat_cell_restore_60v_vitatree_00051568_4_fd5f7f00b9.webp",
     "file": "vien_uong_ho_tro_chong_oxy_hoa_ho_tro_duy_tri_suc_khoe_tot_cho_mat_cell_restore_60v_vitatree_00051568_4_fd5f7f00b9.webp"
   }
 ]

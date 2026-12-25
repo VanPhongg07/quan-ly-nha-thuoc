@@ -562,8 +562,10 @@
         if (getCurrentUser()) return;
         const token = localStorage.getItem("qlnt_token") || localStorage.getItem("qlnt_kh_token") || "";
         if (!token) return;
+        const apiBase = window.CONFIG && window.CONFIG.API_BASE_URL;
+        if (!apiBase) return;
         try {
-          const res = await fetch("/api/auth/me", { headers: { Authorization: `Bearer ${token}` } });
+          const res = await fetch(`${apiBase}/auth/me`, { headers: { Authorization: `Bearer ${token}` } });
           if (!res.ok) return;
           const u = await res.json();
           if (u && (u.HoTen || u.TenDangNhap)) {
@@ -1016,9 +1018,10 @@
         appendInvoiceToStorage(invoice);
 
         const token = localStorage.getItem("qlnt_token") || localStorage.getItem("qlnt_kh_token") || "";
-        if (token) {
+        const apiBase = window.CONFIG && window.CONFIG.API_BASE_URL;
+        if (token && apiBase) {
           try {
-            await fetch("/api/invoices", {
+            await fetch(`${apiBase}/invoices`, {
               method: "POST",
               headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
               body: JSON.stringify(invoice)

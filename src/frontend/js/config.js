@@ -1,5 +1,7 @@
 const CONFIG = {
-    API_BASE_URL: "http://127.0.0.1:8000/api"
+    API_BASE_URL: (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")
+        ? "http://127.0.0.1:8000/api"
+        : ""
 };
 
 function getAuthToken() {
@@ -32,7 +34,7 @@ function requireAuth() {
 
 function formatVND(amount) {
     const num = Number(amount || 0);
-    return num.toLocaleString("vi-VN") + " đ";
+    return num.toLocaleString("vi-VN") + " Ä‘";
 }
 
 async function apiFetch(endpoint, options = {}) {
@@ -52,7 +54,7 @@ async function apiFetch(endpoint, options = {}) {
 
     if (res.status === 401) {
         logoutToLogin();
-        throw new Error("Phiên đăng nhập hết hạn hoặc không hợp lệ.");
+        throw new Error("PhiĂªn Ä‘Äƒng nháº­p háº¿t háº¡n hoáº·c khĂ´ng há»£p lá»‡.");
     }
 
     let data = null;
@@ -63,7 +65,7 @@ async function apiFetch(endpoint, options = {}) {
     }
 
     if (!res.ok) {
-        const msg = (data && (data.detail || data.message)) || `Lỗi HTTP ${res.status}`;
+        const msg = (data && (data.detail || data.message)) || `Lá»—i HTTP ${res.status}`;
         throw new Error(msg);
     }
 

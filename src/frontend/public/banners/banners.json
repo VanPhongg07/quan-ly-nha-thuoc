@@ -1,36 +1,36 @@
 [
   {
-    "src": "/public/banners/D_H1_Desktop_1200x367_1_1a62ad28d3.webp",
+    "src": "./public/banners/D_H1_Desktop_1200x367_1_1a62ad28d3.webp",
     "alt": "Banner 1",
     "href": "#"
   },
   {
-    "src": "/public/banners/D_H1_Desktop_1200x367_1_f328f6f413.webp",
+    "src": "./public/banners/D_H1_Desktop_1200x367_1_f328f6f413.webp",
     "alt": "Banner 2",
     "href": "#"
   },
   {
-    "src": "/public/banners/D_H1_Desktop_1200x367_6c638757a5.webp",
+    "src": "./public/banners/D_H1_Desktop_1200x367_6c638757a5.webp",
     "alt": "Banner 3",
     "href": "#"
   },
   {
-    "src": "/public/banners/D_Hero_1620x372_0f67e6eb41.gif",
+    "src": "./public/banners/D_Hero_1620x372_0f67e6eb41.gif",
     "alt": "Banner 4",
     "href": "#"
   },
   {
-    "src": "/public/banners/D_Hero_Banner_1620x372_8_c79a5acbeb.webp",
+    "src": "./public/banners/D_Hero_Banner_1620x372_8_c79a5acbeb.webp",
     "alt": "Banner 5",
     "href": "#"
   },
   {
-    "src": "/public/banners/D_Hero_Banner_1620x372_9_1b81e6f572.webp",
+    "src": "./public/banners/D_Hero_Banner_1620x372_9_1b81e6f572.webp",
     "alt": "Banner 6",
     "href": "#"
   },
   {
-    "src": "/public/banners/H1_Desktop_d49f2d33bc.webp",
+    "src": "./public/banners/H1_Desktop_d49f2d33bc.webp",
     "alt": "Banner 7",
     "href": "#"
   }

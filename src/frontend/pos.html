@@ -388,7 +388,7 @@
 
       async function loadOfficialCatalog() {
         try {
-          const res = await fetch("/public/products-manifest.json", { cache: "no-store" });
+          const res = await fetch("./public/products-manifest.json", { cache: "no-store" });
           if (!res.ok) return;
           const items = await res.json();
           if (!Array.isArray(items) || !items.length) return;

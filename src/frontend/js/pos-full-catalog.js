@@ -24,7 +24,7 @@
     if (!grid) return;
 
     try {
-      const response = await fetch("/public/products-manifest.json", { cache: "no-store" });
+      const response = await fetch("./public/products-manifest.json", { cache: "no-store" });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const items = await response.json();
       if (!Array.isArray(items) || !items.length) return;
