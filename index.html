@@ -872,6 +872,22 @@
       #posCart[open] { display:block; overflow:auto; }
       #posCart .sales-body { overflow:visible; }
     }
+    #shiftPanel .pos-head { flex:none; }
+    #shiftPanel { font-variant-numeric:tabular-nums; }
+    #shiftPanel select { font-weight:500; color:var(--lc-navy); }
+    .shift-summary, .shift-balance { border:1px solid var(--lc-border); border-radius:14px; overflow:hidden; }
+    .shift-summary > div, .shift-balance > div, #shiftLines li {
+      display:flex; justify-content:space-between; flex-wrap:wrap; gap:4px 12px; padding:8px 14px;
+    }
+    .shift-summary dt { font-weight:400; }
+    .shift-summary dd { margin:0; font-weight:600; }
+    .shift-summary div:last-child, .shift-balance { background:#eff5ff; color:var(--lc-navy); }
+    .shift-summary div:last-child > *, .shift-balance strong { font-weight:750; }
+    .shift-balance div + div { border-top:1px solid var(--lc-border); }
+    #shiftDetails summary { color:#1551b6; font-weight:600; }
+    #shiftLines li { font-size:14px; padding:9px 0; border-bottom:1px solid var(--lc-border); overflow-wrap:anywhere; }
+    #shiftLines small { display:block; color:#526681; }
+    #shiftPanel input[readonly] { background:#f6f8fa; }
   </style>
 </head>
 <body class="lc-body">
@@ -1148,6 +1164,7 @@
     </div>
     <div class="sales-body">
       <p class="pos-hint" id="sessionNote">Dữ liệu mẫu trong tab này, xóa khi đăng xuất. Chỉ dùng tên và số điện thoại giả.</p>
+      <button type="button" class="btn btn-sm btn-primary me-2 mb-3" id="showShift" hidden>Đối soát và chốt ca</button>
       <button type="button" class="btn btn-sm btn-outline-danger mb-3" id="clearDemo">Xóa dữ liệu phiên</button>
       <input class="form-control mb-3" type="search" id="findRecord" aria-label="Lọc danh sách">
       <form id="customerForm" hidden>
@@ -1163,6 +1180,53 @@
         <p class="pos-hint">Mỗi 10.000đ sau giảm được 1 điểm. Từ 100 điểm lên hạng Bạc, từ 500 điểm lên hạng Vàng.</p>
       </form>
       <div id="recordList"></div>
+    </div>
+  </dialog>
+  <dialog class="pos-panel" id="shiftPanel" aria-labelledby="shiftTitle">
+    <div class="pos-head">
+      <div>
+        <h2 id="shiftTitle">Đối soát và chốt ca</h2>
+        <p>Mô phỏng tại quầy · Chỉ tính các đơn đã thanh toán trong tab này.</p>
+      </div>
+      <button id="dismissShift" type="button" class="btn-close" aria-label="Đóng chốt ca"></button>
+    </div>
+    <div class="sales-body">
+      <label>Ca bán hàng
+        <select id="shiftChoice" class="form-select mt-1"></select>
+      </label>
+      <p id="shiftInfo" class="pos-hint"></p>
+      <dl class="shift-summary">
+        <div><dt>Trước giảm giá</dt><dd id="shiftGross"></dd></div>
+        <div><dt>Giảm giá</dt><dd id="shiftDiscount"></dd></div>
+        <div><dt>Doanh thu sau giảm</dt><dd id="shiftNet"></dd></div>
+      </dl>
+      <details class="mb-3" id="shiftDetails">
+        <summary id="shiftCount"></summary>
+        <ul id="shiftLines" class="list-unstyled mb-0"></ul>
+      </details>
+      <form id="shiftForm" novalidate>
+        <div class="sales-grid">
+          <label>Tiền đầu ca (đ)
+            <input class="form-control" id="shiftOpening" type="text" inputmode="numeric" required maxlength="12" value="0" autocomplete="off">
+          </label>
+          <label>Tiền đếm cuối ca (đ)
+            <input class="form-control" id="shiftCounted" type="text" inputmode="numeric" required maxlength="12" placeholder="Nhập số tiền thực tế" autocomplete="off">
+          </label>
+        </div>
+        <div class="shift-balance mt-3" aria-live="polite">
+          <div><span>Tiền dự kiến trong két</span><strong id="shiftExpected"></strong></div>
+          <div><span>Đối soát</span><strong id="shiftDiff"></strong></div>
+        </div>
+        <label id="reasonField" class="mt-3" hidden>Lý do chênh lệch
+          <input class="form-control" id="shiftReason" maxlength="150" autocomplete="off" placeholder="Ghi rõ lý do trước khi chốt">
+        </label>
+        <p id="shiftStatus" class="pos-hint mt-2" role="status"></p>
+        <div class="pos-actions">
+          <button type="submit" id="confirmShift" class="btn btn-primary">Chốt ca</button>
+          <button type="button" id="exportShift" class="btn btn-outline-primary" hidden>Tải báo cáo CSV</button>
+        </div>
+      </form>
+      <p class="pos-hint mt-3 mb-0">Bán tiền mặt. Dữ liệu ca bị xóa khi đăng xuất hoặc xóa phiên. Hãy tải báo cáo trước khi rời tab.</p>
     </div>
   </dialog>
   <dialog id="posCart" class="pos-panel" aria-labelledby="posTitle" aria-describedby="posNote">
@@ -1660,7 +1724,7 @@
 
       // Mô phỏng độc lập với dữ liệu dược sĩ và kho thật.
       const bookKey = "qlnt.demo.sales.v1";
-      const book = { customers: [], invoices: [] };
+      const book = { customers: [], invoices: [], shifts: [] };
       const rank = points => points >= 500 ? "Vàng" : points >= 100 ? "Bạc" : "Thành viên";
       const selectedCustomer = () => book.customers.find(c => c.id === cartEl("buyer").value);
       const sessionWarning = "Không thể lưu phiên. Dữ liệu chỉ còn trong bộ nhớ đến khi tải lại.";
@@ -1669,10 +1733,13 @@
       let activeInvoice = null;
 
       function saveBook() {
-        try { sessionStorage.setItem(bookKey, JSON.stringify(book)); }
-        catch {
+        try {
+          sessionStorage.setItem(bookKey, JSON.stringify(book));
+          return true;
+        } catch {
           cartEl("sessionNote").textContent = sessionWarning;
           cartEl("checkoutStatus").textContent = sessionWarning;
+          return false;
         }
       }
 
@@ -1690,6 +1757,19 @@
               i.qty * i.price === i.amount && typeof i.name === "string" && typeof i.ma === "string") &&
             r.subtotal === r.items.reduce((sum,i) => sum + i.amount,0) && r.total === r.subtotal - r.discount &&
             r.change === r.cash - r.total);
+          // Sổ trước khi có chức năng chốt ca: tất cả hóa đơn thuộc ca 1.
+          const shifts = data.shifts === undefined ? [] : data.shifts;
+          if (book.invoices.length !== data.invoices.length || !Array.isArray(shifts) ||
+              !shifts.every((s, i) => s && Number.isSafeInteger(s.through) &&
+                s.through > (shifts[i - 1]?.through ?? 0) && s.through <= book.invoices.length &&
+                Number.isSafeInteger(s.at) && s.at > 0 && s.at <= 8640000000000000 &&
+                [s.opening, s.counted].every(n => Number.isSafeInteger(n) && n >= 0 && n < 1e12) &&
+                typeof s.reason === "string" && s.reason.length <= 150)) {
+            book.invoices = [];
+            cartEl("sessionNote").textContent = "Sổ bán hàng bị lỗi. Hãy xóa dữ liệu mẫu để bắt đầu lại.";
+            return;
+          }
+          book.shifts = shifts;
           lastInvoice = book.invoices[0] || null;
           cartEl("btnPrintInvoice").disabled = !lastInvoice;
         } catch { cartEl("sessionNote").textContent = sessionWarning; }
@@ -1769,6 +1849,7 @@
         recordMode = mode;
         const customers = mode === "customers";
         cartEl("recordsTitle").textContent = customers ? "Khách hàng" : "Lịch sử mua hàng";
+        cartEl("showShift").hidden = customers;
         cartEl("customerForm").hidden = !customers;
         cartEl("customerForm").reset();
         cartEl("findRecord").value = "";
@@ -1805,6 +1886,157 @@
       cartEl("closeRecords").onclick = () => cartEl("records").close();
       cartEl("showCustomers").onclick = () => openRecords("customers");
       cartEl("showHistory").onclick = () => openRecords("history");
+
+      // Mỗi ca lưu mốc số hóa đơn đã chốt. Hóa đơn mới luôn thêm vào đầu sổ.
+      function shiftReport(index) {
+        const closed = book.shifts[index];
+        const start = book.shifts[index - 1]?.through ?? 0;
+        const end = closed?.through ?? book.invoices.length;
+        const rows = book.invoices.slice(book.invoices.length - end, book.invoices.length - start);
+        const gross = rows.reduce((sum, r) => sum + r.subtotal, 0);
+        const discount = rows.reduce((sum, r) => sum + r.discount, 0);
+        return { rows, gross, discount, net: gross - discount, closed };
+      }
+
+      const shiftPanel = cartEl("shiftPanel");
+      const shiftChoice = cartEl("shiftChoice");
+      const shiftForm = cartEl("shiftForm");
+      const opening = cartEl("shiftOpening");
+      const counted = cartEl("shiftCounted");
+      const reason = cartEl("shiftReason");
+      const validCash = value => /^\d{1,12}$/.test(value);
+      const selectedShift = () => shiftReport(Number(shiftChoice.value));
+
+      // Không tính lại danh sách hóa đơn sau mỗi phím nhập tiền.
+      let report = null;
+      function reconcileShift() {
+        if (!report) return;
+        const {rows, net, closed} = report;
+        const expected = validCash(opening.value) ? Number(opening.value) + net : null;
+        const diff = expected !== null && validCash(counted.value) ? Number(counted.value) - expected : null;
+        const mismatch = diff !== null && diff !== 0;
+        cartEl("shiftExpected").textContent = expected === null ? "—" : money(expected);
+        const result = cartEl("shiftDiff");
+        result.textContent = diff === null ? "Chưa kiểm đếm" : !diff ? "Khớp quỹ"
+          : (diff > 0 ? "Thừa " : "Thiếu ") + money(Math.abs(diff));
+        result.classList.toggle("text-danger", mismatch);
+        result.classList.toggle("text-success", diff === 0);
+        cartEl("reasonField").hidden = !mismatch;
+        let note = "";
+        if (closed) note = "Ca đã khóa. Đơn tiếp theo sẽ thuộc ca mới.";
+        else if (!rows.length) note = "Chưa có hóa đơn trong ca này. Hãy chốt một đơn trước.";
+        else if (expected === null || (counted.value && diff === null)) note = "Nhập 1–12 chữ số, không dùng dấu phân cách.";
+        else if (diff === null) note = "Nhập tiền đếm cuối ca để đối chiếu.";
+        else if (mismatch && !reason.value.trim()) note = "Cần ghi lý do khi thừa hoặc thiếu tiền.";
+        else note = "Sau khi chốt, bạn có thể xem lại và tải báo cáo.";
+        cartEl("shiftStatus").textContent = note;
+        cartEl("confirmShift").disabled = !!closed || !rows.length || diff === null || (mismatch && !reason.value.trim());
+        return {diff, expected};
+      }
+
+      function renderShift() {
+        report = selectedShift();
+        const {closed, rows, gross, discount, net} = report;
+        cartEl("shiftGross").textContent = money(gross);
+        cartEl("shiftDiscount").textContent = money(discount);
+        cartEl("shiftNet").textContent = money(net);
+        cartEl("shiftInfo").textContent = closed ? "Đã chốt lúc " + new Date(closed.at).toLocaleString("vi-VN")
+          : "Tính tất cả hóa đơn chưa chốt ca, kể cả khi bạn lọc lịch sử.";
+        cartEl("shiftCount").textContent = rows.length + " hóa đơn trong ca";
+        cartEl("shiftDetails").open = false;
+        cartEl("shiftDetails").hidden = !rows.length;
+        cartEl("shiftLines").replaceChildren(...rows.map(r => {
+          const li = document.createElement("li");
+          const info = document.createElement("span");
+          const date = document.createElement("small");
+          const total = document.createElement("strong");
+          info.textContent = r.id;
+          date.textContent = r.date;
+          total.textContent = money(r.total);
+          info.append(date);
+          li.append(info, total);
+          return li;
+        }));
+        opening.value = closed?.opening ?? 0;
+        counted.value = closed?.counted ?? "";
+        reason.value = closed?.reason ?? "";
+        for (const field of [opening, counted, reason]) field.readOnly = !!closed;
+        cartEl("confirmShift").hidden = !!closed;
+        cartEl("exportShift").hidden = !closed;
+        reconcileShift();
+        shiftPanel.querySelector(".sales-body").scrollTop = 0;
+      }
+
+      function listShifts(index = book.shifts.length) {
+        const n = book.shifts.length;
+        shiftChoice.replaceChildren(new Option("Ca " + (n + 1) + " · Đang bán", n));
+        for (let i = n - 1; i >= 0; i--) {
+          shiftChoice.add(new Option("Ca " + (i + 1) + " · " + new Date(book.shifts[i].at).toLocaleString("vi-VN"), i));
+        }
+        shiftChoice.value = index;
+        renderShift();
+      }
+
+      cartEl("showShift").onclick = () => {
+        listShifts();
+        shiftPanel.showModal();
+      };
+      cartEl("dismissShift").onclick = () => shiftPanel.close();
+      shiftPanel.addEventListener("close", () => {
+        if (shiftPanel.open) return;
+        report = null;
+        shiftForm.reset();
+        shiftChoice.replaceChildren();
+        cartEl("shiftLines").replaceChildren();
+      });
+      shiftChoice.onchange = renderShift;
+      shiftForm.oninput = reconcileShift;
+      shiftForm.onsubmit = event => {
+        event.preventDefault();
+        const index = book.shifts.length;
+        if (!shiftPanel.open || Number(shiftChoice.value) !== index) return;
+        const {diff, expected} = reconcileShift();
+        if (cartEl("confirmShift").disabled) return;
+        if (!confirm("Chốt ca " + (index + 1) + " với " + money(expected) + " dự kiến và " +
+          money(Number(counted.value)) + " thực đếm? Ca đã chốt không thể sửa.")) return;
+        book.shifts.push({through:book.invoices.length, at:Date.now(), opening:Number(opening.value),
+          counted:Number(counted.value), reason:diff ? reason.value.trim() : ""});
+        if (!saveBook()) {
+          book.shifts.pop();
+          cartEl("shiftStatus").textContent = "Chưa chốt ca vì không lưu được phiên. Hãy kiểm tra bộ nhớ trình duyệt.";
+          return;
+        }
+        listShifts(index);
+        cartEl("exportShift").focus();
+      };
+
+      cartEl("exportShift").onclick = () => {
+        if (!report?.closed) return;
+        const {closed, rows, gross, discount, net} = report;
+        const number = Number(shiftChoice.value) + 1;
+        const expected = closed.opening + net;
+        // Chỉ xuất số liệu và mã hóa đơn. Không đưa thông tin khách vào báo cáo.
+        const data = [
+          ["Ca mô phỏng", number], ["Thời điểm chốt", new Date(closed.at).toLocaleString("vi-VN")],
+          ["Số hóa đơn", rows.length], ["Trước giảm", gross], ["Giảm giá", discount],
+          ["Doanh thu", net], ["Đầu ca", closed.opening], ["Dự kiến", expected],
+          ["Thực đếm", closed.counted], ["Chênh lệch", closed.counted - expected],
+          ["Ghi chú", "Lý do: " + closed.reason], [],
+          ["Mã hóa đơn", "Thời điểm", "Tạm tính", "Giảm giá", "Khách đưa", "Trả lại", "Thực thu"],
+          ...rows.map(r => [r.id, r.date, r.subtotal, r.discount, r.cash, r.change, r.total])
+        ];
+        const quote = value => {
+          const s = String(value).replace(/[\r\n\t]/g, " ");
+          const safe = typeof value === "string" && /^\s*[=+@-]/.test(s) ? "'" + s : s;
+          return '"' + safe.replaceAll('"', '""') + '"';
+        };
+        const csv = data.map(row => row.map(quote).join(",")).join("\r\n");
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(new Blob(["\uFEFF",csv], {type:"text/csv;charset=utf-8"}));
+        link.download = "chot-ca-" + number + ".csv";
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+      };
 
       function calculateSale(subtotal, coupon, tender, member) {
         const code = coupon.trim().toUpperCase();
@@ -2066,6 +2298,8 @@
         lastInvoice = activeInvoice = null;
         book.customers = [];
         book.invoices = [];
+        book.shifts = [];
+        if (shiftPanel.open) shiftPanel.close();
         try { sessionStorage.removeItem(bookKey); } catch {}
         clearPayment();
         refreshBuyers();
@@ -2083,7 +2317,7 @@
       }
 
       cartEl("clearDemo").onclick = () => {
-        if (!confirm("Xóa giỏ hàng, khách hàng, điểm và hóa đơn mô phỏng trong tab này?")) return;
+        if (!confirm("Xóa giỏ hàng, khách hàng, điểm, hóa đơn và các ca đã chốt trong tab này?")) return;
         resetSale();
         renderRecords();
       };
