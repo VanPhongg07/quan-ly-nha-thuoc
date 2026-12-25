@@ -108,6 +108,7 @@
     const url = `${base}/auth/login`;
 
     const candidates = [
+      { identifier: username, password },
       { TenDangNhap: username, MatKhau: password },
       { username, password }
     ];

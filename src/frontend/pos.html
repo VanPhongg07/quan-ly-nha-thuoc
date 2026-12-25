@@ -7,6 +7,160 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
   <link rel="stylesheet" href="css/longchau_theme.css" />
   <link rel="stylesheet" href="css/product_categories.css" />
+  <style>
+    #posCategoryNav {
+      background: #fff;
+    }
+
+    #posCategoryChips {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 6px;
+      padding: 6px 0;
+      overflow-x: auto;
+    }
+
+    #posCategoryChips .lc-cat-btn {
+      height: 38px;
+      min-width: 116px;
+      max-width: 150px;
+      padding: 6px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #fff;
+      color: #1e293b;
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.15;
+      white-space: normal;
+      text-align: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #posCategoryChips .lc-cat-btn.active,
+    #posCategoryChips .lc-cat-btn:hover {
+      border-color: #1d5fd6;
+      background: #eaf2ff;
+      color: #0f3d91;
+    }
+
+    .lc-featured-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .lc-featured-tile {
+      height: 68px;
+      padding: 6px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #fff;
+      color: #1e293b;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .lc-featured-tile.active,
+    .lc-featured-tile:hover {
+      border-color: #1d5fd6;
+      background: #eaf2ff;
+      color: #0f3d91;
+    }
+
+    .lc-featured-icon {
+      font-size: 13px;
+      line-height: 1;
+      margin-bottom: 3px;
+    }
+
+    .lc-featured-name {
+      max-width: 100%;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.15;
+    }
+
+    .lc-featured-count {
+      margin-top: 3px;
+      font-size: 11px;
+      color: #64748b;
+      line-height: 1;
+    }
+
+    .lc-ai-strip {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .lc-ai-strip .btn,
+    .lc-featured-tile,
+    .lc-cat-btn,
+    #posWorkspace a.btn,
+    #posWorkspace button.btn {
+      font-size: 12.5px;
+    }
+
+    #posWorkspace .card {
+      border-radius: 10px !important;
+    }
+
+    #posWorkspace .lc-card {
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 12.5px;
+    }
+
+    #posWorkspace .lc-card .fw-bold {
+      font-size: 13px;
+      line-height: 1.25;
+    }
+
+    #posWorkspace .lc-price {
+      font-size: 13px;
+    }
+
+    #posWorkspace .lc-products {
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    }
+
+    #posWorkspace .pos-product-thumb {
+      height: 118px;
+      border-radius: 8px;
+      background: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    #posWorkspace .pos-product-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    @media (max-width: 992px) {
+      .lc-featured-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 600px) {
+      .lc-featured-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+  </style>
 </head>
 <body class="lc-body">
   <header class="lc-header">
@@ -28,10 +182,25 @@
         </form>
 
         <div class="d-flex align-items-center gap-2 flex-wrap">
+          <a href="index.html" class="btn btn-sm btn-outline-light" id="posStorefrontLink">Trang mua sắm</a>
           <a href="pages/login.html" id="posLoginLink" class="btn btn-sm btn-outline-light">Đăng nhập</a>
           <span id="posUserInfo" class="small fw-semibold d-none"></span>
           <button type="button" id="posLogoutBtn" class="btn btn-sm btn-warning fw-semibold d-none">Đăng xuất</button>
         </div>
+      </div>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4 p-3 mb-3">
+      <div class="d-flex flex-wrap gap-2">
+        <a href="pos.html" class="btn btn-primary btn-sm fw-bold">Quầy bán hàng</a>
+        <a href="pages/nhap_kho.html" class="btn btn-outline-primary btn-sm">Tồn kho / Nhập kho</a>
+        <a href="pages/canh_bao.html" class="btn btn-outline-primary btn-sm">Cảnh báo FEFO</a>
+        <a href="pages/cong_no.html" class="btn btn-outline-primary btn-sm">Công nợ</a>
+        <a href="pages/bao_cao.html" class="btn btn-outline-primary btn-sm">Báo cáo</a>
+        <a href="pages/ban_hang.html" class="btn btn-outline-primary btn-sm">Đơn hàng</a>
+        <a href="pages/xuat_huy.html" class="btn btn-outline-primary btn-sm">Xuất hủy</a>
+        <a href="pages/nha_cung_cap.html" class="btn btn-outline-primary btn-sm">Nhà cung cấp</a>
+        <a href="pages/in_hoa_don.html" class="btn btn-outline-primary btn-sm">Hóa đơn</a>
       </div>
     </div>
 
@@ -115,9 +284,10 @@
   <script src="js/fefo_pos_client.js"></script>
   <script src="js/pos_extras.js"></script>
   <script src="js/ai_chat.js"></script>
+  <script src="js/pos-full-catalog.js?v=20261225"></script>
   <script>
     (function () {
-      const DRUGS = [
+      let DRUGS = [
         { ma_thuoc: "TH001", ten: "Paracetamol 500mg", cat: "thuoc-otc", dvt: "Hộp", gia: 25000, lo: "FEFO" },
         { ma_thuoc: "TH002", ten: "Amoxicillin 500mg", cat: "thuoc-etc", dvt: "Hộp", gia: 65000, lo: "Kê đơn" },
         { ma_thuoc: "TH003", ten: "Vitamin C 1000mg", cat: "vitamin-khoang-chat", dvt: "Tuýp", gia: 68000, lo: "Lô cận date" },
@@ -125,6 +295,42 @@
         { ma_thuoc: "TH005", ten: "Máy đo huyết áp bắp tay", cat: "theo-doi-suc-khoe", dvt: "Bộ", gia: 790000, lo: "Thiết bị" },
         { ma_thuoc: "TH006", ten: "Hoạt huyết JpanWell", cat: "than-kinh-nao", dvt: "Hộp", gia: 210000, lo: "FEFO" }
       ];
+
+      async function loadOfficialCatalog() {
+        try {
+          const res = await fetch("/public/products-manifest.json", { cache: "no-store" });
+          if (!res.ok) return;
+          const items = await res.json();
+          if (!Array.isArray(items) || !items.length) return;
+          DRUGS = items.map((item, index) => {
+            const ten = String(item.ten || "");
+            let cat = "vitamin-khoang-chat";
+            if (/thuốc|paracetamol|ibuprofen|cetirizin|clorpheniramin|no-spa|no spa|acemin|kháng|viên/i.test(ten)) cat = "thuoc-otc";
+            if (/vitamin|calcium|canxi|kẽm|sắt|omega|magnesium|khoáng|collagen/i.test(ten)) cat = "vitamin-khoang-chat";
+            if (/chống nắng|kem|sữa rửa mặt|dưỡng|serum|mặt nạ|toner|tẩy trang/i.test(ten)) cat = "cham-soc-da-mat";
+            if (/máy|nhiệt kế|khăn|kim lấy máu|que thử|thiết bị/i.test(ten)) cat = "theo-doi-suc-khoe";
+            if (/gel|băng vệ sinh|dung dịch vệ sinh|bao cao su|băng cá nhân|nước rửa/i.test(ten)) cat = "sinh-ly-noi-tiet";
+            if (/dạ dày|táo bón|đại tràng|gaviscon|forlax|fortrans|tiêu hóa/i.test(ten)) cat = "tieu-hoa";
+            if (/tim|huyết áp|mạch|card|valsartan|telmisartan/i.test(ten)) cat = "tim-mach-huyet-ap";
+            if (/tã|trẻ em|glico|mustela|pororo|bimunica/i.test(ten)) cat = "cham-soc-me-va-be";
+            if (/thần kinh|hoạt huyết|gibika|ginkgo|tuần hoàn|chóng mặt/i.test(ten)) cat = "than-kinh-nao";
+            return {
+              ma_thuoc: item.ma || `SP${String(index + 1).padStart(3, "0")}`,
+              ten,
+              cat,
+              dvt: item.dvt || "Hộp",
+              gia: Number(item.gia || 0),
+              cu: Number(item.cu || 0),
+              stock: Number(item.stock ?? item.tonKho ?? 0),
+              img: item.img || item.url || "",
+              lo: Number(item.stock ?? item.tonKho ?? 0) > 0 ? "FEFO" : "Hết hàng"
+            };
+          });
+          renderCategories();
+          renderPosFeaturedBlocks();
+          renderDrugs(searchInput.value);
+        } catch (_) {}
+      }
 
       let activeCat = "all";
       let cart = [];
@@ -164,11 +370,24 @@
         renderCategories();
         renderPosFeaturedBlocks();
         renderDrugs(searchInput.value);
+        if (window.renderPosFullCatalog) {
+          window.renderPosFullCatalog(catId, searchInput.value);
+        }
       }
 
       function renderCategories() {
-        const cats = (window.QLNT_GATE && window.QLNT_GATE.PHARMACY_CATEGORIES) || [
-          { id: "all", name: "Tất cả danh mục" }
+        const cats = [
+          { id: "all", name: "Tất cả danh mục", icon: "ALL" },
+          { id: "than-kinh-nao", name: "Thần kinh não", icon: "🧠" },
+          { id: "vitamin-khoang-chat", name: "Vitamin & Khoáng chất", icon: "VIT" },
+          { id: "sinh-ly-noi-tiet", name: "Sinh lý - Nội tiết tố", icon: "⚗️" },
+          { id: "tim-mach-huyet-ap", name: "Tim mạch - Huyết áp", icon: "❤️" },
+          { id: "tieu-hoa", name: "Tiêu hóa", icon: "🩺" },
+          { id: "cham-soc-da-mat", name: "Chăm sóc da mặt", icon: "✨" },
+          { id: "cham-soc-me-va-be", name: "Chăm sóc mẹ và bé", icon: "👶" },
+          { id: "thuoc-otc", name: "Thuốc không kê đơn", icon: "💊" },
+          { id: "theo-doi-suc-khoe", name: "Thiết bị y tế", icon: "⌚" },
+          { id: "fefo", name: "Lô cận date FEFO", icon: "⏳" }
         ];
         const chips = document.getElementById("posCategoryChips");
         chips.innerHTML = cats.map((c) => `
@@ -181,10 +400,19 @@
       }
 
       function renderPosFeaturedBlocks() {
-        const gate = window.QLNT_GATE;
-        if (!gate) return;
-
-        const cats = (gate.PHARMACY_CATEGORIES || []).filter((c) => c.id !== "all").slice(0, 6);
+        const cats = [
+          { id: "than-kinh-nao", name: "Thần kinh não", icon: "🧠" },
+          { id: "vitamin-khoang-chat", name: "Vitamin & Khoáng chất", icon: "VIT" },
+          { id: "sinh-ly-noi-tiet", name: "Sinh lý - Nội tiết tố", icon: "⚗️" },
+          { id: "tim-mach-huyet-ap", name: "Tim mạch - Huyết áp", icon: "❤️" },
+          { id: "tieu-hoa", name: "Tiêu hóa", icon: "🩺" },
+          { id: "cham-soc-da-mat", name: "Chăm sóc da mặt", icon: "✨" }
+        ].map((cat) => ({
+          ...cat,
+          count: cat.id === "vitamin-khoang-chat"
+            ? DRUGS.filter((d) => d.cat === cat.id).length
+            : DRUGS.filter((d) => d.cat === cat.id).length
+        }));
         const grid = document.getElementById("posFeaturedCategoriesGrid");
         if (grid) {
           grid.innerHTML = cats.map((c) => `
@@ -202,8 +430,9 @@
 
         const brandsEl = document.getElementById("posBrandsChips");
         if (brandsEl) {
-          brandsEl.innerHTML = (gate.FEATURED_BRANDS || []).map((b) => `
-            <button type="button" class="btn btn-sm btn-outline-primary" data-brand-q="${b.query}">${b.name}</button>
+          const brands = ["JpanWell", "VITATREE", "Vitamins For Life", "BRAUER", "VITABIOTICS"];
+          brandsEl.innerHTML = brands.map((brand) => `
+            <button type="button" class="btn btn-sm btn-outline-primary" data-brand-q="${brand}">${brand}</button>
           `).join("");
 
           brandsEl.querySelectorAll("[data-brand-q]").forEach((btn) => {
@@ -222,21 +451,30 @@
       function renderDrugs(query = "") {
         const q = query.trim().toLowerCase();
         const rows = DRUGS.filter((d) => {
-          const okCat = activeCat === "all" || d.cat === activeCat;
+          const okCat = activeCat === "all" ||
+            (activeCat === "fefo" ? d.lo === "FEFO" : d.cat === activeCat);
           const okQ = !q || d.ten.toLowerCase().includes(q) || d.ma_thuoc.toLowerCase().includes(q);
           return okCat && okQ;
         });
+
+        if (!rows.length) {
+          document.getElementById("posProductGrid").innerHTML =
+            '<div class="text-muted small py-3">Không có sản phẩm trong danh mục này.</div>';
+          return;
+        }
 
         document.getElementById("posProductGrid").innerHTML = rows.map((d) => `
           <article class="lc-card">
             <div>
               <span class="badge text-bg-info mb-2">${d.lo}</span>
+              ${d.img ? `<div class="pos-product-thumb mb-2"><img src="${d.img}" alt="${d.ten}" loading="lazy" /></div>` : ""}
               <div class="fw-bold">${d.ten}</div>
-              <div class="small text-muted">${d.ma_thuoc} • ${d.dvt}</div>
+              <div class="small text-muted">${d.ma_thuoc} • ${d.dvt} • Còn ${d.stock}</div>
             </div>
             <div>
-              <div class="lc-price mb-2">${d.gia.toLocaleString("vi-VN")}đ</div>
-              <button type="button" class="btn btn-primary btn-sm w-100" data-add="${d.ma_thuoc}">Thêm vào giỏ</button>
+              <div class="lc-price mb-1">${d.gia.toLocaleString("vi-VN")}đ / ${d.dvt}</div>
+              ${d.cu ? `<div class="lc-price-old mb-2">${d.cu.toLocaleString("vi-VN")}đ</div>` : ""}
+              <button type="button" class="btn btn-primary btn-sm w-100" data-add="${d.ma_thuoc}" ${d.stock <= 0 ? "disabled" : ""}>${d.stock <= 0 ? "Hết hàng" : "Thêm vào giỏ"}</button>
             </div>
           </article>
         `).join("");
@@ -257,6 +495,18 @@
         const ok = Boolean(window.QLNT_GATE && window.QLNT_GATE.isLoggedIn());
         const user = window.QLNT_GATE ? window.QLNT_GATE.getUser() : null;
 
+        if (ok) {
+          const role = String(user?.role || user?.VaiTro || "").toLowerCase();
+          if (role.includes("khach") || role.includes("customer")) {
+            window.location.replace("pages/khach_hang_diem.html");
+            return;
+          }
+          if (role.includes("admin") || role.includes("quanly") || role.includes("quan_tri")) {
+            window.location.replace("pages/admin_dashboard.html");
+            return;
+          }
+        }
+
         gateEl.classList.toggle("d-none", ok);
         workEl.classList.toggle("d-none", !ok);
         catNav.classList.toggle("d-none", !ok);
@@ -268,7 +518,13 @@
         logoutBtn.classList.toggle("d-none", !ok);
 
         if (ok) {
-          const label = user ? `${user.full_name || user.username} (${user.role || "user"})` : "Đã đăng nhập";
+          const role = String(user?.role || user?.VaiTro || "employee").toLowerCase();
+          const roleLabel = role === "admin" || role.includes("quan")
+            ? "Quản trị Admin"
+            : "Nhân viên";
+          const label = user
+            ? `${user.full_name || user.HoTen || user.username || "Người dùng"} • ${roleLabel}`
+            : "Đã đăng nhập";
           userInfo.textContent = label;
           document.getElementById("posAccountStatus").textContent = `Tài khoản: ${label}`;
           window.QLNT_GATE.applyRoleVisibility(user);
@@ -289,6 +545,12 @@
             document.getElementById("posPassInput").value
           );
           refreshUI();
+          loadOfficialCatalog().finally(() => {
+            if (window.QLNT_GATE && window.QLNT_GATE.isLoggedIn()) refreshUI();
+          });
+          loadOfficialCatalog().finally(() => {
+            if (window.QLNT_GATE && window.QLNT_GATE.isLoggedIn()) refreshUI();
+          });
         } catch (err) {
           errEl.textContent = err.message || "Đăng nhập thất bại.";
           errEl.classList.remove("d-none");
@@ -306,6 +568,9 @@
       document.getElementById("posSearchForm").addEventListener("submit", (e) => {
         e.preventDefault();
         renderDrugs(searchInput.value);
+        if (window.renderPosFullCatalog) {
+          window.renderPosFullCatalog(activeCat, searchInput.value);
+        }
       });
 
       function openAiPrompt(prompt) {
