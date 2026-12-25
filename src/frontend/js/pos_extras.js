@@ -1,7 +1,7 @@
 (function () {
   async function scanBarcodeFromVideo(videoEl, onDetected) {
     if (!("BarcodeDetector" in window)) {
-      throw new Error("Trình duyệt không hỗ trợ BarcodeDetector. Hãy dùng máy quét USB hoặc nhập mã thủ công.");
+      throw new Error("TrĂ¬nh duyá»‡t khĂ´ng há»— trá»£ BarcodeDetector. HĂ£y dĂ¹ng mĂ¡y quĂ©t USB hoáº·c nháº­p mĂ£ thá»§ cĂ´ng.");
     }
     const detector = new BarcodeDetector({ formats: ["ean_13", "ean_8", "code_128", "qr_code"] });
     const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
@@ -20,7 +20,7 @@
           return;
         }
       } catch {
-        // Bỏ qua frame lỗi tạm thời
+        // Bá» qua frame lá»—i táº¡m thá»i
       }
       requestAnimationFrame(loop);
     };
@@ -38,22 +38,22 @@
         ? window.QLNT_AUTH.getToken()
         : localStorage.getItem("access_token") || localStorage.getItem("token") || "";
     const apiBase =
-      (window.CONFIG && window.CONFIG.API_BASE_URL) || "http://127.0.0.1:8000/api";
+      (window.CONFIG && window.CONFIG.API_BASE_URL) || ((window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") ? "http://127.0.0.1:8000/api" : "");
 
     const res = await fetch(`${apiBase}/mo-rong/hoa-don/${encodeURIComponent(maHoaDon)}/in`, {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
     if (!res.ok) {
-      throw new Error(`Không tải được hóa đơn ${maHoaDon} (HTTP ${res.status})`);
+      throw new Error(`KhĂ´ng táº£i Ä‘Æ°á»£c hĂ³a Ä‘Æ¡n ${maHoaDon} (HTTP ${res.status})`);
     }
     const data = await res.json();
     const rowsHtml = (data.items || [])
       .map(
         (it) => `
           <tr>
-            <td>${it.ten_thuoc}<br><small>Lô: ${it.so_lo} | HSD: ${it.han_su_dung}</small></td>
+            <td>${it.ten_thuoc}<br><small>LĂ´: ${it.so_lo} | HSD: ${it.han_su_dung}</small></td>
             <td style="text-align:right;">${it.so_luong} ${it.don_vi_tinh}</td>
-            <td style="text-align:right;">${Number(it.thanh_tien).toLocaleString("vi-VN")}đ</td>
+            <td style="text-align:right;">${Number(it.thanh_tien).toLocaleString("vi-VN")}Ä‘</td>
           </tr>
         `
       )
@@ -66,7 +66,7 @@
       <html lang="vi">
       <head>
         <meta charset="UTF-8" />
-        <title>Hóa đơn ${data.hoa_don.ma_hoa_don}</title>
+        <title>HĂ³a Ä‘Æ¡n ${data.hoa_don.ma_hoa_don}</title>
         <style>
           body { font-family: Arial, sans-serif; font-size: 13px; padding: 16px; color: #111; }
           h3 { margin: 0 0 4px; text-align: center; }
@@ -78,12 +78,12 @@
       </head>
       <body>
         <h3>${data.nha_thuoc.ten}</h3>
-        <div class="meta">${data.nha_thuoc.dia_chi} • Hotline: ${data.nha_thuoc.hotline}<br>Mã HĐ: <b>${data.hoa_don.ma_hoa_don}</b></div>
+        <div class="meta">${data.nha_thuoc.dia_chi} â€¢ Hotline: ${data.nha_thuoc.hotline}<br>MĂ£ HÄ: <b>${data.hoa_don.ma_hoa_don}</b></div>
         <table>
-          <thead><tr><th>Mặt hàng</th><th style="text-align:right;">SL</th><th style="text-align:right;">Thành tiền</th></tr></thead>
+          <thead><tr><th>Máº·t hĂ ng</th><th style="text-align:right;">SL</th><th style="text-align:right;">ThĂ nh tiá»n</th></tr></thead>
           <tbody>${rowsHtml}</tbody>
         </table>
-        <div class="total">Tổng cộng: ${Number(data.hoa_don.tong_tien).toLocaleString("vi-VN")}đ</div>
+        <div class="total">Tá»•ng cá»™ng: ${Number(data.hoa_don.tong_tien).toLocaleString("vi-VN")}Ä‘</div>
         <script>window.onload = () => { window.print(); };</script>
       </body>
       </html>

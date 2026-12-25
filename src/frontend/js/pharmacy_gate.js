@@ -3,35 +3,35 @@
   const USER_KEY = "qlnt_user";
 
   const PHARMACY_CATEGORIES = [
-    { id: "all", name: "Tất cả danh mục", icon: "ALL", count: 865, desc: "Toàn bộ hàng hóa đang mở bán tại quầy" },
-    { id: "than-kinh-nao", name: "Thần kinh não", icon: "🧠", count: 55, desc: "Hoạt huyết, tuần hoàn não, giảm căng thẳng" },
-    { id: "vitamin-khoang-chat", name: "Vitamin & Khoáng chất", icon: "VIT", count: 148, desc: "Vitamin C, D3, K2, Canxi, Sắt, Kẽm, Omega 3" },
-    { id: "sinh-ly-noi-tiet", name: "Sinh lý - Nội tiết tố", icon: "⚗️", count: 42, desc: "Cân bằng nội tiết và hỗ trợ sinh lý" },
-    { id: "tim-mach-huyet-ap", name: "Tim mạch - Huyết áp", icon: "❤️", count: 23, desc: "Theo dõi và hỗ trợ tim mạch, huyết áp" },
-    { id: "mien-dich-de-khang", name: "Miễn dịch - Đề kháng", icon: "🛡️", count: 28, desc: "Tăng đề kháng cho trẻ và người lớn" },
-    { id: "tieu-hoa", name: "Tiêu hóa", icon: "🩺", count: 73, desc: "Men vi sinh, hỗ trợ dạ dày, nhuận tràng" },
-    { id: "cham-soc-da-mat", name: "Chăm sóc da mặt", icon: "✨", count: 177, desc: "Làm sạch, chống nắng, phục hồi hàng rào da" },
-    { id: "cham-soc-me-va-be", name: "Chăm sóc mẹ và bé", icon: "👶", count: 52, desc: "Sữa công thức, men vi sinh, bù điện giải, chăm sóc" },
-    { id: "ho-tro-lam-dep", name: "Hỗ trợ làm đẹp", icon: "💎", count: 25, desc: "Collagen, dưỡng tóc, chống oxy hóa" },
-    { id: "ho-tro-tinh-duc", name: "Hỗ trợ tình dục", icon: "💊", count: 53, desc: "Sản phẩm hỗ trợ chuyên biệt" },
-    { id: "sua", name: "Sữa", icon: "🥛", count: 54, desc: "Sữa dinh dưỡng, sữa y học, lô FEFO" },
-    { id: "theo-doi-suc-khoe", name: "Theo dõi sức khoẻ", icon: "⌚", count: 71, desc: "Máy đo huyết áp, nhiệt kế, máy xông, test nhanh" },
-    { id: "thuoc-otc", name: "Thuốc không kê đơn", icon: "💊", count: 120, desc: "Hạ sốt, giảm đau, ho, cảm cúm, tiêu hóa" },
-    { id: "thuoc-etc", name: "Thuốc kê đơn (ETC)", icon: "📋", count: 64, desc: "Kiểm soát toa thuốc & truy xuất lô chuẩn GPP" },
-    { id: "fefo", name: "Lô cận date FEFO", icon: "⏳", count: 19, desc: "Ưu tiên xuất trước lô có hạn dùng gần nhất" },
-    { id: "thiet-bi-y-te", name: "Thiết bị y tế", icon: "🩺", count: 38, desc: "Máy đo huyết áp, nhiệt kế, máy xông, test nhanh" }
+    { id: "all", name: "Táº¥t cáº£ danh má»¥c", icon: "ALL", count: 865, desc: "ToĂ n bá»™ hĂ ng hĂ³a Ä‘ang má»Ÿ bĂ¡n táº¡i quáº§y" },
+    { id: "than-kinh-nao", name: "Tháº§n kinh nĂ£o", icon: "đŸ§ ", count: 55, desc: "Hoáº¡t huyáº¿t, tuáº§n hoĂ n nĂ£o, giáº£m cÄƒng tháº³ng" },
+    { id: "vitamin-khoang-chat", name: "Vitamin & KhoĂ¡ng cháº¥t", icon: "VIT", count: 148, desc: "Vitamin C, D3, K2, Canxi, Sáº¯t, Káº½m, Omega 3" },
+    { id: "sinh-ly-noi-tiet", name: "Sinh lĂ½ - Ná»™i tiáº¿t tá»‘", icon: "â—ï¸", count: 42, desc: "CĂ¢n báº±ng ná»™i tiáº¿t vĂ  há»— trá»£ sinh lĂ½" },
+    { id: "tim-mach-huyet-ap", name: "Tim máº¡ch - Huyáº¿t Ă¡p", icon: "â¤ï¸", count: 23, desc: "Theo dĂµi vĂ  há»— trá»£ tim máº¡ch, huyáº¿t Ă¡p" },
+    { id: "mien-dich-de-khang", name: "Miá»…n dá»‹ch - Äá» khĂ¡ng", icon: "đŸ›¡ï¸", count: 28, desc: "TÄƒng Ä‘á» khĂ¡ng cho tráº» vĂ  ngÆ°á»i lá»›n" },
+    { id: "tieu-hoa", name: "TiĂªu hĂ³a", icon: "đŸ©º", count: 73, desc: "Men vi sinh, há»— trá»£ dáº¡ dĂ y, nhuáº­n trĂ ng" },
+    { id: "cham-soc-da-mat", name: "ChÄƒm sĂ³c da máº·t", icon: "âœ¨", count: 177, desc: "LĂ m sáº¡ch, chá»‘ng náº¯ng, phá»¥c há»“i hĂ ng rĂ o da" },
+    { id: "cham-soc-me-va-be", name: "ChÄƒm sĂ³c máº¹ vĂ  bĂ©", icon: "đŸ‘¶", count: 52, desc: "Sá»¯a cĂ´ng thá»©c, men vi sinh, bĂ¹ Ä‘iá»‡n giáº£i, chÄƒm sĂ³c" },
+    { id: "ho-tro-lam-dep", name: "Há»— trá»£ lĂ m Ä‘áº¹p", icon: "đŸ’", count: 25, desc: "Collagen, dÆ°á»¡ng tĂ³c, chá»‘ng oxy hĂ³a" },
+    { id: "ho-tro-tinh-duc", name: "Há»— trá»£ tĂ¬nh dá»¥c", icon: "đŸ’", count: 53, desc: "Sáº£n pháº©m há»— trá»£ chuyĂªn biá»‡t" },
+    { id: "sua", name: "Sá»¯a", icon: "đŸ¥›", count: 54, desc: "Sá»¯a dinh dÆ°á»¡ng, sá»¯a y há»c, lĂ´ FEFO" },
+    { id: "theo-doi-suc-khoe", name: "Theo dĂµi sá»©c khoáº»", icon: "âŒ", count: 71, desc: "MĂ¡y Ä‘o huyáº¿t Ă¡p, nhiá»‡t káº¿, mĂ¡y xĂ´ng, test nhanh" },
+    { id: "thuoc-otc", name: "Thuá»‘c khĂ´ng kĂª Ä‘Æ¡n", icon: "đŸ’", count: 120, desc: "Háº¡ sá»‘t, giáº£m Ä‘au, ho, cáº£m cĂºm, tiĂªu hĂ³a" },
+    { id: "thuoc-etc", name: "Thuá»‘c kĂª Ä‘Æ¡n (ETC)", icon: "đŸ“‹", count: 64, desc: "Kiá»ƒm soĂ¡t toa thuá»‘c & truy xuáº¥t lĂ´ chuáº©n GPP" },
+    { id: "fefo", name: "LĂ´ cáº­n date FEFO", icon: "â³", count: 19, desc: "Æ¯u tiĂªn xuáº¥t trÆ°á»›c lĂ´ cĂ³ háº¡n dĂ¹ng gáº§n nháº¥t" },
+    { id: "thiet-bi-y-te", name: "Thiáº¿t bá»‹ y táº¿", icon: "đŸ©º", count: 38, desc: "MĂ¡y Ä‘o huyáº¿t Ă¡p, nhiá»‡t káº¿, mĂ¡y xĂ´ng, test nhanh" }
   ];
 
   const FEATURED_BRANDS = [
-    { id: "jpanwell", name: "JpanWell", sample: "Hỗ trợ huyết áp", query: "JpanWell" },
-    { id: "vitatree", name: "VITATREE", sample: "Chiết xuất thiên nhiên", query: "Vitatree" },
-    { id: "vitamins-for-life", name: "Vitamins For Life", sample: "Công thức chuyên biệt", query: "Vitamins For Life" },
-    { id: "brauer", name: "BRAUER", sample: "Hỗ trợ miễn dịch bé", query: "Brauer" },
-    { id: "vitabiotics", name: "VITABIOTICS", sample: "Bổ sung sắt & B12", query: "Feroglobin" }
+    { id: "jpanwell", name: "JpanWell", sample: "Há»— trá»£ huyáº¿t Ă¡p", query: "JpanWell" },
+    { id: "vitatree", name: "VITATREE", sample: "Chiáº¿t xuáº¥t thiĂªn nhiĂªn", query: "Vitatree" },
+    { id: "vitamins-for-life", name: "Vitamins For Life", sample: "CĂ´ng thá»©c chuyĂªn biá»‡t", query: "Vitamins For Life" },
+    { id: "brauer", name: "BRAUER", sample: "Há»— trá»£ miá»…n dá»‹ch bĂ©", query: "Brauer" },
+    { id: "vitabiotics", name: "VITABIOTICS", sample: "Bá»• sung sáº¯t & B12", query: "Feroglobin" }
   ];
 
   function getApiBase() {
-    return (window.CONFIG && window.CONFIG.API_BASE_URL) || "http://127.0.0.1:8000/api";
+    return (window.CONFIG && window.CONFIG.API_BASE_URL) || ((window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") ? "http://127.0.0.1:8000/api" : "");
   }
 
   function getToken() {
@@ -89,18 +89,25 @@
   }
 
   async function postJsonLogin(url, payload) {
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload)
-    });
-    let body = null;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 4000);
     try {
-      body = await res.json();
-    } catch {
-      body = null;
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+        signal: controller.signal
+      });
+      let body = null;
+      try {
+        body = await res.json();
+      } catch (error) {
+        if (error?.name === "AbortError") throw error;
+      }
+      return { res, body };
+    } finally {
+      clearTimeout(timeout);
     }
-    return { res, body };
   }
 
   async function login(username, password) {

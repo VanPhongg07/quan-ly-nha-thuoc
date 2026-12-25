@@ -104,22 +104,22 @@
   const fab = document.createElement("button");
   fab.id = "ai-chat-fab";
   fab.type = "button";
-  fab.textContent = "💬 Tư vấn AI";
+  fab.textContent = "đŸ’¬ TÆ° váº¥n AI";
   document.body.appendChild(fab);
 
   const box = document.createElement("div");
   box.id = "ai-chat-box";
   box.innerHTML = `
     <div id="ai-chat-header">
-      <span>Dược sĩ AI - QLNHATHUOC</span>
+      <span>DÆ°á»£c sÄ© AI - QLNHATHUOC</span>
       <button id="ai-chat-close" type="button" style="background:none;border:none;color:#fff;font-size:20px;cursor:pointer;line-height:1;">&times;</button>
     </div>
     <div id="ai-chat-messages">
-      <div class="ai-msg bot">Xin chào! Bạn cần tư vấn thuốc, kiểm tra tồn kho hay tra cứu lô cận hạn?</div>
+      <div class="ai-msg bot">Xin chĂ o! Báº¡n cáº§n tÆ° váº¥n thuá»‘c, kiá»ƒm tra tá»“n kho hay tra cá»©u lĂ´ cáº­n háº¡n?</div>
     </div>
     <form id="ai-chat-form">
-      <input id="ai-chat-input" type="text" placeholder="Nhập câu hỏi..." autocomplete="off" />
-      <button id="ai-chat-send" type="submit">Gửi</button>
+      <input id="ai-chat-input" type="text" placeholder="Nháº­p cĂ¢u há»i..." autocomplete="off" />
+      <button id="ai-chat-send" type="submit">Gá»­i</button>
     </form>
   `;
   document.body.appendChild(box);
@@ -173,10 +173,10 @@
     addMessage(text, "user");
     input.value = "";
 
-    const pending = addMessage("Đang tra cứu...", "bot");
+    const pending = addMessage("Äang tra cá»©u...", "bot");
     const token = getToken();
     const apiBase =
-      (window.CONFIG && window.CONFIG.API_BASE_URL) || "http://127.0.0.1:8000/api";
+      (window.CONFIG && window.CONFIG.API_BASE_URL) || ((window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") ? "http://127.0.0.1:8000/api" : "");
 
     try {
       const res = await fetch(`${apiBase}/ai/chat`, {
@@ -190,10 +190,10 @@
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       pending.textContent =
-        data.reply || data.answer || data.message || "Đã nhận câu hỏi nhưng chưa có nội dung trả lời.";
+        data.reply || data.answer || data.message || "ÄĂ£ nháº­n cĂ¢u há»i nhÆ°ng chÆ°a cĂ³ ná»™i dung tráº£ lá»i.";
     } catch {
       pending.textContent =
-        "Chưa kết nối được POST /api/ai/chat trên FastAPI (cổng 8000). Bạn có thể thêm route /api/ai/chat ở backend để trả lời theo dữ liệu thuốc thực tế.";
+        "ChÆ°a káº¿t ná»‘i Ä‘Æ°á»£c POST /api/ai/chat trĂªn FastAPI (cá»•ng 8000). Báº¡n cĂ³ thá»ƒ thĂªm route /api/ai/chat á»Ÿ backend Ä‘á»ƒ tráº£ lá»i theo dá»¯ liá»‡u thuá»‘c thá»±c táº¿.";
     }
   });
 })();

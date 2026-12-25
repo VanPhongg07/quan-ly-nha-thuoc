@@ -5,6 +5,7 @@ from fastapi.responses import JSONResponse
 from routers import (
     thuoc_router,
     ncc_router,
+    api_router,
     nhap_kho_router,
     ban_hang_router,
     canh_bao_router,
@@ -28,7 +29,7 @@ app.add_middleware(
     allow_origins=[
         "http://127.0.0.1:5500",
         "http://localhost:5500",
-        "*",
+        "https://quan-ly-nha-thuoc-frontend.vercel.app",
     ],
     allow_credentials=True,
     allow_methods=["*"],
