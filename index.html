@@ -1,0 +1,2225 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QLNHATHUOC - Hệ Thống Nhà Thuốc GPP</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <style>
+    :root {
+      --lc-navy: #0f2966;
+      --lc-blue: #1d5fd6;
+      --lc-sky: #e8f1ff;
+      --lc-border: #dce5f2;
+      --lc-text: #0f172a;
+    }
+    body.lc-body {
+      background: #f2f5fa;
+      color: var(--lc-text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    .lc-wrap {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+    .lc-header {
+      background: linear-gradient(90deg, #0b2f73, #1d5fd6);
+      color: #fff;
+      position: sticky;
+      top: 0;
+      z-index: 1030;
+    }
+    .lc-utility {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      padding: 6px 0 0;
+      opacity: 0.9;
+    }
+    .lc-mainbar {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 10px 0;
+      flex-wrap: wrap;
+    }
+    .lc-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: #fff;
+      text-decoration: none;
+      font-weight: 900;
+      font-size: 20px;
+    }
+    .lc-brand-mark {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: #facc15;
+      color: var(--lc-navy);
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+    }
+    .lc-search-box {
+      flex: 1;
+      min-width: 240px;
+      display: flex;
+      background: #fff;
+      border-radius: 999px;
+      padding: 3px 4px 3px 14px;
+    }
+    .lc-search-box input {
+      border: none;
+      outline: none;
+      flex: 1;
+      font-size: 14px;
+      background: transparent;
+    }
+    .lc-search-box button {
+      border: none;
+      background: var(--lc-blue);
+      color: #fff;
+      border-radius: 999px;
+      padding: 6px 18px;
+      font-weight: 700;
+    }
+    .lc-hotkeys {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-bottom: 10px;
+    }
+    .lc-hotkeys button {
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      border-radius: 999px;
+      padding: 3px 11px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .lc-catbar {
+      background: #fff;
+      color: var(--lc-text);
+      border-bottom: 1px solid var(--lc-border);
+      position: relative;
+    }
+    .lc-catbar-inner {
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+      padding: 6px 0;
+    }
+    .lc-nav-item {
+      border: none;
+      background: transparent;
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .lc-nav-item.active {
+      background: var(--lc-sky);
+      color: var(--lc-navy);
+    }
+    .lc-megamenu {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 100%;
+      background: #fff;
+      border-bottom: 2px solid var(--lc-blue);
+      box-shadow: 0 16px 36px rgba(15, 23, 42, 0.14);
+      padding: 16px 0;
+      z-index: 1040;
+      max-height: 82vh;
+      overflow-y: auto;
+    }
+    .lc-mega-grid {
+      display: grid;
+      grid-template-columns: 245px 1fr;
+      gap: 18px;
+    }
+    .lc-mega-side {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .lc-mega-side button {
+      border: none;
+      background: transparent;
+      text-align: left;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .lc-mega-side button.active {
+      background: var(--lc-sky);
+      color: var(--lc-navy);
+    }
+    .lc-subcat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .lc-subcat-tile {
+      border: 1px solid var(--lc-border);
+      background: #f8fafc;
+      border-radius: 12px;
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+    }
+    .lc-subcat-tile.active {
+      border-color: var(--lc-blue);
+      background: var(--lc-sky);
+      color: var(--lc-navy);
+    }
+    .lc-herb-box {
+      background: #f8fafc;
+      border: 1px solid var(--lc-border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .lc-herb-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px 14px;
+      margin-top: 8px;
+    }
+    .lc-herb-btn {
+      border: none;
+      background: transparent;
+      color: var(--lc-blue);
+      font-size: 12.5px;
+      font-weight: 600;
+      text-align: left;
+      padding: 2px 0;
+      cursor: pointer;
+    }
+    .lc-alpha-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .lc-alpha-btn {
+      width: 28px;
+      height: 28px;
+      border: 1px solid var(--lc-border);
+      background: #fff;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .lc-alpha-btn.active {
+      background: var(--lc-blue);
+      color: #fff;
+      border-color: var(--lc-blue);
+    }
+    .lc-dropdown-menu-card {
+      position: fixed;
+      width: 240px;
+      background: #fff;
+      border: 1px solid var(--lc-border);
+      border-radius: 14px;
+      box-shadow: 0 16px 36px rgba(15, 23, 42, 0.16);
+      padding: 8px;
+      z-index: 1060;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .lc-dropdown-item {
+      border: none;
+      background: transparent;
+      text-align: left;
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--lc-text);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .lc-dropdown-item:hover {
+      background: var(--lc-sky);
+      color: var(--lc-navy);
+    }
+    .lc-hero-grid {
+      display: grid;
+      grid-template-columns: 1.8fr 1fr;
+      gap: 14px;
+      margin-top: 16px;
+    }
+    .lc-banner-main {
+      background: linear-gradient(125deg, #0f2966, #1d5fd6);
+      color: #fff;
+      border-radius: 20px;
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 220px;
+    }
+    .lc-side-stack {
+      display: grid;
+      gap: 12px;
+    }
+    .lc-banner-sub {
+      background: linear-gradient(125deg, #0284c7, #2563eb);
+      color: #fff;
+      border-radius: 18px;
+      padding: 18px;
+    }
+    .lc-banner-sub.alt {
+      background: linear-gradient(125deg, #1e3a8a, #0f766e);
+    }
+    .lc-quick-strip {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+      margin: 16px 0 22px;
+    }
+    .lc-quick-item {
+      background: #fff;
+      border: 1px solid var(--lc-border);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .lc-cat-layout {
+      display: grid;
+      grid-template-columns: 265px 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    .lc-filter-card {
+      background: #fff;
+      border: 1px solid var(--lc-border);
+      border-radius: 16px;
+      padding: 14px;
+      position: sticky;
+      top: 155px;
+    }
+    .lc-sort-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: #fff;
+      border: 1px solid var(--lc-border);
+      border-radius: 14px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+    }
+    .lc-products {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .lc-products-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .lc-card {
+      background: #fff;
+      border: 1px solid var(--lc-border);
+      border-radius: 16px;
+      padding: 14px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+    }
+    .lc-badge-discount {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: #e11d48;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .lc-price {
+      font-weight: 800;
+      color: var(--lc-navy);
+      font-size: 15px;
+    }
+    .lc-price-old {
+      font-size: 12px;
+      color: #94a3b8;
+      text-decoration: line-through;
+    }
+    .lc-promo-tag {
+      display: inline-block;
+      margin-top: 4px;
+      background: #fef3c7;
+      color: #92400e;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .sec-block {
+      margin-top: 26px;
+    }
+    .sec-heading {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--lc-navy);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .fs-shell {
+      background: linear-gradient(90deg, #0b2f73, #1d5fd6);
+      border-radius: 20px;
+      padding: 14px;
+      color: #fff;
+    }
+    .fs-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 12px 14px;
+      font-weight: 900;
+      font-size: 24px;
+    }
+    .fs-panel {
+      background: #fff;
+      color: var(--lc-text);
+      border-radius: 16px;
+      padding: 14px;
+    }
+    .fs-slots {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      border-bottom: 1px solid var(--lc-border);
+      padding-bottom: 10px;
+    }
+    .fs-slot {
+      border: none;
+      background: transparent;
+      border-radius: 10px;
+      padding: 8px;
+      text-align: center;
+      cursor: pointer;
+      font-size: 12.5px;
+    }
+    .fs-slot.active {
+      background: #e11d48;
+      color: #fff;
+      font-weight: 700;
+    }
+    .fs-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .fs-card {
+      border: 1px solid var(--lc-border);
+      border-radius: 14px;
+      padding: 10px;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+    }
+    .fs-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .fs-off {
+      background: #ffe4e6;
+      color: #be123c;
+      padding: 2px 6px;
+      border-radius: 999px;
+    }
+    .fs-thumb {
+      height: 104px;
+      background: #f8fafc;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 8px;
+      font-weight: 700;
+      font-size: 12px;
+      color: var(--lc-navy);
+    }
+    .fs-pill {
+      font-size: 11px;
+      background: #fff7ed;
+      color: #c2410c;
+      border-radius: 999px;
+      padding: 2px 8px;
+      display: inline-block;
+      font-weight: 700;
+    }
+    .cat-featured-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .cat-featured-card {
+      background: #fff;
+      border: 1px solid var(--lc-border);
+      border-radius: 16px;
+      padding: 14px 10px;
+      text-align: center;
+      cursor: pointer;
+    }
+    .brand-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .brand-card {
+      background: #fff;
+      border: 1px solid var(--lc-border);
+      border-radius: 16px;
+      padding: 14px;
+      text-align: center;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .brand-art {
+      height: 92px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #eff6ff, #dbeafe);
+      color: var(--lc-navy);
+      font-weight: 800;
+      font-size: 13px;
+      display: grid;
+      place-items: center;
+      padding: 8px;
+    }
+    .hc-shell {
+      background: linear-gradient(90deg, #0f3d91, #2563eb);
+      border-radius: 20px;
+      padding: 22px;
+      color: #fff;
+    }
+    .hc-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .hc-card {
+      background: #fff;
+      color: var(--lc-text);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    /* Bệnh theo mùa */
+    .sb-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .sb-tab {
+      border: none;
+      background: #e2e8f0;
+      color: var(--lc-text);
+      font-weight: 700;
+      font-size: 13.5px;
+      padding: 10px 18px;
+      border-radius: 14px 14px 0 0;
+      cursor: pointer;
+    }
+    .sb-tab.active { background: #fff; color: var(--lc-blue); }
+    .sb-body {
+      background: linear-gradient(135deg, #0f3d91, #1d5fd6);
+      border-radius: 0 18px 18px 18px;
+      padding: 16px;
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 14px;
+    }
+    .sb-info {
+      background: #fff;
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .sb-products { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .sb-card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .sb-thumb {
+      height: 106px;
+      background: #f8fafc;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 8px;
+      font-weight: 700;
+      font-size: 12px;
+      color: var(--lc-navy);
+    }
+
+    /* Video ngắn nổi bật */
+    .vid-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+    .vid-card {
+      border-radius: 16px;
+      overflow: hidden;
+      background: #fff;
+      border: 1px solid var(--lc-border);
+      cursor: pointer;
+    }
+    .vid-poster {
+      height: 196px;
+      background: linear-gradient(180deg, #0284c7, #0f172a);
+      color: #fff;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .vid-badge {
+      align-self: flex-start;
+      background: #f59e0b;
+      color: #0f172a;
+      font-size: 10px;
+      font-weight: 900;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    /* Góc sức khỏe */
+    .hp-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .hp-chip {
+      border: 1px solid var(--lc-border);
+      background: #fff;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .hp-chip.active { background: var(--lc-sky); color: var(--lc-navy); border-color: var(--lc-blue); }
+    .hp-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 14px; }
+    .hp-feature { background: #fff; border: 1px solid var(--lc-border); border-radius: 16px; overflow: hidden; cursor: pointer; }
+    .hp-hero-box {
+      height: 235px;
+      background: linear-gradient(120deg, #0b2f73, #1d5fd6);
+      color: #fff;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .hp-list {
+      background: #fff;
+      border: 1px solid var(--lc-border);
+      border-radius: 16px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .hp-row {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #f1f5f9;
+      cursor: pointer;
+    }
+    .hp-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .hp-thumb {
+      width: 90px;
+      height: 56px;
+      border-radius: 10px;
+      background: var(--lc-sky);
+      color: var(--lc-navy);
+      font-size: 11px;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    /* Bệnh */
+    .dz-mode-tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .dz-mode-btn {
+      border: 1px solid var(--lc-blue);
+      background: #fff;
+      color: var(--lc-blue);
+      font-weight: 700;
+      font-size: 13px;
+      padding: 6px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .dz-mode-btn.active { background: var(--lc-blue); color: #fff; }
+    .dz-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .dz-card { background: #fff; border: 1px solid var(--lc-border); border-radius: 16px; padding: 14px; }
+    .dz-banner {
+      height: 112px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      color: var(--lc-navy);
+      margin-bottom: 12px;
+      background: linear-gradient(135deg, #dbeafe, #fce7f3);
+    }
+
+    .trust-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 26px;
+      background: #fff;
+      border: 1px solid var(--lc-border);
+      border-radius: 18px;
+      padding: 20px;
+    }
+    .trust-item { display: flex; gap: 12px; align-items: center; font-size: 13.5px; }
+
+    .pd-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 24px;
+    }
+    .pd-gallery-main {
+      background: #f8fafc;
+      border: 1px solid var(--lc-border);
+      border-radius: 16px;
+      min-height: 280px;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      text-align: center;
+      font-weight: 800;
+      color: var(--lc-navy);
+    }
+    .pd-price {
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--lc-navy);
+    }
+    .lc-floating-consult {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 1050;
+      border: none;
+      background: var(--lc-blue);
+      color: #fff;
+      font-weight: 800;
+      padding: 12px 18px;
+      border-radius: 999px;
+      box-shadow: 0 10px 24px rgba(29, 95, 214, 0.35);
+      cursor: pointer;
+    }
+    @media (max-width: 1100px) {
+      .fs-grid, .cat-featured-grid, .vid-grid { grid-template-columns: repeat(3, 1fr); }
+      .lc-products, .lc-products-4 { grid-template-columns: repeat(3, 1fr); }
+      .brand-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 900px) {
+      .lc-mega-grid, .lc-hero-grid, .lc-cat-layout, .pd-grid, .sb-body, .hp-grid { grid-template-columns: 1fr; }
+      .lc-subcat-grid, .lc-herb-grid, .hc-grid { grid-template-columns: 1fr; }
+      .fs-grid, .lc-products, .lc-products-4, .cat-featured-grid, .vid-grid, .dz-grid, .trust-strip, .sb-products { grid-template-columns: repeat(2, 1fr); }
+    }
+    /* Giỏ hàng của bản giao diện tĩnh */
+    .pos-panel {
+      width: min(620px, calc(100% - 24px));
+      max-height: min(88dvh, 810px);
+      padding: 0; border: 0; border-radius: 20px; color: var(--lc-text);
+      box-shadow: 0 20px 80px #061a4633;
+    }
+    .pos-panel[open] { display: flex; flex-direction: column; }
+    .pos-panel::backdrop { background: rgb(8 27 65 / 48%); }
+    body:has(.pos-panel[open]) { overflow: hidden; }
+    .pos-head, .pos-bottom { padding: 18px 22px; }
+    .pos-head, .pos-total, .pos-controls, .pos-qty, .pos-actions {
+      display: flex; align-items: center; gap: 10px; justify-content: space-between;
+    }
+    .pos-head { border-bottom: 1px solid var(--lc-border); color: var(--lc-navy); }
+    .pos-head h2 { font-size: 21px; font-weight: 800; margin: 0; }
+    .pos-head p { margin: 4px 0 0; font-size: 13px; color: #526681; }
+    .pos-lines { margin: 0; list-style: none; overflow: auto; padding: 0 22px; }
+    .pos-line { padding: 17px 0; break-inside: avoid; }
+    .pos-line + .pos-line { border-top: 1px solid var(--lc-border); }
+    .pos-line strong { display: block; color: var(--lc-navy); overflow-wrap: anywhere; }
+    .pos-meta { font-size: 13px; color: #546783; margin: 4px 0 10px; }
+    .pos-controls { flex-wrap: wrap; }
+    .pos-qty { gap: 0; border: 1px solid #cfdbed; border-radius: 10px; }
+    .pos-qty button { border: none; color: #154bbb; background: transparent; font-size: 20px; font-weight: 600; width: 38px; height: 38px; }
+    .pos-qty button:disabled { color: #a4b2c5; }
+    .pos-qty input {
+      width: 50px; height: 36px; border: solid #dce5f2;
+      border-width: 0 1px; text-align: center; background: #f8faff; font-weight: 600;
+    }
+    .pos-remove { color: #b52339; border: none; background: transparent; padding: 7px; font-size: 14px; }
+    .pos-controls b { margin-left: auto; font-variant-numeric: tabular-nums; }
+    .pos-bottom { border-top: 1px solid var(--lc-border); background: #f6f9ff; }
+    .pos-total { font-weight: 700; color: var(--lc-navy); }
+    .pos-total strong { font-size: 22px; color: #104dbd; }
+    .pos-actions { flex-wrap: wrap; }
+    .pos-actions button { flex: 1 0 auto; min-height: 42px; font-weight: 650; }
+    .pos-actions button[hidden], .pos-bottom [hidden] { display: none !important; }
+    .pos-hint { margin: 6px 0 15px; color: #526681; font-size: 13px; }
+    .pos-blank { text-align: center; padding: 40px 10px; color: #526681; }
+    #posNotice {
+      position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
+      width: max-content; max-width: calc(100vw - 36px); border-radius: 12px;
+      background: var(--lc-navy); color: white; z-index: 1090; box-shadow: 0 6px 22px #061a4626;
+      padding: 12px 16px; font-size: 14px; pointer-events: none;
+    }
+    #posNotice:empty, #posPrint { display: none; }
+    @media (max-width: 500px) {
+      .pos-head, .pos-bottom { padding: 14px 16px; }
+      .pos-lines { padding: 0 16px; }
+      .pos-controls { gap: 4px; }
+      .pos-qty button { width: 34px; }
+      .pos-actions button { flex-basis: 100%; }
+      .pos-actions .btn-primary { order: -1; }
+      .pos-panel { max-height: 95dvh; }
+    }
+    @media print {
+      body.printing-pos > :not(#posPrint) { display: none !important; }
+      body.printing-pos, body.printing-pos #posPrint { display: block !important; overflow: visible !important; color: #000; background: white; }
+      #posPrint { padding: 8mm; font-size: 11pt; }
+      #posPrint .pos-lines { overflow: visible; padding: 0; }
+      #posPrint .pos-total { border-top: 1px solid; padding-top: 10px; break-inside: avoid; }
+      #posPrint * { color: #000; }
+    }
+  </style>
+</head>
+<body class="lc-body">
+  <header class="lc-header" id="siteHeader">
+    <div class="lc-wrap">
+      <div class="lc-utility">
+        <span>Tải ứng dụng</span>
+        <span>Tư vấn ngay: 1800 6928</span>
+      </div>
+      <div class="lc-mainbar">
+        <a href="#home" class="lc-brand" id="brandHome">
+          <span class="lc-brand-mark">+</span>
+          <span>QLNHATHUOC</span>
+        </a>
+        <form class="lc-search-box" id="searchForm">
+          <input id="searchInput" type="search" placeholder="Mua trước trả sau 0% lãi suất • Tìm thuốc, hoạt chất..." />
+          <button type="submit">Tìm</button>
+        </form>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <button type="button" class="btn btn-sm btn-outline-light" id="headerLoginBtn">Đăng nhập</button>
+          <span id="headerUserBadge" class="small fw-semibold d-none"></span>
+          <button type="button" class="btn btn-sm btn-warning fw-semibold d-none" id="headerLogoutBtn">Đăng xuất</button>
+          <button type="button" class="btn btn-sm btn-light fw-bold text-primary" id="headerCartBtn">
+            Giỏ hàng (<span id="cartCount">0</span>)
+          </button>
+        </div>
+      </div>
+      <div class="lc-hotkeys" id="hotkeyBar">
+        <button type="button" data-q="Canxi">Canxi</button>
+        <button type="button" data-q="Omega">Omega 3</button>
+        <button type="button" data-q="Sắt">Sắt</button>
+        <button type="button" data-q="Kẽm">Kẽm</button>
+        <button type="button" data-q="Nhỏ mắt">Thuốc nhỏ mắt</button>
+        <button type="button" data-q="Men vi sinh">Men vi sinh</button>
+        <button type="button" data-q="Rửa mặt">Sữa rửa mặt</button>
+        <button type="button" data-q="Chống nắng">Kem chống nắng</button>
+        <button type="button" data-q="Vitamin C">Vitamin C</button>
+        <button type="button" data-q="Dung dịch vệ sinh">Dung dịch vệ sinh</button>
+      </div>
+    </div>
+
+    <nav class="lc-catbar" id="megaNavBar">
+      <div class="lc-wrap lc-catbar-inner" id="topNavTabs"></div>
+
+      <div class="lc-megamenu d-none" id="megaMenuPanel">
+        <div class="lc-wrap lc-mega-grid">
+          <div class="lc-mega-side" id="megaSideList"></div>
+          <div>
+            <div class="lc-subcat-grid" id="megaSubcatGrid"></div>
+            <div id="megaHerbBox" class="lc-herb-box d-none">
+              <div class="d-flex justify-content-between align-items-center">
+                <span class="small fw-bold text-primary">Dược liệu thông dụng</span>
+                <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" id="megaHerbAllBtn">Xem tất cả &gt;</button>
+              </div>
+              <div class="lc-herb-grid" id="megaHerbGrid"></div>
+            </div>
+            <div id="megaAlphaWrap" class="d-none mb-3">
+              <div class="small fw-bold text-muted mb-1">Xem theo chữ cái</div>
+              <div class="lc-alpha-bar" id="megaAlphaBar"></div>
+            </div>
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="fw-bold small" id="megaBestHeading">Bán chạy nhất</span>
+              <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" id="megaViewAllBtn">Xem tất cả &gt;</button>
+            </div>
+            <div class="lc-products" id="megaBestSellers"></div>
+          </div>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <div class="lc-dropdown-menu-card d-none" id="healthDropdownMenu"></div>
+
+  <main class="lc-wrap pb-5">
+    <div id="homeView">
+      <section class="lc-hero-grid">
+        <div class="lc-banner-main">
+          <div>
+            <span class="badge text-bg-warning text-dark mb-2">CHUẨN GPP • TRỪ TỒN FEFO</span>
+            <h1 class="h2 fw-bold mb-2">Chuỗi Nhà Thuốc & POS Dược Phẩm</h1>
+            <p class="mb-0 opacity-90">Khám phá mega-menu danh mục, bộ lọc, Flashsale theo khung giờ, sản phẩm bán chạy và chốt đơn FEFO.</p>
+          </div>
+          <div class="d-flex gap-2 flex-wrap mt-3">
+            <button type="button" class="btn btn-warning fw-bold" id="btnCheckoutFefo">Xem và chốt đơn</button>
+            <button type="button" class="btn btn-outline-light" id="btnPrintInvoice" disabled>In hóa đơn</button>
+            <button type="button" class="btn btn-outline-light" id="btnBackHome">Trang chủ</button>
+          </div>
+        </div>
+        <div class="lc-side-stack">
+          <div class="lc-banner-sub">
+            <div class="fw-bold">Nạp Vitamin C • Chủ động mùa lạnh</div>
+            <div class="small opacity-90">Ưu tiên lô cận date FEFO & cảnh báo tồn kho.</div>
+          </div>
+          <div class="lc-banner-sub alt" style="cursor:pointer;" id="openStoreTabHint">
+            <div class="fw-bold">Cập nhật địa chỉ & chi nhánh</div>
+            <div class="small opacity-90">Xem hệ thống nhà thuốc toàn quốc →</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="lc-quick-strip">
+        <button type="button" class="lc-quick-item" data-ai="Tư vấn thuốc theo triệu chứng"><span>💬</span><span>Tư vấn AI</span></button>
+        <button type="button" class="lc-quick-item" id="btnQuickCheckout"><span>🧾</span><span>Quầy POS</span></button>
+        <button type="button" class="lc-quick-item" data-admin-only="1" data-ai="Báo cáo công nợ nhà thuốc"><span>📄</span><span>Công nợ</span></button>
+        <button type="button" class="lc-quick-item" id="btnSwitchStoreTab"><span>📍</span><span>Hệ thống nhà thuốc</span></button>
+        <button type="button" class="lc-quick-item" data-admin-only="1" data-ai="Tổng hợp báo cáo doanh thu và tồn kho FEFO"><span>📊</span><span>Báo cáo</span></button>
+      </section>
+
+      <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+        <div>
+          <div class="small text-muted" id="breadcrumbBar">Trang chủ</div>
+          <h2 class="h5 fw-bold m-0" id="catalogHeading">Sản phẩm nổi bật</h2>
+        </div>
+        <span role="status" class="small fw-semibold text-success" id="checkoutStatus"></span>
+      </div>
+
+      <div id="categoryFilterLayout" class="lc-cat-layout d-none mb-4">
+        <aside class="lc-filter-card">
+          <div class="fw-bold small mb-2">Bộ lọc nâng cao</div>
+          <div class="mb-3">
+            <div class="small fw-semibold text-muted mb-1">Đối tượng sử dụng</div>
+            <div class="vstack gap-1 small" id="audienceFilterList">
+              <label class="d-flex gap-2 align-items-center"><input type="checkbox" class="flt-aud" value="all" checked /> Tất cả</label>
+              <label class="d-flex gap-2 align-items-center"><input type="checkbox" class="flt-aud" value="Trẻ em" /> Trẻ em</label>
+              <label class="d-flex gap-2 align-items-center"><input type="checkbox" class="flt-aud" value="Người trưởng thành" /> Người trưởng thành</label>
+              <label class="d-flex gap-2 align-items-center"><input type="checkbox" class="flt-aud" value="Người cao tuổi" /> Người cao tuổi</label>
+              <label class="d-flex gap-2 align-items-center"><input type="checkbox" class="flt-aud" value="Phụ nữ mang thai" /> Phụ nữ mang thai</label>
+            </div>
+          </div>
+          <div class="mb-3">
+            <div class="small fw-semibold text-muted mb-1">Khoảng giá</div>
+            <div class="vstack gap-1 small">
+              <label class="d-flex gap-2 align-items-center"><input type="radio" name="priceRange" value="all" checked /> Tất cả</label>
+              <label class="d-flex gap-2 align-items-center"><input type="radio" name="priceRange" value="under100" /> Dưới 100.000đ</label>
+              <label class="d-flex gap-2 align-items-center"><input type="radio" name="priceRange" value="100to300" /> 100.000đ - 300.000đ</label>
+              <label class="d-flex gap-2 align-items-center"><input type="radio" name="priceRange" value="over300" /> Trên 300.000đ</label>
+            </div>
+          </div>
+          <button type="button" class="btn btn-outline-secondary btn-sm w-100" id="btnResetFilters">Xóa bộ lọc</button>
+        </aside>
+        <div>
+          <div class="lc-sort-bar">
+            <span class="small fw-semibold text-muted">Sắp xếp theo:</span>
+            <button type="button" class="btn btn-sm btn-primary rounded-pill sort-btn" data-sort="best">Bán chạy</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill sort-btn" data-sort="asc">Giá thấp</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill sort-btn" data-sort="desc">Giá cao</button>
+            <span class="ms-auto small text-muted" id="filteredCountLabel"></span>
+          </div>
+          <div class="lc-products-4" id="filteredProductGrid"></div>
+        </div>
+      </div>
+
+      <div class="lc-products" id="mainProductGrid"></div>
+
+      <section class="sec-block fs-shell">
+        <div class="fs-banner"><span>⚡ FLASHSALE GIÁ TỐT</span><span class="badge text-bg-light text-primary fs-6">Xem Ngay</span></div>
+        <div class="fs-panel">
+          <div class="fs-slots" id="fsSlots"></div>
+          <div class="small mt-2 fw-semibold">Bắt đầu sau <span class="badge text-bg-danger" id="fsTimer">05 : 56 : 53</span></div>
+          <div class="fs-grid" id="fsGrid"></div>
+        </div>
+      </section>
+
+      <section class="sec-block">
+        <div class="sec-heading">🏆 Sản phẩm bán chạy</div>
+        <div class="lc-products" id="bestSellerGrid"></div>
+      </section>
+
+      <section class="sec-block">
+        <div class="sec-heading">📂 Danh mục nổi bật</div>
+        <div class="cat-featured-grid" id="featuredCatGrid"></div>
+      </section>
+
+      <section class="sec-block">
+        <div class="sec-heading">💎 Thương hiệu yêu thích</div>
+        <div class="brand-grid" id="featuredBrandGrid"></div>
+      </section>
+
+      <section class="sec-block hc-shell">
+        <h2 class="h4 fw-bold mb-1">Kiểm tra sức khỏe</h2>
+        <div class="small opacity-90">Kết quả đánh giá sẽ cho bạn lời khuyên xử trí phù hợp!</div>
+        <div class="hc-grid" id="hcGrid"></div>
+      </section>
+
+      <section class="sec-block">
+        <div class="sec-heading">🩺 Bệnh theo mùa</div>
+        <div class="sb-tabs" id="sbTabs"></div>
+        <div class="sb-body">
+          <div class="sb-info">
+            <div>
+              <div class="fw-bold text-primary mb-2" id="sbTitle"></div>
+              <p class="small text-muted mb-0" id="sbDesc"></p>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm rounded-pill mt-3" id="sbAiBtn">Khám phá ngay giải pháp</button>
+          </div>
+          <div class="sb-products" id="sbProducts"></div>
+        </div>
+      </section>
+
+      <section class="sec-block">
+        <div class="sec-heading">🎬 Video ngắn nổi bật <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" id="vidAllBtn">Xem tất cả &gt;</button></div>
+        <div class="vid-grid" id="vidGrid"></div>
+      </section>
+
+      <section class="sec-block">
+        <div class="sec-heading">📰 Góc sức khỏe <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" id="hpAllBtn">Xem tất cả &gt;</button></div>
+        <div class="hp-chips" id="hpChips"></div>
+        <div class="hp-grid">
+          <div class="hp-feature" id="hpFeatureCard">
+            <div class="hp-hero-box">
+              <span class="badge text-bg-warning text-dark align-self-start mb-2">CẢNH BÁO LỪA ĐẢO</span>
+              <div class="fw-bold fs-4">Cảnh giác thủ đoạn lừa đảo mạo danh dược sĩ & nhà thuốc</div>
+            </div>
+            <div class="p-3">
+              <div class="small text-muted">Truyền thông</div>
+              <div class="fw-bold">CẢNH GIÁC THỦ ĐOẠN MẠO DANH DƯỢC SĨ VÀ CHƯƠNG TRÌNH TẶNG QUÀ CỦA NHÀ THUỐC</div>
+            </div>
+          </div>
+          <div class="hp-list" id="hpList"></div>
+        </div>
+      </section>
+
+      <section class="sec-block">
+        <div class="sec-heading">✚ Bệnh <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" id="dzAllBtn">Xem tất cả &gt;</button></div>
+        <div class="dz-mode-tabs">
+          <button type="button" class="dz-mode-btn active" data-mode="group">Bệnh theo đối tượng</button>
+          <button type="button" class="dz-mode-btn" data-mode="season">Bệnh theo mùa</button>
+        </div>
+        <div class="dz-grid" id="dzGrid"></div>
+      </section>
+
+      <section class="trust-strip">
+        <div class="trust-item"><span class="fs-4">🛡️</span><div><b>Thuốc chính hãng</b><div class="text-muted small">đa dạng và chuyên sâu</div></div></div>
+        <div class="trust-item"><span class="fs-4">📦</span><div><b>Đổi trả trong 30 ngày</b><div class="text-muted small">kể từ ngày mua hàng</div></div></div>
+        <div class="trust-item"><span class="fs-4">👍</span><div><b>Cam kết 100%</b><div class="text-muted small">chất lượng sản phẩm</div></div></div>
+        <div class="trust-item"><span class="fs-4">🚚</span><div><b>Miễn phí vận chuyển</b><div class="text-muted small">theo chính sách giao hàng</div></div></div>
+      </section>
+    </div>
+
+    <section id="storeSystemView" class="d-none mt-4">
+      <h1 class="h4 fw-bold mb-1">Hệ thống nhà thuốc trên toàn quốc</h1>
+      <p class="text-muted small mb-3">Thời gian hoạt động: 6:00 - 23:00 hằng ngày</p>
+      <div class="row g-4">
+        <div class="col-lg-5">
+          <div class="card border-0 shadow-sm rounded-4 p-3">
+            <input id="storeFilterInput" type="search" class="form-control mb-3" placeholder="Tìm bằng tên đường và tỉnh thành..." />
+            <div id="storeList" class="vstack gap-2"></div>
+          </div>
+        </div>
+        <div class="col-lg-7">
+          <div class="card border-0 shadow-sm rounded-4 p-4">
+            <div class="fw-bold mb-2">Nhà thuốc FPT Long Châu - 24 Hùng Vương (Đối diện Chợ An Cựu - Ngày Đầu Cầu An Cựu)</div>
+            <div class="small text-muted mb-3">P. Thuận Hóa, Q. Phú Xuân, TP. Huế, Tỉnh Thừa Thiên Huế • Mở cửa 07:00 - 22:00</div>
+            <div class="row g-3 small">
+              <div class="col-md-6"><b>Nhà thuốc chính hãng:</b> Danh mục đa dạng, truy xuất lô rõ ràng.</div>
+              <div class="col-md-6"><b>Chuyên thuốc theo toa:</b> Hỗ trợ kiểm soát đơn & FEFO.</div>
+              <div class="col-md-6"><b>Dược sĩ tư vấn tại chỗ:</b> Đúng thuốc, đúng liều, đúng cách.</div>
+              <div class="col-md-6"><b>Đổi trả nguyên giả:</b> Đối chiếu hóa đơn / SĐT nhanh chóng.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="posNotice" role="status" aria-live="polite"></div>
+  <dialog id="posCart" class="pos-panel" aria-labelledby="posTitle" aria-describedby="posNote">
+    <div class="pos-head">
+      <div>
+        <h2 id="posTitle">Giỏ hàng</h2>
+        <p id="posInfo"></p>
+      </div>
+      <button class="btn-close" type="button" id="posClose" aria-label="Đóng giỏ hàng" autofocus></button>
+    </div>
+    <ul class="pos-lines" id="posLines" aria-label="Sản phẩm"></ul>
+    <div class="pos-bottom">
+      <div class="pos-total" aria-live="polite"><span id="posLabel">Tạm tính</span><strong id="posTotal"></strong></div>
+      <p id="posNote" class="pos-hint">Bản mô phỏng, không thu tiền hoặc trừ tồn kho.</p>
+      <div class="pos-actions">
+        <button type="button" class="btn btn-outline-primary" id="posBack">Tiếp tục chọn</button>
+        <button type="button" class="btn btn-primary" id="posConfirm">Xác nhận chốt đơn</button>
+        <button type="button" class="btn btn-primary" id="posPrintBtn" hidden>In hóa đơn</button>
+      </div>
+    </div>
+  </dialog>
+  <template id="posRow">
+    <li class="pos-line">
+      <strong></strong>
+      <div class="pos-meta"></div>
+      <div class="pos-controls">
+        <div class="pos-qty">
+          <button type="button" data-action="minus">−</button>
+          <input type="text" inputmode="numeric" maxlength="3" required pattern="[1-9][0-9]{0,2}">
+          <button type="button" data-action="plus">+</button>
+        </div>
+        <button type="button" class="pos-remove" data-action="remove">Xóa</button>
+        <b></b>
+      </div>
+    </li>
+  </template>
+  <section id="posPrint" aria-label="Bản in hóa đơn"></section>
+
+  <div class="modal fade" id="productDetailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+      <div class="modal-content rounded-4 border-0">
+        <div class="modal-header">
+          <div>
+            <div class="small text-muted" id="pdBreadcrumb"></div>
+            <h5 class="modal-title fw-bold" id="pdName"></h5>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="pd-grid">
+            <div>
+              <div class="pd-gallery-main" id="pdMainImage"></div>
+              <div class="row g-2 mt-2 small text-center">
+                <div class="col-4 border rounded-3 p-2 bg-light"><b>Đổi trả 30 ngày</b><br>kể từ ngày mua</div>
+                <div class="col-4 border rounded-3 p-2 bg-light"><b>Miễn phí 100%</b><br>đổi thuốc</div>
+                <div class="col-4 border rounded-3 p-2 bg-light"><b>Miễn phí VC</b><br>theo chính sách</div>
+              </div>
+            </div>
+            <div>
+              <div class="small text-muted mb-1" id="pdBrandLine"></div>
+              <div class="d-flex align-items-baseline gap-2 mb-2">
+                <span class="pd-price" id="pdPrice"></span>
+                <span class="text-muted text-decoration-line-through" id="pdOldPrice"></span>
+              </div>
+              <div class="small mb-2" id="pdMeta"></div>
+              <div class="p-3 rounded-3 bg-light border mb-3 small" id="pdDesc"></div>
+              <div class="d-flex gap-2 flex-wrap mb-3">
+                <button type="button" class="btn btn-primary fw-bold rounded-pill px-4" id="pdBuyBtn">Chọn mua</button>
+                <button type="button" class="btn btn-outline-primary fw-bold rounded-pill px-4" id="pdStoreBtn">Tìm nhà thuốc</button>
+              </div>
+              <div class="border rounded-3 p-3 small">
+                <div class="fw-bold mb-2">Đánh giá & Hỏi đáp từ khách hàng</div>
+                <div class="mb-2"><b>4.9 ★</b> (58 đánh giá) • <i>"Rất cảm ơn tình cảm của cô dành cho nhà thuốc"</i></div>
+                <div class="text-muted"><b>Dược sĩ:</b> Tuân thủ đúng liều lượng và kiểm tra lô FEFO trước khi xuất bán.</div>
+              </div>
+            </div>
+          </div>
+          <div class="sec-block">
+            <div class="sec-heading">Sản phẩm liên quan</div>
+            <div class="lc-products" id="pdRelatedGrid"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="loginModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content rounded-4 border-0">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold text-primary">Đăng nhập QLNHATHUOC</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <form id="modalLoginForm" class="modal-body vstack gap-3">
+          <input id="modalUser" type="text" class="form-control" placeholder="Tên đăng nhập" required />
+          <input id="modalPass" type="password" class="form-control" placeholder="Mật khẩu" required />
+          <div id="modalLoginError" class="alert alert-danger py-2 small d-none mb-0"></div>
+          <button type="submit" class="btn btn-primary fw-bold">Đăng nhập</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="aiModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content rounded-4 border-0">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold text-primary">Tư vấn & Tra cứu Dược phẩm</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body vstack gap-3">
+          <div id="aiHistory" class="vstack gap-2"></div>
+          <form id="aiForm" class="d-flex gap-2">
+            <input id="aiInput" type="text" class="form-control" placeholder="Nhập câu hỏi..." required />
+            <button type="submit" class="btn btn-primary fw-bold">Gửi</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <button type="button" class="lc-floating-consult" id="btnFloatingConsult">💬 Tư vấn</button>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    (function () {
+      const P = (ma, ten, dvt, gia, cu, giam, promo, tab, side, sub, origin, brand, aud) =>
+        ({ ma, ten, dvt, gia, cu, giam, promo, tab, side, sub, origin, brand, aud });
+
+      const PRODUCTS = [
+        P("P01", "Nước Hồng Sâm 6 Năm Tuổi KGC (30 gói x 10ml)", "Hộp", 1250000, 1500000, 17, "", "tpcn", "imm", "Miễn dịch - Đề kháng", "Hàn Quốc", "KGC", ["Người trưởng thành"]),
+        P("P02", "Viên uống Gặm - Đông Trùng Hạ Thảo tăng cường đề kháng", "Hộp", 305000, 0, 0, "", "tpcn", "imm", "Miễn dịch - Đề kháng", "Việt Nam", "Long Châu", ["Người trưởng thành"]),
+        P("P03", "Viên uống hỗ trợ tăng cường sức khỏe đề kháng", "Hộp", 68000, 0, 0, "", "tpcn", "imm", "Miễn dịch - Đề kháng", "Việt Nam", "ECHINA", ["Người trưởng thành"]),
+        P("P04", "SIRO G+ Koreka Hb hỗ trợ hấp thu, tăng đề kháng", "Hộp", 320000, 390000, 18, "", "tpcn", "imm", "Miễn dịch - Đề kháng", "Hàn Quốc", "Koreka", ["Trẻ em"]),
+        P("P05", "Viên uống chống lão hóa NMN Premium 21600 Jpanwell", "Hộp", 5785000, 8900000, 35, "", "tpcn", "bea", "Hỗ trợ làm đẹp", "Nhật Bản", "JpanWell", ["Người trưởng thành"]),
+        P("P06", "Viên uống hỗ trợ giảm mệt mỏi New Nordic Active", "Hộp", 468000, 0, 0, "", "tpcn", "vit", "Vitamin tổng hợp", "Đan Mạch", "New Nordic", ["Người trưởng thành"]),
+        P("P07", "Viên uống Ostelin Calcium & Vitamin D3 Sanofi", "Lọ", 135000, 150000, 10, "Mua 2 tặng 1", "tpcn", "vit", "Canxi & Vitamin D", "Úc", "Ostelin", ["Phụ nữ mang thai", "Người cao tuổi"]),
+        P("P08", "Viên uống từ Kusala Balance Magnesium B Complex", "Hộp", 111750, 149000, 25, "", "tpcn", "bra", "Thần kinh não", "Đức", "Kusala", ["Người trưởng thành"]),
+        P("P09", "Viên uống tăng kết dính khớp, giảm thoái hóa Ostelin", "Hộp", 817700, 962000, 15, "", "tpcn", "bone", "Cơ xương khớp", "Úc", "Ostelin", ["Người cao tuổi"]),
+        P("P10", "Kem đánh răng Sunstar Ora2 hương bạc hà 100g", "Tuýp", 134400, 168000, 20, "", "care", "oral", "Kem đánh răng", "Nhật Bản", "Ora2", ["Người trưởng thành"]),
+
+        P("D01", "Sữa rửa mặt S-Select Vitamin C dưỡng sáng da", "Tuýp", 120000, 150000, 20, "", "dmy", "skin", "Sữa rửa mặt", "Việt Nam", "S-Select", ["Người trưởng thành"]),
+        P("D02", "Gel rửa mặt ngừa mụn, sạch bã nhờn Teenilicious", "Hộp", 166000, 0, 0, "Mua 1 tặng 1", "dmy", "skin", "Sữa rửa mặt", "Việt Nam", "Teenilicious", ["Người trưởng thành"]),
+        P("D03", "Gel rửa mặt dưỡng ẩm cho da khô & nhạy cảm", "Tuýp", 251200, 314000, 20, "", "dmy", "skin", "Sữa rửa mặt", "Pháp", "Dermedic", ["Người trưởng thành"]),
+        P("D04", "Kem chống nắng nâng tông nhẹ Sắc Ngọc Khang", "Hộp", 217000, 0, 0, "Quà tặng", "dmy", "skin", "Kem chống nắng da mặt", "Việt Nam", "Sắc Ngọc Khang", ["Người trưởng thành"]),
+        P("D05", "Sữa tắm, xà bông dưỡng ẩm làm dịu da", "Chai", 195000, 230000, 15, "", "dmy", "body", "Sữa tắm, xà bông", "Pháp", "Topicrem", ["Trẻ em", "Người trưởng thành"]),
+        P("D06", "Lăn khử mùi, khử mùi cơ thể 48h", "Chai", 145000, 0, 0, "", "dmy", "body", "Lăn khử mùi, khử mùi cơ thể", "Pháp", "Vichy", ["Người trưởng thành"]),
+        P("D07", "Sữa dưỡng thể phục hồi hàng rào da", "Chai", 280000, 320000, 13, "", "dmy", "body", "Sữa dưỡng thể, kem dưỡng thể", "Pháp", "Bioderma", ["Người trưởng thành"]),
+        P("D08", "Chống nắng toàn thân SPF50+", "Chai", 310000, 0, 0, "", "dmy", "body", "Chống nắng toàn thân", "Pháp", "La Roche-Posay", ["Người trưởng thành"]),
+        P("D09", "Kem dưỡng ẩm Vitamin E phục hồi", "Hộp", 164000, 0, 0, "", "dmy", "treat", "Hỗ trợ điều trị da mặt", "Úc", "Redwin", ["Người trưởng thành"]),
+        P("D10", "Viên uống bổ sung tóc đẹp ngăn rụng", "Hộp", 654000, 0, 0, "", "dmy", "hair", "Chăm sóc tóc - da đầu", "Pháp", "Ducray", ["Người trưởng thành"]),
+
+        P("C01", "Bút Phụ Khoa Tokyo Lady hỗ trợ viêm ngứa", "Hộp", 184000, 230000, 20, "", "care", "intimate", "Gel và viên đặt phụ khoa", "Nhật Bản", "Tokyo Lady", ["Người trưởng thành"]),
+        P("C02", "Dung dịch vệ sinh phụ nữ Saforelle Gentle", "Hộp", 235000, 0, 0, "", "care", "intimate", "Dung dịch vệ sinh phụ nữ", "Pháp", "Saforelle", ["Người trưởng thành"]),
+        P("C03", "Bọt vệ sinh nam Sumely Men's Sanitary Foam", "Hộp", 104000, 130000, 20, "", "care", "intimate", "Dung dịch vệ sinh nam giới", "Việt Nam", "Sumely", ["Người trưởng thành"]),
+        P("C04", "Kem đánh răng Sachs cho bé từ 1 tuổi", "Tuýp", 79200, 99000, 20, "", "care", "oral", "Kem đánh răng", "Đức", "Sachs", ["Trẻ em"]),
+        P("C05", "Nước súc miệng Pearlie White 250ml", "Chai", 183000, 229000, 20, "", "care", "oral", "Nước súc miệng", "Singapore", "Pearlie White", ["Người trưởng thành"]),
+        P("C06", "Tã quần người lớn Caryn XL-10", "Gói", 165000, 0, 0, "", "care", "diaper", "Tã cho người lớn", "Việt Nam", "Caryn", ["Người cao tuổi"]),
+        P("C07", "Tã quần trẻ em size L/XL", "Gói", 295000, 340000, 13, "", "care", "baby", "Tã - bỉm", "Nhật Bản", "Moony", ["Trẻ em"]),
+
+        P("E01", "Que thử thai hcg xác định sớm", "Hộp", 80750, 95000, 15, "", "device", "monitor", "Que thử thai, rụng trứng", "Việt Nam", "Quickstick", ["Phụ nữ mang thai"]),
+        P("E02", "Máy đo huyết áp bắp tay Omron EZ 7183", "Hộp", 1090000, 0, 0, "", "device", "monitor", "Máy đo huyết áp", "Nhật Bản", "Omron", ["Người cao tuổi"]),
+        P("E03", "Máy đo huyết áp bắp tay Omron EZ BT Large", "Hộp", 1080000, 1350000, 20, "", "device", "monitor", "Máy đo huyết áp", "Nhật Bản", "Omron", ["Người cao tuổi"]),
+        P("E04", "Kim lấy máu Lancets Medicleen BL-28", "Hộp", 32000, 0, 0, "", "device", "monitor", "Máy, que thử đường huyết", "Hàn Quốc", "Medicleen", ["Người trưởng thành"]),
+        P("E05", "Nhiệt kế điện tử đo thân nhiệt Fuji DT007", "Cái", 69000, 0, 0, "", "device", "monitor", "Nhiệt kế", "Nhật Bản", "Fuji", ["Trẻ em", "Người trưởng thành"]),
+        P("E06", "Máy xông khí dung Omron NE-C801", "Bộ", 1290000, 1450000, 11, "", "device", "resp", "Hỗ trợ hô hấp, tai mũi họng", "Nhật Bản", "Omron", ["Trẻ em"]),
+
+        P("T01", "Viên sủi Berocca Bayer bổ sung vitamin nhóm B", "Tuýp", 78000, 0, 0, "", "thuoc", "lookup", "Tra cứu thuốc", "Pháp", "Bayer", ["Người trưởng thành"]),
+        P("T02", "Dung dịch uống Enterogermina 2 tỷ/5ml", "Hộp", 184000, 0, 0, "", "thuoc", "lookup", "Tra cứu thuốc", "Ý", "Sanofi", ["Trẻ em", "Người trưởng thành"]),
+        P("T03", "Cao actiso & dược liệu giải độc gan", "Hộp", 56000, 0, 0, "", "thuoc", "herb", "Dược liệu thông dụng", "Việt Nam", "DHG", ["Người trưởng thành"]),
+
+        P("V01", "Gói tiêm chủng Cúm mùa", "Liệu trình", 380000, 0, 0, "", "vaccine", "vac1", "Gói vắc-xin", "Pháp", "Sanofi", ["Trẻ em", "Người trưởng thành", "Người cao tuổi"]),
+        P("V02", "Gói tiêm chủng HPV 9 chủng", "Liệu trình", 2950000, 0, 0, "", "vaccine", "vac1", "Gói vắc-xin", "Mỹ", "MSD", ["Người trưởng thành"])
+      ];
+
+      const HERBS = ["Canh ki na", "Bình bát", "Bột kết (Gai)", "Bạch mao căn", "Câu đằng", "Bách bộ", "Bạch biến thảo", "Cao sao", "Đông trùng hạ thảo", "Đại hồi", "Bạch tật lê", "Actiso"];
+
+      const MEGA_DATA = [
+        {
+          id: "tpcn", label: "Thực phẩm chức năng", hasAlpha: false,
+          sides: [
+            { id: "vit", icon: "💊", name: "Vitamin & Khoáng chất", subs: [
+              { name: "Dầu cá - Omega 3", icon: "🐟" }, { name: "Kẽm - Magie", icon: "🧪" }, { name: "Vitamin tổng hợp", icon: "☀️" },
+              { name: "Canxi & Vitamin D", icon: "🦴" }, { name: "Vitamin C", icon: "🍊" }, { name: "Xem thêm", icon: "•••" }
+            ]},
+            { id: "imm", icon: "🛡️", name: "Miễn dịch - Đề kháng", subs: [{ name: "Miễn dịch - Đề kháng", icon: "🛡️" }, { name: "Keo ong", icon: "🍯" }, { name: "Beta Glucan", icon: "🧬" }, { name: "Vitamin D3K2", icon: "💧" }] },
+            { id: "dig", icon: "🩺", name: "Tiêu hóa", subs: [{ name: "Men vi sinh", icon: "🦠" }, { name: "Dạ dày", icon: "💊" }, { name: "Nhuận tràng", icon: "🌿" }] },
+            { id: "bra", icon: "🧠", name: "Thần kinh não", subs: [{ name: "Hoạt huyết", icon: "🧠" }, { name: "Bổ não", icon: "✨" }, { name: "Giảm căng thẳng", icon: "🧘" }] },
+            { id: "bea", icon: "💎", name: "Hỗ trợ làm đẹp", subs: [{ name: "Hỗ trợ làm đẹp", icon: "💎" }, { name: "Collagen", icon: "✨" }, { name: "Chống oxy hóa", icon: "🌸" }] },
+            { id: "bone", icon: "🦴", name: "Cơ xương khớp", subs: [{ name: "Cơ xương khớp", icon: "🦴" }] }
+          ]
+        },
+        {
+          id: "dmy", label: "Dược mỹ phẩm", hasAlpha: false,
+          sides: [
+            { id: "skin", icon: "✨", name: "Chăm sóc da mặt", subs: [
+              { name: "Kem chống nắng da mặt", icon: "☀️" }, { name: "Nước tẩy trang, dầu tẩy trang", icon: "💧" }, { name: "Sữa rửa mặt", icon: "🧴" },
+              { name: "Tẩy tế bào chết mặt", icon: "🧼" }, { name: "Toner & Lotion", icon: "🪷" }, { name: "Xem thêm", icon: "•••" }
+            ]},
+            { id: "treat", icon: "🩺", name: "Hỗ trợ điều trị da mặt", subs: [{ name: "Hỗ trợ điều trị da mặt", icon: "🩺" }, { name: "Trị mụn", icon: "🌿" }, { name: "Phục hồi", icon: "🩹" }, { name: "Mờ thâm nám", icon: "✨" }] },
+            { id: "body", icon: "🧴", name: "Chăm sóc cơ thể", subs: [
+              { name: "Sữa tắm, xà bông", icon: "🧼" }, { name: "Lăn khử mùi, khử mùi cơ thể", icon: "✨" }, { name: "Sữa dưỡng thể, kem dưỡng thể", icon: "🧴" },
+              { name: "Kem dưỡng da tay, chân", icon: "🤲" }, { name: "Chống nắng toàn thân", icon: "☀️" }, { name: "Xem thêm", icon: "•••" }
+            ]},
+            { id: "hair", icon: "💇", name: "Chăm sóc tóc - da đầu", subs: [{ name: "Chăm sóc tóc - da đầu", icon: "💇" }, { name: "Dầu gội", icon: "🧴" }, { name: "Serum tóc", icon: "💧" }] },
+            { id: "eye_skin", icon: "👁️", name: "Chăm sóc da vùng mắt", subs: [{ name: "Kem dưỡng mắt", icon: "✨" }, { name: "Mặt nạ mắt", icon: "💧" }] },
+            { id: "makeup", icon: "💄", name: "Mỹ phẩm trang điểm", subs: [{ name: "Son dưỡng", icon: "💋" }, { name: "Kem nền", icon: "✨" }] }
+          ]
+        },
+        {
+          id: "thuoc", label: "Thuốc", hasAlpha: true, hasHerb: true,
+          sides: [
+            { id: "lookup", icon: "💊", name: "Tra cứu thuốc", subs: [{ name: "Tra cứu thuốc", icon: "💊" }, { name: "Thuốc kháng sinh, kháng nấm", icon: "💊" }, { name: "Thuốc tim mạch & máu", icon: "❤️" }, { name: "Thuốc thần kinh", icon: "🧠" }, { name: "Thuốc tiêu hoá & gan mật", icon: "🫁" }] },
+            { id: "active", icon: "⚗️", name: "Tra cứu dược chất", subs: [{ name: "Tra cứu dược chất", icon: "⚗️" }, { name: "Paracetamol", icon: "💊" }, { name: "Amoxicillin", icon: "🧪" }, { name: "Ibuprofen", icon: "🩺" }] },
+            { id: "herb", icon: "🌿", name: "Tra cứu dược liệu", subs: [{ name: "Dược liệu thông dụng", icon: "🌿" }, { name: "Đinh lăng", icon: "🌿" }, { name: "Actiso", icon: "🍃" }, { name: "Gừng gió", icon: "🌱" }] }
+          ]
+        },
+        {
+          id: "care", label: "Chăm sóc cá nhân", hasAlpha: false,
+          sides: [
+            { id: "intimate", icon: "🧴", name: "Chăm sóc vùng kín", subs: [
+              { name: "Dung dịch vệ sinh phụ nữ", icon: "💧" }, { name: "Băng vệ sinh", icon: "🩹" },
+              { name: "Gel và viên đặt phụ khoa", icon: "💊" }, { name: "Dung dịch vệ sinh nam giới", icon: "🧴" }
+            ]},
+            { id: "oral", icon: "🦷", name: "Chăm sóc răng miệng", subs: [
+              { name: "Chỉ nha khoa", icon: "🧵" }, { name: "Kem đánh răng", icon: "🪥" }, { name: "Bàn chải điện", icon: "⚡" },
+              { name: "Nước súc miệng", icon: "💧" }, { name: "Xịt thơm miệng", icon: "🌿" }
+            ]},
+            { id: "baby", icon: "👶", name: "Chăm sóc mẹ và bé", subs: [{ name: "Tã - bỉm", icon: "🍼" }, { name: "Men vi sinh", icon: "🦠" }, { name: "Bình sữa", icon: "🍼" }] },
+            { id: "diaper", icon: "🧻", name: "Tã - bỉm", subs: [{ name: "Tã cho người lớn", icon: "🧻" }] },
+            { id: "food_drink", icon: "🥤", name: "Thực phẩm - Đồ uống", subs: [{ name: "Nước bù điện giải", icon: "💧" }, { name: "Trà thảo mộc", icon: "🍵" }] },
+            { id: "daily_hygiene", icon: "🧼", name: "Vệ sinh hằng ngày", subs: [{ name: "Khăn ướt", icon: "🧻" }, { name: "Nước rửa tay", icon: "🧴" }] },
+            { id: "essential_oil", icon: "🌿", name: "Tinh dầu & Hương liệu các loại", subs: [{ name: "Tinh dầu tràm", icon: "🌿" }, { name: "Dầu gió", icon: "💧" }] },
+            { id: "beauty_dev", icon: "💆", name: "Thiết bị làm đẹp", subs: [{ name: "Máy rửa mặt", icon: "✨" }, { name: "Máy massage", icon: "💆" }] },
+            { id: "body_treat", icon: "🩹", name: "Hỗ trợ điều trị da cơ thể", subs: [{ name: "Kem bôi sẹo", icon: "🩹" }, { name: "Kem trị nấm da", icon: "🧴" }] }
+          ]
+        },
+        {
+          id: "device", label: "Thiết bị y tế", hasAlpha: false,
+          sides: [
+            { id: "monitor", icon: "⌚", name: "Theo dõi sức khoẻ", subs: [
+              { name: "Máy đo huyết áp", icon: "🩺" }, { name: "Máy, que thử đường huyết", icon: "🩸" }, { name: "Nhiệt kế", icon: "🌡️" },
+              { name: "Que thử thai, rụng trứng", icon: "🧪" }, { name: "Kit xét nghiệm nhanh", icon: "🔬" }, { name: "Máy đo SpO2", icon: "🫁" }
+            ]},
+            { id: "first_aid", icon: "🩹", name: "Sơ cứu, giảm đau tại chỗ", subs: [{ name: "Băng gạc", icon: "🩹" }, { name: "Cồn sát khuẩn", icon: "💧" }] },
+            { id: "protect", icon: "🛡️", name: "Bảo hộ - Phòng ngừa", subs: [{ name: "Khẩu trang y tế", icon: "😷" }, { name: "Găng tay", icon: "🧤" }] },
+            { id: "resp", icon: "🌬️", name: "Hỗ trợ hô hấp, tai mũi họng", subs: [{ name: "Hỗ trợ hô hấp, tai mũi họng", icon: "🌬️" }, { name: "Máy xông khí dung", icon: "💨" }] },
+            { id: "eye_care", icon: "👁️", name: "Chăm sóc mắt", subs: [{ name: "Nước mắt nhân tạo", icon: "💧" }] },
+            { id: "rehab", icon: "🦴", name: "Phục hồi & Giảm đau cơ khớp", subs: [{ name: "Miếng dán giảm đau", icon: "🩹" }] },
+            { id: "ortho", icon: "🦵", name: "Vận động - Chỉnh hình", subs: [{ name: "Đai lưng", icon: "🦴" }, { name: "Nẹp cổ tay", icon: "🩹" }] },
+            { id: "sampling", icon: "🧪", name: "Dụng cụ tiêm & Lấy mẫu", subs: [{ name: "Kim lấy máu", icon: "🩸" }, { name: "Bơm kim tiêm", icon: "💉" }] },
+            { id: "home_dig", icon: "🩺", name: "Chăm sóc tiêu hoá tại nhà", subs: [{ name: "Túi hậu môn nhân tạo", icon: "🩺" }] },
+            { id: "med_tools", icon: "🧰", name: "Dụng cụ y tế", subs: [{ name: "Ống nghe", icon: "🩺" }, { name: "Kéo y tế", icon: "✂️" }] }
+          ]
+        },
+        { id: "vaccine", label: "Tiêm chủng", hasAlpha: false, sides: [{ id: "vac1", icon: "💉", name: "Gói vắc-xin", subs: [{ name: "Gói vắc-xin", icon: "💉" }, { name: "Cúm mùa", icon: "💉" }, { name: "HPV", icon: "🛡️" }, { name: "Viêm gan B", icon: "🩺" }] }] },
+        { id: "health", label: "Bệnh & Góc sức khỏe", isHealthDropdown: true, sides: [] },
+        { id: "stores", label: "Hệ thống nhà thuốc", isStoreTab: true, sides: [] }
+      ];
+
+      const HEALTH_DROPDOWN_ITEMS = [
+        { icon: "📰", label: "Góc sức khỏe", q: "Góc sức khỏe" },
+        { icon: "🎗️", label: "Chuyên trang ung thư", q: "Ung thư" },
+        { icon: "✚", label: "Bệnh thường gặp", q: "Bệnh thường gặp" },
+        { icon: "🏷️", label: "Tin khuyến mại", q: "Khuyến mại" },
+        { icon: "📢", label: "Truyền Thông", q: "Truyền thông" }
+      ];
+
+      const FEATURED_CATEGORIES = [
+        { name: "Thần kinh não", count: "55 sản phẩm", icon: "🧠", tab: "tpcn", side: "bra" },
+        { name: "Vitamin & Khoáng chất", count: "148 sản phẩm", icon: "💊", tab: "tpcn", side: "vit" },
+        { name: "Sinh lý - Nội tiết tố", count: "42 sản phẩm", icon: "⚗️", tab: "tpcn", side: "vit" },
+        { name: "Tim mạch - Huyết áp", count: "23 sản phẩm", icon: "❤️", tab: "device", side: "monitor" },
+        { name: "Miễn dịch - Đề kháng", count: "28 sản phẩm", icon: "🛡️", tab: "tpcn", side: "imm" },
+        { name: "Tiêu hóa", count: "73 sản phẩm", icon: "🩺", tab: "tpcn", side: "dig" },
+        { name: "Chăm sóc da mặt", count: "177 sản phẩm", icon: "✨", tab: "dmy", side: "skin" },
+        { name: "Chăm sóc mẹ và bé", count: "52 sản phẩm", icon: "👶", tab: "care", side: "baby" },
+        { name: "Hỗ trợ làm đẹp", count: "25 sản phẩm", icon: "💎", tab: "tpcn", side: "bea" },
+        { name: "Hỗ trợ tình dục", count: "53 sản phẩm", icon: "💊", tab: "care", side: "intimate" },
+        { name: "Sữa", count: "54 sản phẩm", icon: "🥛", tab: "care", side: "diaper" },
+        { name: "Theo dõi sức khoẻ", count: "71 sản phẩm", icon: "⌚", tab: "device", side: "monitor" }
+      ];
+
+      const FEATURED_BRANDS = [
+        { name: "JpanWell", art: "Blood Pressure +++", offer: "Giảm đến 35%", icon: "🇯🇵" },
+        { name: "VITATREE", art: "Cell Restore", offer: "Giảm đến 20%", icon: "🌿" },
+        { name: "Vitamins For Life", art: "PROSTATE FORT", offer: "Giảm đến 20%", icon: "💊" },
+        { name: "BRAUER", art: "Immunity Support", offer: "Giảm đến 20%", icon: "🇦🇺" },
+        { name: "VITABIOTICS", art: "Feroglobin B12", offer: "Voucher giảm giá 10%", icon: "🇬🇧" }
+      ];
+
+      const FLASH_SLOTS = [
+        { label: "08:00 - 22:00, 23/12", items: [PRODUCTS[10], PRODUCTS[11], PRODUCTS[12], PRODUCTS[13], PRODUCTS[20], PRODUCTS[21]] },
+        { label: "08:00 - 22:00, 24/12", items: [PRODUCTS[0], PRODUCTS[1], PRODUCTS[2], PRODUCTS[3], PRODUCTS[4], PRODUCTS[5]] },
+        { label: "08:00 - 22:00, 25/12", items: [PRODUCTS[27], PRODUCTS[28], PRODUCTS[29], PRODUCTS[30], PRODUCTS[31], PRODUCTS[32]] },
+        { label: "08:00 - 22:00, 26/12", items: [PRODUCTS[6], PRODUCTS[7], PRODUCTS[8], PRODUCTS[9], PRODUCTS[14], PRODUCTS[15]] },
+        { label: "08:00 - 22:00, 27/12", items: [PRODUCTS[16], PRODUCTS[17], PRODUCTS[18], PRODUCTS[19], PRODUCTS[22], PRODUCTS[23]] }
+      ];
+
+      const CHECKUPS = [
+        { icon: "🫁", title: "Nhận biết nguy cơ đợt cấp COPD", prompt: "Đánh giá nguy cơ đợt cấp COPD" },
+        { icon: "🌬️", title: "Đánh giá ảnh hưởng của bệnh hô hấp", prompt: "Đánh giá ảnh hưởng bệnh hô hấp" },
+        { icon: "🧠", title: "Bài kiểm tra trí nhớ và tập trung", prompt: "Kiểm tra trí nhớ và tập trung" }
+      ];
+
+      const SEASONAL_DISEASES = [
+        {
+          id: "tcm",
+          label: "Tay chân miệng",
+          desc: "Tay chân miệng có xu hướng quay lại theo mùa, dễ bùng phát tại trường học và khu vực đông trẻ nhỏ. Trẻ dưới 5 tuổi là nhóm dễ bị ảnh hưởng và có nguy cơ lây lan nhanh.",
+          items: [
+            { ma: "SB01", origin: "Anh", ten: "Gel bôi miệng Aloclair Plus Alliance 8ml", pack: "Tuýp x 8ml", unit: "Tuýp", gia: 185000 },
+            { ma: "SB02", origin: "Anh", ten: "Chai xịt nhiệt miệng, tay chân miệng Aloclair Plus 15ml", pack: "Hộp x 15ml", unit: "Hộp", gia: 240000 },
+            { ma: "SB03", origin: "Việt Nam", ten: "Bột Hapacol 250 DHG giảm đau, hạ sốt (24 gói)", pack: "Hộp 24 Gói x 1g", unit: "Hộp", gia: 47000 },
+            { ma: "SB04", origin: "Singapore", ten: "Nước Súc Miệng Pearlie White Chlor-Rinse Plus (250ml)", pack: "Chai x 250ml", unit: "Chai", gia: 140000, cu: 175000, off: "-20%" }
+          ]
+        },
+        {
+          id: "vnmc",
+          label: "Viêm não mô cầu",
+          desc: "Chủ động tiêm chủng, giữ vệ sinh mũi họng và khai báo sớm khi có sốt cao đột ngột, đau đầu dữ dội.",
+          items: [
+            { ma: "SB03", origin: "Việt Nam", ten: "Bột Hapacol 250 DHG giảm đau, hạ sốt", pack: "Hộp 24 gói", unit: "Hộp", gia: 47000 },
+            { ma: "SB04", origin: "Singapore", ten: "Nước Súc Miệng Pearlie White 250ml", pack: "Chai x 250ml", unit: "Chai", gia: 140000, cu: 175000, off: "-20%" },
+            { ma: "P03", origin: "Việt Nam", ten: "Viên uống hỗ trợ tăng cường sức khỏe đề kháng", pack: "Hộp", unit: "Hộp", gia: 68000 },
+            { ma: "E05", origin: "Nhật Bản", ten: "Nhiệt kế điện tử đo thân nhiệt Fuji DT007", pack: "Cái", unit: "Cái", gia: 69000 }
+          ]
+        },
+        {
+          id: "cum",
+          label: "Cúm",
+          desc: "Bổ sung vitamin C, giữ ấm đường hô hấp, đeo khẩu trang nơi đông người và theo dõi thân nhiệt thường xuyên.",
+          items: [
+            { ma: "SB03", origin: "Việt Nam", ten: "Bột Hapacol 250 DHG giảm đau, hạ sốt", pack: "Hộp 24 gói", unit: "Hộp", gia: 47000 },
+            { ma: "T01", origin: "Pháp", ten: "Viên sủi Berocca Bayer bổ sung vitamin nhóm B", pack: "Tuýp", unit: "Tuýp", gia: 78000 },
+            { ma: "P04", origin: "Hàn Quốc", ten: "SIRO G+ Koreka Hb hỗ trợ hấp thu, tăng đề kháng", pack: "Hộp", unit: "Hộp", gia: 320000, cu: 390000, off: "-18%" },
+            { ma: "E05", origin: "Nhật Bản", ten: "Nhiệt kế điện tử đo thân nhiệt Fuji DT007", pack: "Cái", unit: "Cái", gia: 69000 }
+          ]
+        },
+        {
+          id: "sxh",
+          label: "Sốt xuất huyết",
+          desc: "Bù điện giải đúng cách, hạ sốt theo hướng dẫn dược sĩ (tránh tự ý dùng ibuprofen/aspirin) và xét nghiệm kịp thời.",
+          items: [
+            { ma: "SB03", origin: "Việt Nam", ten: "Bột Hapacol 250 DHG giảm đau, hạ sốt", pack: "Hộp 24 gói", unit: "Hộp", gia: 47000 },
+            { ma: "E05", origin: "Nhật Bản", ten: "Nhiệt kế điện tử đo thân nhiệt Fuji DT007", pack: "Cái", unit: "Cái", gia: 69000 },
+            { ma: "E02", origin: "Nhật Bản", ten: "Máy đo huyết áp bắp tay Omron EZ 7183", pack: "Hộp", unit: "Hộp", gia: 1090000 },
+            { ma: "P02", origin: "Việt Nam", ten: "Viên uống Gặm - Đông Trùng Hạ Thảo", pack: "Hộp", unit: "Hộp", gia: 305000 }
+          ]
+        }
+      ];
+
+      const SHORT_VIDEOS = [
+        "MERS-CoV nguy hiểm ra sao? Triệu chứng và cách phòng ngừa",
+        "Trời đã cuối năm nhưng Nam Bộ vẫn nắng nóng, nguy cơ sốc nhiệt",
+        "Xuất hiện vết bầm tím không rõ nguyên nhân cảnh báo gì?",
+        "Vì sao càng liếm môi, môi càng khô?",
+        "Điều gì xảy ra khi giảm thời gian sử dụng điện thoại trong 3 tuần?",
+        "Sưởi ấm ngày rét: Làm sao để ấm mà vẫn an toàn?"
+      ];
+
+      const HEALTH_TOPICS = ["Dinh dưỡng", "Phòng chữa bệnh", "Người cao tuổi", "Khỏe đẹp", "Mẹ và bé", "Giới tính", "Tin tức khuyến mại", "Tin tức sức khỏe"];
+      const HEALTH_NEWS = [
+        { tag: "Tin tức & Sự kiện", title: "LONG CHÂU VINH DỰ ĐỒNG HÀNH CÙNG HỘI HEN – DỊ ỨNG – MIỄN DỊCH LÂM SÀNG TP.HCM..." },
+        { tag: "Truyền thông", title: "Long Châu cùng 8 tập đoàn dược hàng đầu, Gene Solutions và các đối tác y tế phát động chương..." },
+        { tag: "Tin tức sức khỏe", title: "\"Bác sĩ ngay đây, An tâm từ đây!\": Long Châu và Hội Thầy thuốc trẻ Việt Nam đưa bác sĩ đến gần..." },
+        { tag: "Truyền thông", title: "Long Châu, Quỹ Hope và các đối tác dược phẩm khởi động chương trình \"San sẻ gánh nặng vi..." },
+        { tag: "Truyền thông", title: "CÙNG LONG CHÂU & BOEHRINGER INGELHEIM CHỦ ĐỘNG TẦM SOÁT SỚM BỆNH THẬN MẠN" }
+      ];
+
+      const DISEASE_GROUPS = [
+        { title: "BỆNH NAM GIỚI", items: ["Loãng xương ở nam", "Di tinh, mộng tinh", "Hẹp bao quy đầu", "Yếu sinh lý"] },
+        { title: "BỆNH NỮ GIỚI", items: ["Hội chứng tiền kinh nguyệt", "Hội chứng tiền mãn kinh", "Chậm kinh", "Mắt kính"] },
+        { title: "BỆNH NGƯỜI GIÀ", items: ["Alzheimer", "Parkinson", "Parkinson thứ phát", "Đục thủy tinh thể ở người già"] },
+        { title: "BỆNH TRẺ EM", items: ["Bại não trẻ em", "Tự kỷ", "Uốn ván", "Tắc ruột sơ sinh"] }
+      ];
+
+      const DISEASE_SEASONS = [
+        { title: "BỆNH MÙA ĐÔNG XUÂN", items: ["Cúm mùa", "Viêm họng cấp", "Viêm phế quản", "Khô da nứt nẻ"] },
+        { title: "BỆNH MÙA HÈ", items: ["Sốt xuất huyết", "Tay chân miệng", "Say nắng, sốc nhiệt", "Tiêu chảy cấp"] },
+        { title: "BỆNH GIAO MÙA", items: ["Viêm mũi dị ứng", "Hen phế quản", "Đau mắt đỏ", "Sốt siêu vi"] },
+        { title: "BỆNH TRUYỀN NHIỄM", items: ["Thủy đậu", "Quai bị", "Sởi", "Zona thần kinh"] }
+      ];
+
+      const STORES = [
+        "24 Hùng Vương, P. Thuận Hóa, TP. Huế (Đối diện Chợ An Cựu)",
+        "20 Nguyễn Thị Minh Khai, P. Thành Vinh, Nghệ An",
+        "290 Đường QL1A, P. Giá Rai, Cà Mau"
+      ];
+
+      let activeTabId = null;
+      let activeSideId = null;
+      let activeSubName = "";
+      let activeLetter = "";
+      let activeSlot = 0;
+      let activeSeason = SEASONAL_DISEASES[0].id;
+      let activeTopic = HEALTH_TOPICS[0];
+      let dzMode = "group";
+      let sortMode = "best";
+      const cart = new Map();
+      let lastInvoice = null;
+      let currentCatalogList = PRODUCTS.slice();
+
+      const detailModal = new bootstrap.Modal(document.getElementById("productDetailModal"));
+      const loginModal = new bootstrap.Modal(document.getElementById("loginModal"));
+      const aiModal = new bootstrap.Modal(document.getElementById("aiModal"));
+
+      // GitHub Pages: giỏ theo tab. Chỉ lưu mã và số lượng, lấy giá từ danh mục.
+      const cartEl = (id) => document.getElementById(id);
+      const cartDialog = cartEl("posCart");
+      const cartKey = "qlnt.cart.v1";
+      const cartCatalog = new Map();
+      for (const p of [...PRODUCTS, ...SEASONAL_DISEASES.flatMap(s => s.items)]) {
+        if (!cartCatalog.has(p.ma)) cartCatalog.set(p.ma, p);
+      }
+      const money = value => value.toLocaleString("vi-VN") + "đ";
+      const validQty = n => Number.isInteger(n) && n >= 1 && n <= 999;
+      let noticeTimer;
+
+      function restoreCart() {
+        try {
+          const items = JSON.parse(sessionStorage.getItem(cartKey) || "[]");
+          if (Array.isArray(items)) {
+            for (const row of items) {
+              if (row && cartCatalog.has(row.ma) && validQty(row.qty)) cart.set(row.ma, row.qty);
+            }
+          }
+        } catch { /* Vẫn cho phép dùng giỏ trong bộ nhớ nếu không có bộ nhớ phiên. */ }
+      }
+
+      function syncCart() {
+        cartEl("cartCount").textContent = [...cart.values()].reduce((sum, qty) => sum + qty, 0);
+        try {
+          if (cart.size) sessionStorage.setItem(cartKey, JSON.stringify([...cart].map(([ma, qty]) => ({ ma, qty }))));
+          else sessionStorage.removeItem(cartKey);
+        } catch { /* Chế độ riêng tư có thể chặn lưu dữ liệu. */ }
+      }
+
+      function addToCart(item) {
+        if (!item || !cartCatalog.has(item.ma)) return;
+        const qty = (cart.get(item.ma) || 0) + 1;
+        if (validQty(qty)) {
+          cart.set(item.ma, qty);
+          syncCart();
+        }
+        clearTimeout(noticeTimer);
+        cartEl("posNotice").textContent = validQty(qty)
+          ? `Đã thêm vào giỏ: ${item.ten} (×${qty})` : "Tối đa 999 đơn vị mỗi sản phẩm.";
+        noticeTimer = setTimeout(() => { cartEl("posNotice").textContent = ""; }, 2200);
+      }
+
+      function orderSummary() {
+        const items = [...cart].map(([ma, qty]) => {
+          const p = cartCatalog.get(ma);
+          return { ma, qty, name: p.ten, unit: p.dvt || p.unit, price: p.gia, amount: qty * p.gia };
+        });
+        return { items, total: items.reduce((sum, line) => sum + line.amount, 0) };
+      }
+
+      function buildLine(line, receipt) {
+        const row = cartEl("posRow").content.firstElementChild.cloneNode(true);
+        row.dataset.code = line.ma;
+        row.querySelector("strong").textContent = line.name;
+        row.querySelector(".pos-meta").textContent = `${line.ma} · ${money(line.price)} / ${line.unit}`;
+        row.querySelector("b").textContent = money(line.amount);
+        if (receipt) {
+          row.querySelector(".pos-qty").textContent = `${line.qty} ${line.unit} × ${money(line.price)}`;
+          row.querySelector(".pos-remove").remove();
+        } else {
+          const qty = row.querySelector("input");
+          qty.value = line.qty;
+          qty.setAttribute("aria-label", "Số lượng " + line.name);
+          const minus = row.querySelector("[data-action=minus]");
+          const plus = row.querySelector("[data-action=plus]");
+          minus.disabled = line.qty === 1;
+          plus.disabled = line.qty === 999;
+          minus.setAttribute("aria-label", "Giảm số lượng " + line.name);
+          plus.setAttribute("aria-label", "Tăng số lượng " + line.name);
+          row.querySelector(".pos-remove").setAttribute("aria-label", "Xóa " + line.name);
+        }
+        return row;
+      }
+
+      function cartHint() {
+        const invalid = cartEl("posLines").querySelector("input:invalid");
+        cartEl("posConfirm").disabled = !!invalid || !cart.size;
+        cartEl("posNote").textContent = invalid ? "Nhập số lượng nguyên từ 1 đến 999 hoặc chọn Xóa."
+          : "Đơn mô phỏng, không thu tiền và không trừ tồn kho theo lô.";
+      }
+
+      function renderCart(receipt = null) {
+        const { items, total } = receipt || orderSummary();
+        const count = items.reduce((n, line) => n + line.qty, 0);
+        cartEl("posTitle").textContent = receipt ? "Hóa đơn mô phỏng" : "Giỏ hàng";
+        cartEl("posInfo").textContent = receipt ? receipt.id + " · " + receipt.date : count + " sản phẩm";
+        const lines = cartEl("posLines");
+        lines.replaceChildren(...items.map(line => buildLine(line, receipt)));
+        if (!items.length) {
+          const blank = document.createElement("li");
+          blank.className = "pos-blank";
+          blank.textContent = "Giỏ hàng đang trống. Bấm Chọn mua để thêm sản phẩm.";
+          lines.append(blank);
+        }
+        cartEl("posLabel").textContent = receipt ? "Tổng cộng" : "Tạm tính";
+        cartEl("posTotal").textContent = money(total);
+        cartEl("posConfirm").hidden = Boolean(receipt);
+        cartHint();
+        cartEl("posPrintBtn").hidden = !receipt;
+        cartEl("posBack").textContent = receipt ? "Đóng" : "Tiếp tục chọn";
+      }
+
+      function openCart() {
+        renderCart();
+        cartDialog.showModal();
+        cartEl("posLines").scrollTop = 0;
+      }
+
+      cartEl("posLines").addEventListener("click", e => {
+        const button = e.target.closest("button[data-action]");
+        if (!button) return;
+        const row = button.closest("li");
+        const code = row.dataset.code;
+        const action = button.dataset.action;
+        if (action === "remove") {
+          cart.delete(code);
+        } else {
+          const value = cart.get(code) + (action === "plus" ? 1 : -1);
+          if (!validQty(value)) return;
+          cart.set(code, value);
+        }
+        syncCart();
+        const index = [...row.parentElement.children].indexOf(row);
+        renderCart();
+        const rows = cartEl("posLines").children;
+        const newRow = rows[Math.min(index, rows.length - 1)];
+        const refocus = newRow.querySelector(`[data-action="${action}"]:enabled`) || newRow.querySelector("input");
+        (refocus || cartEl("posBack")).focus({ preventScroll: true });
+      });
+
+      cartEl("posLines").addEventListener("input", e => {
+        if (!e.target.matches("input")) return;
+        const row = e.target.closest("li");
+        const code = row.dataset.code;
+        const n = Number(e.target.value);
+        const valid = /^[1-9]\d{0,2}$/.test(e.target.value);
+        e.target.setAttribute("aria-invalid", String(!valid));
+        if (valid) {
+          cart.set(code, n);
+          row.querySelector("b").textContent = money(cartCatalog.get(code).gia * n);
+          row.querySelector("[data-action=minus]").disabled = n === 1;
+          row.querySelector("[data-action=plus]").disabled = n === 999;
+          syncCart();
+          cartEl("posInfo").textContent = cartEl("cartCount").textContent + " sản phẩm";
+          cartEl("posTotal").textContent = money(orderSummary().total);
+        }
+        cartHint();
+      });
+
+      function confirmCart() {
+        if (!cartDialog.open || !cart.size || cartEl("posConfirm").disabled) return;
+        const now = new Date();
+        lastInvoice = { ...orderSummary(), id: "HD-" + now.getTime(), date: now.toLocaleString("vi-VN") };
+        cart.clear();
+        syncCart();
+        cartEl("checkoutStatus").textContent = `Đã tạo ${lastInvoice.id} · ${money(lastInvoice.total)}`;
+        cartEl("btnPrintInvoice").disabled = false;
+        renderCart(lastInvoice);
+        cartEl("posLines").scrollTop = 0;
+        cartEl("posPrintBtn").focus();
+      }
+
+      function printInvoice() {
+        if (!lastInvoice) return;
+        const paper = cartEl("posPrint");
+        const heading = document.createElement("h2");
+        heading.textContent = "QLNHATHUOC · Hóa đơn mô phỏng";
+        const info = document.createElement("p");
+        info.textContent = lastInvoice.id + " · " + lastInvoice.date;
+        const lines = document.createElement("ul");
+        lines.className = "pos-lines";
+        lines.append(...lastInvoice.items.map(x => buildLine(x, true)));
+        const total = document.createElement("div");
+        total.className = "pos-total";
+        total.textContent = "Tổng cộng: " + money(lastInvoice.total);
+        paper.replaceChildren(heading, info, lines, total);
+        document.body.classList.add("printing-pos");
+        try { window.print(); }
+        finally { document.body.classList.remove("printing-pos"); paper.replaceChildren(); }
+      }
+
+      function resetSale() {
+        cart.clear();
+        syncCart();
+        lastInvoice = null;
+        cartEl("btnPrintInvoice").disabled = true;
+        cartEl("checkoutStatus").textContent = "";
+        cartEl("posNotice").textContent = "";
+        cartEl("posTotal").textContent = money(0);
+        cartEl("posInfo").textContent = "";
+        cartEl("posLines").replaceChildren();
+        if (cartDialog.open) cartDialog.close();
+      }
+
+      restoreCart();
+      syncCart();
+      ["headerCartBtn", "btnCheckoutFefo", "btnQuickCheckout"].forEach(id => {
+        cartEl(id).addEventListener("click", openCart);
+        cartEl(id).setAttribute("aria-haspopup", "dialog");
+      });
+      cartEl("posBack").addEventListener("click", () => cartDialog.close());
+      cartEl("posClose").addEventListener("click", () => cartDialog.close());
+      cartEl("posConfirm").addEventListener("click", confirmCart);
+      cartEl("posPrintBtn").addEventListener("click", printInvoice);
+      cartEl("btnPrintInvoice").addEventListener("click", printInvoice);
+
+      function openDetail(product) {
+        document.getElementById("pdBreadcrumb").textContent = `Trang chủ / ${product.sub} / ${product.ten}`;
+        document.getElementById("pdName").textContent = product.ten;
+        document.getElementById("pdMainImage").textContent = product.ten;
+        document.getElementById("pdBrandLine").textContent = `${product.origin} • Thương hiệu: ${product.brand}`;
+        document.getElementById("pdPrice").textContent = `${product.gia.toLocaleString("vi-VN")}đ / ${product.dvt}`;
+        document.getElementById("pdOldPrice").textContent = product.cu ? `${product.cu.toLocaleString("vi-VN")}đ` : "";
+        document.getElementById("pdMeta").textContent = `${product.ma} • Quy cách: ${product.dvt} • Đối tượng: ${(product.aud || []).join(", ")}`;
+        document.getElementById("pdDesc").textContent = `Sản phẩm ${product.ten} (${product.brand}) thuộc danh mục ${product.sub}, quản lý lô FEFO và tư vấn chuẩn GPP.`;
+        document.getElementById("pdBuyBtn").onclick = () => { addToCart(product); detailModal.hide(); };
+        document.getElementById("pdStoreBtn").onclick = () => { detailModal.hide(); showStoreTab(true); };
+        const related = PRODUCTS.filter((x) => x.ma !== product.ma && (x.tab === product.tab || x.sub === product.sub)).slice(0, 5);
+        renderCardList(document.getElementById("pdRelatedGrid"), related);
+        detailModal.show();
+      }
+
+      function renderCardList(targetEl, list) {
+        targetEl.innerHTML = list.map((p) => `
+          <article class="lc-card" data-ma="${p.ma}">
+            ${p.giam ? `<span class="lc-badge-discount">-${p.giam}%</span>` : ""}
+            <div>
+              <div class="fw-bold small mt-3">${p.ten}</div>
+              <div class="text-muted" style="font-size:11.5px;">${p.origin} • ${p.sub}</div>
+            </div>
+            <div>
+              <div class="lc-price">${p.gia.toLocaleString("vi-VN")}đ / ${p.dvt}</div>
+              ${p.cu ? `<div class="lc-price-old">${p.cu.toLocaleString("vi-VN")}đ</div>` : ""}
+              ${p.promo ? `<span class="lc-promo-tag">${p.promo}</span>` : ""}
+              <button type="button" class="btn btn-outline-primary btn-sm w-100 mt-2" data-add="${p.ma}">Chọn mua</button>
+            </div>
+          </article>
+        `).join("");
+
+        targetEl.querySelectorAll(".lc-card").forEach((card) => {
+          card.addEventListener("click", (e) => {
+            if (e.target.closest("[data-add]")) return;
+            const item = PRODUCTS.find((x) => x.ma === card.dataset.ma);
+            if (item) openDetail(item);
+          });
+        });
+
+        targetEl.querySelectorAll("[data-add]").forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const item = PRODUCTS.find((x) => x.ma === btn.dataset.add);
+            if (item) addToCart(item);
+          });
+        });
+      }
+
+      function applyFiltersAndSort() {
+        const checkedAud = Array.from(document.querySelectorAll(".flt-aud:checked")).map((i) => i.value);
+        const priceRange = (document.querySelector("input[name='priceRange']:checked") || {}).value || "all";
+
+        let list = currentCatalogList.filter((p) => {
+          const audOk = checkedAud.includes("all") || checkedAud.length === 0 || (p.aud || []).some((a) => checkedAud.includes(a));
+          let priceOk = true;
+          if (priceRange === "under100") priceOk = p.gia < 100000;
+          else if (priceRange === "100to300") priceOk = p.gia >= 100000 && p.gia <= 300000;
+          else if (priceRange === "over300") priceOk = p.gia > 300000;
+          return audOk && priceOk;
+        });
+
+        if (sortMode === "asc") list = list.slice().sort((a, b) => a.gia - b.gia);
+        if (sortMode === "desc") list = list.slice().sort((a, b) => b.gia - a.gia);
+
+        document.getElementById("filteredCountLabel").textContent = `${list.length} sản phẩm`;
+        renderCardList(document.getElementById("filteredProductGrid"), list.length ? list : currentCatalogList);
+      }
+
+      function activateCatalog(title, breadcrumb, list) {
+        currentCatalogList = list.length ? list : PRODUCTS;
+        document.getElementById("breadcrumbBar").textContent = breadcrumb;
+        document.getElementById("catalogHeading").textContent = title;
+        document.getElementById("mainProductGrid").classList.add("d-none");
+        document.getElementById("categoryFilterLayout").classList.remove("d-none");
+        applyFiltersAndSort();
+      }
+
+      function showStoreTab(show) {
+        document.getElementById("homeView").classList.toggle("d-none", show);
+        document.getElementById("storeSystemView").classList.toggle("d-none", !show);
+        document.getElementById("megaMenuPanel").classList.add("d-none");
+        document.getElementById("healthDropdownMenu").classList.add("d-none");
+      }
+
+      function closeHealthDropdown() {
+        document.getElementById("healthDropdownMenu").classList.add("d-none");
+      }
+
+      function openHealthDropdown(anchorBtn) {
+        const menu = document.getElementById("healthDropdownMenu");
+        menu.innerHTML = HEALTH_DROPDOWN_ITEMS.map((item) => `
+          <button type="button" class="lc-dropdown-item" data-hq="${item.q}"><span>${item.icon}</span><span>${item.label}</span></button>
+        `).join("");
+        const rect = anchorBtn.getBoundingClientRect();
+        menu.style.top = `${rect.bottom + 6}px`;
+        menu.style.left = `${Math.max(12, Math.min(rect.left, window.innerWidth - 252))}px`;
+        menu.classList.remove("d-none");
+        menu.querySelectorAll("[data-hq]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            closeHealthDropdown();
+            showStoreTab(false);
+            activateCatalog(btn.dataset.hq, `Trang chủ / ${btn.dataset.hq}`, PRODUCTS.slice(0, 12));
+          });
+        });
+      }
+
+      function getContextProducts(tabId, sideId, subName, letter) {
+        let list = PRODUCTS.filter((p) => !tabId || p.tab === tabId);
+        if (sideId) {
+          const s = list.filter((p) => p.side === sideId);
+          if (s.length) list = s;
+        }
+        if (subName && subName !== "Xem thêm" && subName !== "Dược liệu thông dụng") {
+          const m = list.filter((p) => p.sub.toLowerCase().includes(subName.toLowerCase()));
+          if (m.length) list = m;
+        }
+        if (letter) {
+          const l = list.filter((p) => p.ten.toUpperCase().startsWith(letter));
+          if (l.length) list = l;
+        }
+        return list.length ? list : PRODUCTS.slice(0, 5);
+      }
+
+      function renderMegaMenu(tab) {
+        const panel = document.getElementById("megaMenuPanel");
+        if (!tab || tab.isStoreTab || tab.isHealthDropdown) {
+          panel.classList.add("d-none");
+          return;
+        }
+        panel.classList.remove("d-none");
+
+        const sideList = document.getElementById("megaSideList");
+        const curSide = tab.sides.find((s) => s.id === activeSideId) || tab.sides[0];
+        activeSideId = curSide ? curSide.id : null;
+
+        sideList.innerHTML = tab.sides.map((s) => `
+          <button type="button" class="${s.id === activeSideId ? "active" : ""}" data-side="${s.id}">
+            <span>${s.icon}</span><span>${s.name}</span>
+          </button>
+        `).join("");
+        sideList.querySelectorAll("[data-side]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            activeSideId = btn.dataset.side;
+            activeSubName = "";
+            renderMegaMenu(tab);
+          });
+        });
+
+        const subGrid = document.getElementById("megaSubcatGrid");
+        const subs = curSide ? curSide.subs : [];
+        subGrid.innerHTML = subs.map((s) => `
+          <button type="button" class="lc-subcat-tile ${s.name === activeSubName ? "active" : ""}" data-sub="${s.name}">
+            <span>${s.icon}</span><span>${s.name}</span>
+          </button>
+        `).join("");
+        subGrid.querySelectorAll("[data-sub]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            activeSubName = btn.dataset.sub;
+            const list = getContextProducts(tab.id, activeSideId, activeSubName, activeLetter);
+            renderCardList(document.getElementById("megaBestSellers"), list.slice(0, 5));
+            showStoreTab(false);
+            activateCatalog(activeSubName, `Trang chủ / ${tab.label} / ${activeSubName}`, list);
+          });
+        });
+
+        const herbBox = document.getElementById("megaHerbBox");
+        herbBox.classList.toggle("d-none", !tab.hasHerb);
+        if (tab.hasHerb) {
+          const hg = document.getElementById("megaHerbGrid");
+          hg.innerHTML = HERBS.map((h) => `<button type="button" class="lc-herb-btn" data-h="${h}">${h}</button>`).join("");
+          hg.querySelectorAll("[data-h]").forEach((hb) => {
+            hb.addEventListener("click", () => {
+              panel.classList.add("d-none");
+              showStoreTab(false);
+              activateCatalog(`Dược liệu: ${hb.dataset.h}`, `Trang chủ / Thuốc / Dược liệu / ${hb.dataset.h}`, PRODUCTS.filter((x) => x.tab === "thuoc"));
+            });
+          });
+        }
+
+        const alphaWrap = document.getElementById("megaAlphaWrap");
+        alphaWrap.classList.toggle("d-none", !tab.hasAlpha);
+        if (tab.hasAlpha) {
+          const bar = document.getElementById("megaAlphaBar");
+          bar.innerHTML = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map((ch) =>
+            `<button type="button" class="lc-alpha-btn ${ch === activeLetter ? "active" : ""}" data-ch="${ch}">${ch}</button>`
+          ).join("");
+          bar.querySelectorAll("[data-ch]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              activeLetter = btn.dataset.ch;
+              renderCardList(document.getElementById("megaBestSellers"), getContextProducts(tab.id, activeSideId, activeSubName, activeLetter).slice(0, 5));
+            });
+          });
+        }
+
+        const best = getContextProducts(tab.id, activeSideId, activeSubName, activeLetter);
+        document.getElementById("megaBestHeading").textContent = activeSubName ? `Bán chạy: ${activeSubName}` : "Bán chạy nhất";
+        renderCardList(document.getElementById("megaBestSellers"), best.slice(0, 5));
+      }
+
+      function renderTopTabs() {
+        const bar = document.getElementById("topNavTabs");
+        bar.innerHTML = MEGA_DATA.map((t) => `
+          <button type="button" class="lc-nav-item ${t.id === activeTabId ? "active" : ""}" data-tab="${t.id}">
+            ${t.label} ${t.isStoreTab || t.isHealthDropdown ? "" : "⌄"}
+          </button>
+        `).join("");
+        bar.querySelectorAll("[data-tab]").forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const tab = MEGA_DATA.find((x) => x.id === btn.dataset.tab);
+            if (!tab) return;
+            if (tab.isHealthDropdown) {
+              document.getElementById("megaMenuPanel").classList.add("d-none");
+              const menu = document.getElementById("healthDropdownMenu");
+              if (activeTabId === tab.id && !menu.classList.contains("d-none")) { closeHealthDropdown(); return; }
+              activeTabId = tab.id;
+              renderTopTabs();
+              openHealthDropdown(btn);
+              return;
+            }
+            closeHealthDropdown();
+            if (tab.isStoreTab) { activeTabId = tab.id; renderTopTabs(); showStoreTab(true); return; }
+            showStoreTab(false);
+            if (activeTabId === tab.id && !document.getElementById("megaMenuPanel").classList.contains("d-none")) {
+              document.getElementById("megaMenuPanel").classList.add("d-none");
+              return;
+            }
+            activeTabId = tab.id;
+            activeSideId = tab.sides[0] ? tab.sides[0].id : null;
+            activeSubName = "";
+            renderTopTabs();
+            renderMegaMenu(tab);
+            activateCatalog(tab.label, `Trang chủ / ${tab.label}`, getContextProducts(tab.id, "", "", ""));
+          });
+        });
+      }
+
+      function renderFlashSale() {
+        const slotsEl = document.getElementById("fsSlots");
+        slotsEl.innerHTML = FLASH_SLOTS.map((s, i) => `
+          <button type="button" class="fs-slot ${i === activeSlot ? "active" : ""}" data-i="${i}">${s.label}<br><span>Sắp diễn ra</span></button>
+        `).join("");
+        slotsEl.querySelectorAll("[data-i]").forEach((b) => b.addEventListener("click", () => { activeSlot = Number(b.dataset.i); renderFlashSale(); }));
+
+        const grid = document.getElementById("fsGrid");
+        const items = FLASH_SLOTS[activeSlot].items;
+        grid.innerHTML = items.map((p) => `
+          <article class="fs-card" data-ma="${p.ma}">
+            <div>
+              <div class="fs-top"><span>${p.origin}</span><span class="fs-off">-${p.giam || 15}%</span></div>
+              <div class="fs-thumb my-2">${p.ten}</div>
+              <div class="fw-bold small">${p.ten}</div>
+              <div class="fw-bold text-primary small mt-1">${p.gia.toLocaleString("vi-VN")}đ / ${p.dvt}</div>
+              ${p.cu ? `<div class="text-muted text-decoration-line-through" style="font-size:11px;">${p.cu.toLocaleString("vi-VN")}đ</div>` : ""}
+              <span class="fs-pill mt-1">Ưu đãi cực sốc</span>
+            </div>
+            <button type="button" class="btn btn-outline-primary btn-sm w-100">Xem chi tiết</button>
+          </article>
+        `).join("");
+        grid.querySelectorAll(".fs-card").forEach((c) => c.addEventListener("click", () => {
+          const item = PRODUCTS.find((x) => x.ma === c.dataset.ma);
+          if (item) openDetail(item);
+        }));
+      }
+
+      function renderFeaturedBlocks() {
+        const catGrid = document.getElementById("featuredCatGrid");
+        catGrid.innerHTML = FEATURED_CATEGORIES.map((c) => `
+          <div class="cat-featured-card" data-tab="${c.tab}" data-side="${c.side}" data-name="${c.name}">
+            <div class="fs-3 mb-1">${c.icon}</div>
+            <div class="fw-bold small">${c.name}</div>
+            <div class="text-muted" style="font-size:11.5px;">${c.count}</div>
+          </div>
+        `).join("");
+        catGrid.querySelectorAll(".cat-featured-card").forEach((el) => el.addEventListener("click", () => {
+          showStoreTab(false);
+          activateCatalog(el.dataset.name, `Trang chủ / ${el.dataset.name}`, getContextProducts(el.dataset.tab, el.dataset.side, "", ""));
+        }));
+
+        const brandGrid = document.getElementById("featuredBrandGrid");
+        brandGrid.innerHTML = FEATURED_BRANDS.map((b) => `
+          <div class="brand-card" data-brand="${b.name}">
+            <div class="brand-art">${b.icon} ${b.art}</div>
+            <div class="fw-bold">${b.name}</div>
+            <div class="text-primary small fw-semibold">${b.offer}</div>
+          </div>
+        `).join("");
+        brandGrid.querySelectorAll(".brand-card").forEach((el) => el.addEventListener("click", () => {
+          const q = el.dataset.brand.toLowerCase();
+          const list = PRODUCTS.filter((p) => p.brand.toLowerCase().includes(q) || p.ten.toLowerCase().includes(q));
+          showStoreTab(false);
+          activateCatalog(`Thương hiệu ${el.dataset.brand}`, `Trang chủ / Thương hiệu / ${el.dataset.brand}`, list.length ? list : PRODUCTS.slice(0, 6));
+        }));
+
+        document.getElementById("hcGrid").innerHTML = CHECKUPS.map((c) => `
+          <div class="hc-card">
+            <div class="fs-3">${c.icon}</div>
+            <div><div class="fw-bold small">${c.title}</div><button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" data-hc="${c.prompt}">Bắt đầu</button></div>
+          </div>
+        `).join("");
+        document.querySelectorAll("[data-hc]").forEach((b) => b.addEventListener("click", () => openAi(b.dataset.hc)));
+      }
+
+      function renderSeasonal() {
+        const cur = SEASONAL_DISEASES.find((x) => x.id === activeSeason) || SEASONAL_DISEASES[0];
+        const tabs = document.getElementById("sbTabs");
+        tabs.innerHTML = SEASONAL_DISEASES.map((s) => `<button type="button" class="sb-tab ${s.id === cur.id ? "active" : ""}" data-s="${s.id}">${s.label}</button>`).join("");
+        tabs.querySelectorAll("[data-s]").forEach((b) => b.addEventListener("click", () => { activeSeason = b.dataset.s; renderSeasonal(); }));
+
+        document.getElementById("sbTitle").textContent = cur.label;
+        document.getElementById("sbDesc").textContent = cur.desc;
+        document.getElementById("sbAiBtn").onclick = () => openAi(`Giải pháp phòng và xử trí ${cur.label}`);
+
+        document.getElementById("sbProducts").innerHTML = cur.items.map((p) => `
+          <article class="sb-card">
+            <div>
+              <div class="d-flex justify-content-between align-items-center small mb-1">
+                <span class="fw-semibold text-muted">${p.origin}</span>
+                ${p.off ? `<span class="badge text-bg-danger">${p.off}</span>` : ""}
+              </div>
+              <div class="sb-thumb mb-2">${p.ten}</div>
+              <div class="fw-bold small">${p.ten}</div>
+              <div class="fw-bold text-primary small mt-1">${Number(p.gia).toLocaleString("vi-VN")}đ / ${p.unit}</div>
+              ${p.cu ? `<div class="text-muted text-decoration-line-through small">${Number(p.cu).toLocaleString("vi-VN")}đ</div>` : ""}
+              <span class="badge text-bg-light border mt-1">${p.pack}</span>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm rounded-pill w-100 fw-bold" data-sb="${p.ma}">Chọn mua</button>
+          </article>
+        `).join("");
+        document.querySelectorAll("[data-sb]").forEach((b) => b.addEventListener("click", () => {
+          const item = cur.items.find((x) => x.ma === b.dataset.sb);
+          if (item) addToCart(item);
+        }));
+      }
+
+      function renderVideos() {
+        document.getElementById("vidGrid").innerHTML = SHORT_VIDEOS.map((t) => `
+          <div class="vid-card" data-vid="${t}">
+            <div class="vid-poster"><span class="vid-badge">VIDEO</span><span>${t}</span></div>
+            <div class="p-2 small fw-semibold">${t}</div>
+          </div>
+        `).join("");
+        document.querySelectorAll("[data-vid]").forEach((el) => el.addEventListener("click", () => openAi(`Tóm tắt video sức khỏe: ${el.dataset.vid}`)));
+      }
+
+      function renderHealthNews() {
+        const chips = document.getElementById("hpChips");
+        chips.innerHTML = HEALTH_TOPICS.map((t) => `<button type="button" class="hp-chip ${t === activeTopic ? "active" : ""}" data-t="${t}">${t}</button>`).join("");
+        chips.querySelectorAll("[data-t]").forEach((b) => b.addEventListener("click", () => { activeTopic = b.dataset.t; renderHealthNews(); }));
+
+        document.getElementById("hpList").innerHTML = HEALTH_NEWS.map((n) => `
+          <div class="hp-row" data-news="${n.title}">
+            <div class="hp-thumb">GPP</div>
+            <div><div class="text-muted small">${n.tag}</div><div class="small fw-semibold">${n.title}</div></div>
+          </div>
+        `).join("");
+        document.querySelectorAll("[data-news]").forEach((r) => r.addEventListener("click", () => openAi(`Chi tiết bài viết: ${r.dataset.news}`)));
+      }
+
+      function renderDiseases() {
+        const list = dzMode === "group" ? DISEASE_GROUPS : DISEASE_SEASONS;
+        document.getElementById("dzGrid").innerHTML = list.map((d) => `
+          <div class="dz-card">
+            <div class="dz-banner">${d.title}</div>
+            <div class="fw-bold small mb-2">${d.title}</div>
+            <ul class="list-unstyled small text-muted vstack gap-1 mb-2">${d.items.map((it) => `<li>• ${it}</li>`).join("")}</ul>
+            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" data-dz="${d.title}">Tìm hiểu thêm &gt;</button>
+          </div>
+        `).join("");
+        document.querySelectorAll("[data-dz]").forEach((b) => b.addEventListener("click", () => openAi(`Tra cứu nhóm bệnh: ${b.dataset.dz}`)));
+      }
+
+      function openAi(prompt) {
+        const hist = document.getElementById("aiHistory");
+        hist.innerHTML += `<div class="p-2 rounded-3 bg-light small"><b>Bạn:</b> ${prompt}</div>`;
+        hist.innerHTML += `<div class="p-2 rounded-3 bg-primary-subtle small"><b>Dược sĩ AI:</b> Đã ghi nhận "${prompt}". Vui lòng đối chiếu hướng dẫn sử dụng và lô FEFO tại quầy.</div>`;
+        aiModal.show();
+      }
+
+      function renderStores(filter = "") {
+        const f = filter.trim().toLowerCase();
+        const rows = STORES.filter((s) => !f || s.toLowerCase().includes(f));
+        document.getElementById("storeList").innerHTML = rows.map((addr) => `<div class="border rounded-3 p-2 small"><b>Nhà thuốc GPP:</b> ${addr}</div>`).join("");
+      }
+
+      document.addEventListener("click", (e) => {
+        if (!document.getElementById("megaNavBar").contains(e.target) && !document.getElementById("healthDropdownMenu").contains(e.target)) {
+          document.getElementById("megaMenuPanel").classList.add("d-none");
+          closeHealthDropdown();
+        }
+      });
+
+      document.querySelectorAll(".flt-aud").forEach((cb) => cb.addEventListener("change", applyFiltersAndSort));
+      document.querySelectorAll("input[name='priceRange']").forEach((r) => r.addEventListener("change", applyFiltersAndSort));
+      document.querySelectorAll(".sort-btn").forEach((btn) => btn.addEventListener("click", () => {
+        sortMode = btn.dataset.sort;
+        document.querySelectorAll(".sort-btn").forEach((b) => b.className = `btn btn-sm rounded-pill sort-btn ${b.dataset.sort === sortMode ? "btn-primary" : "btn-outline-secondary"}`);
+        applyFiltersAndSort();
+      }));
+      document.getElementById("btnResetFilters").addEventListener("click", () => {
+        document.querySelectorAll(".flt-aud").forEach((cb, i) => cb.checked = i === 0);
+        document.querySelector("input[name='priceRange'][value='all']").checked = true;
+        sortMode = "best";
+        applyFiltersAndSort();
+      });
+
+      document.querySelectorAll(".dz-mode-btn").forEach((b) => b.addEventListener("click", () => {
+        dzMode = b.dataset.mode;
+        document.querySelectorAll(".dz-mode-btn").forEach((x) => x.classList.toggle("active", x.dataset.mode === dzMode));
+        renderDiseases();
+      }));
+
+      document.getElementById("vidAllBtn").addEventListener("click", () => openAi("Danh sách video ngắn sức khỏe nổi bật"));
+      document.getElementById("hpAllBtn").addEventListener("click", () => openAi("Tất cả bài viết Góc sức khỏe"));
+      document.getElementById("hpFeatureCard").addEventListener("click", () => openAi("Cảnh giác thủ đoạn lừa đảo mạo danh dược sĩ & nhà thuốc"));
+      document.getElementById("dzAllBtn").addEventListener("click", () => openAi("Tra cứu toàn bộ danh mục bệnh"));
+
+      document.getElementById("btnBackHome").addEventListener("click", () => {
+        showStoreTab(false);
+        document.getElementById("categoryFilterLayout").classList.add("d-none");
+        document.getElementById("mainProductGrid").classList.remove("d-none");
+        document.getElementById("breadcrumbBar").textContent = "Trang chủ";
+        document.getElementById("catalogHeading").textContent = "Sản phẩm nổi bật";
+      });
+
+      document.getElementById("megaViewAllBtn").addEventListener("click", () => {
+        const list = getContextProducts(activeTabId, activeSideId, activeSubName, activeLetter);
+        document.getElementById("megaMenuPanel").classList.add("d-none");
+        showStoreTab(false);
+        activateCatalog(activeSubName || "Tất cả sản phẩm", `Trang chủ / ${activeSubName || "Danh mục"}`, list);
+      });
+
+      document.getElementById("searchForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const q = document.getElementById("searchInput").value.trim().toLowerCase();
+        showStoreTab(false);
+        const list = PRODUCTS.filter((p) => !q || p.ten.toLowerCase().includes(q) || p.sub.toLowerCase().includes(q) || p.brand.toLowerCase().includes(q));
+        activateCatalog(q ? `Kết quả: ${q}` : "Sản phẩm nổi bật", `Trang chủ / Tìm kiếm`, list.length ? list : PRODUCTS);
+      });
+
+      document.querySelectorAll("#hotkeyBar button").forEach((b) => b.addEventListener("click", () => {
+        document.getElementById("searchInput").value = b.dataset.q;
+        document.getElementById("searchForm").dispatchEvent(new Event("submit"));
+      }));
+
+      document.getElementById("btnSwitchStoreTab").addEventListener("click", () => showStoreTab(true));
+      document.getElementById("openStoreTabHint").addEventListener("click", () => showStoreTab(true));
+      document.getElementById("storeFilterInput").addEventListener("input", (e) => renderStores(e.target.value));
+      document.getElementById("headerLoginBtn").addEventListener("click", () => loginModal.show());
+      document.getElementById("modalLoginForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const u = document.getElementById("modalUser").value.trim();
+        localStorage.setItem("qlnt_user", JSON.stringify({ full_name: u }));
+        document.getElementById("headerLoginBtn").classList.add("d-none");
+        document.getElementById("headerUserBadge").textContent = u;
+        document.getElementById("headerUserBadge").classList.remove("d-none");
+        document.getElementById("headerLogoutBtn").classList.remove("d-none");
+        loginModal.hide();
+      });
+      document.getElementById("headerLogoutBtn").addEventListener("click", () => {
+        localStorage.removeItem("qlnt_user");
+        resetSale();
+        document.getElementById("headerLoginBtn").classList.remove("d-none");
+        document.getElementById("headerUserBadge").classList.add("d-none");
+        document.getElementById("headerLogoutBtn").classList.add("d-none");
+      });
+
+      document.querySelectorAll("[data-ai]").forEach((b) => b.addEventListener("click", () => openAi(b.dataset.ai)));
+      document.getElementById("btnFloatingConsult").addEventListener("click", () => openAi("Tư vấn thuốc, lô cận date FEFO và lưu ý sử dụng"));
+      document.getElementById("aiForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const inp = document.getElementById("aiInput");
+        if (!inp.value.trim()) return;
+        openAi(inp.value.trim());
+        inp.value = "";
+      });
+
+      renderTopTabs();
+      renderCardList(document.getElementById("mainProductGrid"), PRODUCTS.slice(0, 10));
+      renderCardList(document.getElementById("bestSellerGrid"), [PRODUCTS[0], PRODUCTS[1], PRODUCTS[5], PRODUCTS[8], PRODUCTS[9]]);
+      renderFlashSale();
+      renderFeaturedBlocks();
+      renderSeasonal();
+      renderVideos();
+      renderHealthNews();
+      renderDiseases();
+      renderStores();
+
+      const timerEl = document.getElementById("fsTimer");
+      let total = 5 * 3600 + 56 * 60 + 53;
+      setInterval(() => {
+        const h = String(Math.floor(total / 3600)).padStart(2, "0");
+        const m = String(Math.floor((total % 3600) / 60)).padStart(2, "0");
+        const s = String(total % 60).padStart(2, "0");
+        timerEl.textContent = `${h} : ${m} : ${s}`;
+        total = total > 0 ? total - 1 : 21599;
+      }, 1000);
+    })();
+  </script>
+</body>
+</html>
