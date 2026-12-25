@@ -1705,6 +1705,7 @@
           <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body">
+          <section id="heldCarts" aria-label="Giỏ tạm tại quầy" class="border-bottom mb-3 pb-3"></section>
           <div id="cartItemsWrap" class="mb-3"></div>
           <div id="cartCheckoutError" class="alert alert-danger py-2 small d-none"></div>
           <form id="cartCheckoutForm" class="border rounded-3 p-3 bg-light">
@@ -1807,6 +1808,8 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../js/held_carts.js"></script>
+  <script src="../js/held_carts_ui.js"></script>
   <script>
     (function () {
       const STORAGE_KEYS = {
@@ -2984,8 +2987,30 @@
         return { picks, shortage: need };
       }
 
+      const heldCarts = window.HeldCarts && window.HeldCartsUI?.mount({
+        root: document.getElementById("heldCarts"),
+        keys: STORAGE_KEYS,
+        getCart: () => cart,
+        setCart(next) {
+          // Chỉ cập nhật giao diện sau khi cả hai giỏ đã được ghi thành công.
+          cart = next;
+          updateCartCount();
+          renderCartModal();
+        },
+        findProduct(ma) {
+          const item = findProductByMa(ma);
+          return item && applyAdminCatalogVisibility([item])[0];
+        },
+        previewFefo: previewFefoAlloc,
+        money: vnd
+      });
+
       function saveCart() {
         writeJson(STORAGE_KEYS.CART, cart);
+        updateCartCount();
+      }
+
+      function updateCartCount() {
         const count = cart.reduce((s, x) => s + Number(x.so_luong || 0), 0);
         document.getElementById("cartCount").textContent = String(count);
       }
@@ -3019,6 +3044,7 @@
       }
 
       function renderCartModal() {
+        heldCarts?.refresh();
         const wrap = document.getElementById("cartItemsWrap");
         const errEl = document.getElementById("cartCheckoutError");
         errEl.classList.add("d-none");
@@ -4541,6 +4567,7 @@
             const isAdm = roleRaw.includes("admin") || roleRaw.includes("quanly") || roleRaw.includes("quan_tri");
             localStorage.setItem(STORAGE_KEYS.TOKEN, token);
             currentUser = { full_name: data.user?.HoTen || data.user?.full_name || u, username: u, role: isAdm ? "admin" : "customer" };
+            heldCarts?.clear();
             writeJson(STORAGE_KEYS.USER, currentUser);
             updateAuthUi();
             loginModal.hide();
@@ -4582,6 +4609,7 @@
           errEl.classList.remove("d-none");
           return;
         }
+        heldCarts?.clear();
         writeJson(STORAGE_KEYS.USER, currentUser);
         if (wantedRole === "admin") {
           localStorage.setItem(STORAGE_KEYS.TOKEN, "demo-public-token");
@@ -4601,6 +4629,7 @@
       });
 
       document.getElementById("headerLogoutBtn").addEventListener("click", () => {
+        heldCarts?.clear();
         currentUser = null;
         localStorage.removeItem(STORAGE_KEYS.USER);
         localStorage.removeItem(STORAGE_KEYS.TOKEN);
@@ -4728,7 +4757,15 @@
       window.addEventListener("storage", (ev) => {
         if (ev.key === STORAGE_KEYS.ORDERS) onIncomingOrder("");
         if (ev.key === STORAGE_KEYS.BATCHES) { batches = readJson(STORAGE_KEYS.BATCHES, batches); refreshCatalogViews(); }
-        if (ev.key === STORAGE_KEYS.CART) { cart = readJson(STORAGE_KEYS.CART, []); saveCart(); }
+        if (ev.key === STORAGE_KEYS.USER || ev.key === null) heldCarts?.clear();
+        if (ev.key === STORAGE_KEYS.CART || ev.key === null) {
+          const updated = readJson(STORAGE_KEYS.CART, []);
+          cart = Array.isArray(updated) ? updated : [];
+          updateCartCount();
+        }
+        if (ev.key === STORAGE_KEYS.CART || ev.key === STORAGE_KEYS.BATCHES || ev.key === null) {
+          if (document.getElementById("cartModal").classList.contains("show")) renderCartModal();
+        }
       });
 
       // AI events
