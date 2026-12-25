@@ -1,0 +1,16 @@
+{
+  "name": "qlnhathuoc-frontend",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "bcryptjs": "3.0.3",
+    "jsonwebtoken": "9.0.3",
+    "mssql": "12.8.9"
+  }
+}

@@ -1,9 +1,15 @@
 const isLocalHost = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+const deployedApiBase = String(window.QLNT_API_BASE_URL || "").trim();
 const configuredApiBase =
+    deployedApiBase ||
     localStorage.getItem("qlnt_api_base_url") ||
     localStorage.getItem("api_base_url") ||
     "";
 const isLoopbackApi = /^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?(?:\/|$)/i.test(configuredApiBase);
+
+if (deployedApiBase) {
+    localStorage.setItem("qlnt_api_base_url", deployedApiBase);
+}
 
 const CONFIG = {
     API_BASE_URL: configuredApiBase && (isLocalHost || !isLoopbackApi)
@@ -12,6 +18,7 @@ const CONFIG = {
             ? "http://127.0.0.1:8000/api"
             : ""
 };
+window.CONFIG = CONFIG;
 
 function getAuthToken() {
     return (

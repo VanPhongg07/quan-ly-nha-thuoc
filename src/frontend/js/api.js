@@ -1,5 +1,6 @@
 const localHost = ["localhost", "127.0.0.1"].includes(window.location.hostname);
 const configuredApiBase =
+  window.QLNT_API_BASE_URL ||
   localStorage.getItem("api_base_url") ||
   localStorage.getItem("qlnt_api_base_url") ||
   "";

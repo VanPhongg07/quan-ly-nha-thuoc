@@ -1935,6 +1935,7 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="js/deployment_config.js"></script>
   <script src="js/held_carts.js"></script>
   <script src="js/held_carts_ui.js"></script>
   <script>
@@ -3126,7 +3127,7 @@
       const isAdminUser = () => currentUser && String(currentUser.role || "").toLowerCase() === "admin";
       const isLocalHost = ["localhost", "127.0.0.1"].includes(window.location.hostname);
       const getApiBaseUrl = () => {
-        const configuredUrl = (localStorage.getItem(STORAGE_KEYS.API_URL) || "").trim();
+        const configuredUrl = (window.QLNT_API_BASE_URL || localStorage.getItem(STORAGE_KEYS.API_URL) || "").trim();
         const isLoopbackUrl = /^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?(?:\/|$)/i.test(configuredUrl);
         const apiUrl = configuredUrl && (isLocalHost || !isLoopbackUrl)
           ? configuredUrl
