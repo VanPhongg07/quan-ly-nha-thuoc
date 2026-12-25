@@ -589,38 +589,95 @@
         }
       }
 
-      async function loadOverview() {
+      function renderOverviewBars(doanhThu, chiPhiNhap, loiNhuan, noteText, isWarning) {
         const chart = document.getElementById("overviewChart");
-        const token = getToken();
-        if (!token) return;
+        if (!chart) return;
+        chart.className = "w-100 px-3 pt-2 pb-2 small";
+        chart.style.height = "auto";
+        chart.style.borderBottom = "1px solid #e2e8f0";
 
-        try {
-          const res = await fetch(`${window.CONFIG.API_BASE_URL}/thong-ke/tong-quan`, {
-            headers: { Authorization: `Bearer ${token}` }
-          });
-          const payload = await res.json();
-          if (!res.ok) throw new Error(payload.detail || "Không thể tải doanh thu");
-          const data = payload.data || payload;
-          const values = [
-            { label: "Doanh thu", value: Number(data.DoanhThu || data.tong_doanh_thu || data.TongDoanhThu || 0) },
-            { label: "Chi phí nhập", value: Number(data.ChiPhiNhap || data.tong_tien_nhap || data.TongTienNhap || 0) },
-            { label: "Lợi nhuận", value: Number(data.LoiNhuan || data.tong_loi_nhuan || data.TongLoiNhuan || 0) }
-          ];
-          const max = Math.max(...values.map((v) => Math.abs(v.value)), 1);
-          chart.innerHTML = values.map((item) => {
-            const height = Math.max(8, Math.round(Math.abs(item.value) / max * 120));
-            return `
-              <div class="text-center" style="width:120px;">
-                <div class="text-primary fw-bold small mb-1">${item.value.toLocaleString("vi-VN")}đ</div>
-                <div class="rounded-top mx-auto" style="width:62px;height:${height}px;background:${item.label === "Lợi nhuận" ? "#22c55e" : "#3b82f6"};"></div>
-                <div class="mt-1 fw-semibold">${esc(item.label)}</div>
-              </div>`;
-          }).join("");
-        } catch (err) {
-          chart.innerHTML = `<div class="text-center text-danger w-100">${esc(err.message || "Không thể tải dữ liệu doanh thu.")}</div>`;
-        }
+        const values = [
+          { label: "Doanh thu", value: Number(doanhThu || 0), color: "#2563eb" },
+          { label: "Chi phí nhập", value: Number(chiPhiNhap || 0), color: "#f59e0b" },
+          { label: "Lợi nhuận", value: Number(loiNhuan || 0), color: Number(loiNhuan || 0) >= 0 ? "#16a34a" : "#dc2626" }
+        ];
+        const max = Math.max(...values.map((v) => Math.abs(v.value)), 1);
+
+        const barsHtml = values.map((item) => {
+          const height = item.value === 0 ? 10 : Math.max(14, Math.round((Math.abs(item.value) / max) * 120));
+          return `
+            <div class="text-center" style="width:130px;">
+              <div class="fw-bold small mb-1" style="color:${item.color};">${item.value.toLocaleString("vi-VN")}đ</div>
+              <div class="rounded-top mx-auto" style="width:64px;height:${height}px;background:${item.color};"></div>
+              <div class="mt-2 fw-semibold text-dark">${esc(item.label)}</div>
+            </div>`;
+        }).join("");
+
+        const noteHtml = noteText
+          ? `<div class="mt-2 text-center ${isWarning ? "text-warning-emphasis" : "text-success"}" style="font-size:12px;">
+               ${esc(noteText)}
+               ${isWarning ? ' · <a href="login.html" class="fw-semibold">Đăng nhập lại</a>' : ""}
+             </div>`
+          : "";
+
+        chart.innerHTML = `<div class="d-flex align-items-end justify-content-around gap-3 w-100" style="min-height:155px;">${barsHtml}</div>${noteHtml}`;
       }
 
+      function computeLocalOverview() {
+        let orders = [];
+        try {
+          const raw = JSON.parse(localStorage.getItem("qlnt_orders") || "[]");
+          if (Array.isArray(raw)) orders = raw;
+        } catch (_) {}
+        const doanhThu = orders
+          .filter((o) => String(o.status || o.TrangThai || "") !== "Đã hủy")
+          .reduce((sum, o) => sum + Number(o.tongTien ?? o.total ?? o.TongTien ?? 0), 0);
+
+        let batches = [];
+        try {
+          const raw = JSON.parse(localStorage.getItem("qlnt_batches") || "[]");
+          if (Array.isArray(raw)) batches = raw;
+        } catch (_) {}
+        const chiPhiNhap = batches.reduce(
+          (sum, b) => sum + Number(b.soLuongNhap ?? b.qty ?? 0) * Number(b.donGiaNhap ?? b.importPrice ?? b.cost ?? 0),
+          0
+        );
+        return { doanhThu, chiPhiNhap, loiNhuan: doanhThu - chiPhiNhap, orderCount: orders.length };
+      }
+
+      async function loadOverview() {
+        const token = getToken();
+        const apiBase = ((window.CONFIG && window.CONFIG.API_BASE_URL) || "http://127.0.0.1:8000/api").replace(/\/+$/, "");
+
+        if (token) {
+          try {
+            const res = await fetch(`${apiBase}/thong-ke/tong-quan`, {
+              headers: { Authorization: `Bearer ${token}` }
+            });
+            const payload = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(payload.detail || `HTTP ${res.status}`);
+            const data = payload.data || payload;
+            const doanhThu = Number(data.DoanhThu ?? data.tong_doanh_thu ?? data.TongDoanhThu ?? 0);
+            const chiPhiNhap = Number(data.ChiPhiNhap ?? data.tong_tien_nhap ?? data.TongTienNhap ?? 0);
+            const loiNhuan = Number(data.LoiNhuan ?? data.tong_loi_nhuan ?? data.TongLoiNhuan ?? data.ChenhLechDoanhThuVsNhap ?? (doanhThu - chiPhiNhap));
+            renderOverviewBars(doanhThu, chiPhiNhap, loiNhuan, "Số liệu trực tiếp từ API (SQL Server)", false);
+            return;
+          } catch (err) {
+            const local = computeLocalOverview();
+            renderOverviewBars(
+              local.doanhThu,
+              local.chiPhiNhap,
+              local.loiNhuan,
+              `Hiển thị tạm từ ${local.orderCount} đơn cục bộ (API: ${err.message || "chưa xác thực"})`,
+              true
+            );
+            return;
+          }
+        }
+
+        const local = computeLocalOverview();
+        renderOverviewBars(local.doanhThu, local.chiPhiNhap, local.loiNhuan, `Hiển thị từ ${local.orderCount} đơn cục bộ (chưa đăng nhập API)`, true);
+      }
       async function initAdminDashboard() {
         await loadProducts();
         renderTable();
