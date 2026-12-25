@@ -15,7 +15,7 @@ try:
 except Exception:
     jwt = None
 
-SECRET_KEY = os.getenv("JWT_SECRET_KEY", "qlnhathuoc-change-this-secret-in-prod")
+SECRET_KEY = os.getenv("JWT_SECRET_KEY") or os.getenv("JWT_SECRET") or os.getenv("SECRET_KEY") or "qlnhathuoc-change-this-secret-in-prod"
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_HOURS = 12
 

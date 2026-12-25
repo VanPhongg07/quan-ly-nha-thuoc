@@ -22,7 +22,7 @@ Phần mềm hỗ trợ quản lý hoạt động kinh doanh và kho dược ph�
 
 | Thành phần | Mã nguồn | Cách hoạt động |
 | --- | --- | --- |
-| Giao diện HTML và JavaScript | [src/frontend](src/frontend) | Trang đăng nhập gọi `/api/auth/login` trên Vercel hoặc FastAPI cục bộ ở cổng 8000. Hướng dẫn cấu hình đăng nhập công khai: [docs/vercel-login-deployment.md](docs/vercel-login-deployment.md). |
+| Giao diện HTML và JavaScript | [src/frontend](src/frontend) | Trang đăng nhập gọi FastAPI ở cổng 8000. |
 | Python và FastAPI | [src/backend](src/backend) | Kết nối SQL Server qua ODBC. Các tập lệnh tạo bảng và dữ liệu mẫu nằm trong [database](database). |
 | Node.js và Express | [src/app.js](src/app.js) | API chạy độc lập ở cổng 5000, dùng dữ liệu mẫu trong [mockDb.js](src/data/mockDb.js). Dữ liệu trở về trạng thái ban đầu khi khởi động lại. |
 

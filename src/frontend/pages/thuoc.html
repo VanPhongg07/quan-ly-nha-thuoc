@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Danh Mục Thuốc - QLNHATHUOC</title>
+    <title>Danh Má»¥c Thuá»‘c - QLNHATHUOC</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <style>
         .banner-box {
@@ -72,78 +72,79 @@
     <div class="container my-4">
         <div id="alertBox"></div>
 
-        <!-- Banner tự động từ src/frontend/public/banners/banners.json -->
-        <section class="banner-box mb-4 d-none" id="bannerBox" aria-label="Banner khuyến mãi">
+        <!-- Banner tá»± Ä‘á»™ng tá»« src/frontend/public/banners/banners.json -->
+        <section class="banner-box mb-4 d-none" id="bannerBox" aria-label="Banner khuyáº¿n mĂ£i">
             <div class="banner-track" id="bannerTrack"></div>
-            <button type="button" class="banner-btn prev" id="bannerPrev" aria-label="Banner trước">&#8249;</button>
+            <button type="button" class="banner-btn prev" id="bannerPrev" aria-label="Banner trÆ°á»›c">&#8249;</button>
             <button type="button" class="banner-btn next" id="bannerNext" aria-label="Banner sau">&#8250;</button>
             <div class="banner-dots" id="bannerDots"></div>
         </section>
 
-        <!-- Form thêm / cập nhật thuốc (chỉ hiển thị với vai trò QuanLy) -->
+        <!-- Form thĂªm / cáº­p nháº­t thuá»‘c (chá»‰ hiá»ƒn thá»‹ vá»›i vai trĂ² QuanLy) -->
         <div class="card shadow-sm border-0 mb-4" id="cardFormThuoc">
             <div class="card-header bg-white fw-bold text-primary" id="lblFormTitle">
-                THÊM THUỐC MỚI
+                THĂM THUá»C Má»I
             </div>
             <div class="card-body">
                 <form id="thuocForm" novalidate>
                     <input type="hidden" id="inpMaThuoc">
                     <div class="row g-3">
                         <div class="col-md-4">
-                            <label for="inpTenThuoc" class="form-label fw-semibold">Tên thuốc (*)</label>
+                            <label for="inpTenThuoc" class="form-label fw-semibold">TĂªn thuá»‘c (*)</label>
                             <input type="text" id="inpTenThuoc" class="form-control" placeholder="VD: Paracetamol 500mg" required>
                         </div>
                         <div class="col-md-2">
-                            <label for="inpDonViTinh" class="form-label fw-semibold">Đơn vị tính (*)</label>
-                            <input type="text" id="inpDonViTinh" class="form-control" placeholder="Hộp / Vỉ / Viên" required>
+                            <label for="inpDonViTinh" class="form-label fw-semibold">ÄÆ¡n vá»‹ tĂ­nh (*)</label>
+                            <input type="text" id="inpDonViTinh" class="form-control" placeholder="Há»™p / Vá»‰ / ViĂªn" required>
                         </div>
                         <div class="col-md-3">
-                            <label for="inpGiaBan" class="form-label fw-semibold">Giá bán (VNĐ) (*)</label>
+                            <label for="inpGiaBan" class="form-label fw-semibold">GiĂ¡ bĂ¡n (VNÄ) (*)</label>
                             <input type="number" id="inpGiaBan" class="form-control" min="0" step="100" value="0" required>
                         </div>
                         <div class="col-md-3">
-                            <label for="inpHoatChat" class="form-label fw-semibold">Hoạt chất / Ghi chú</label>
-                            <input type="text" id="inpHoatChat" class="form-control" placeholder="Tùy chọn">
+                            <label for="inpHoatChat" class="form-label fw-semibold">Hoáº¡t cháº¥t / Ghi chĂº</label>
+                            <input type="text" id="inpHoatChat" class="form-control" placeholder="TĂ¹y chá»n">
                         </div>
                     </div>
 
                     <div class="d-flex justify-content-end gap-2 mt-3">
-                        <button type="button" id="btnHuySua" class="btn btn-outline-secondary d-none">Hủy sửa</button>
-                        <button type="submit" id="btnLuuThuoc" class="btn btn-primary fw-semibold">Lưu thuốc</button>
+                        <button type="button" id="btnHuySua" class="btn btn-outline-secondary d-none">Há»§y sá»­a</button>
+                        <button type="submit" id="btnLuuThuoc" class="btn btn-primary fw-semibold">LÆ°u thuá»‘c</button>
                     </div>
                 </form>
             </div>
         </div>
 
-        <!-- Danh sách thuốc -->
+        <!-- Danh sĂ¡ch thuá»‘c -->
         <div class="card shadow-sm border-0">
             <div class="card-header bg-white fw-bold d-flex flex-wrap justify-content-between align-items-center gap-2">
-                <span>DANH SÁCH THUỐC</span>
+                <span>DANH SĂCH THUá»C</span>
                 <div class="d-flex gap-2">
-                    <input type="text" id="inpTimKiem" class="form-control form-control-sm" placeholder="Tìm theo tên thuốc hoặc ĐVT...">
-                    <button type="button" id="btnLamMoi" class="btn btn-outline-primary btn-sm">Làm mới</button>
+                    <input type="text" id="inpTimKiem" class="form-control form-control-sm" placeholder="TĂ¬m theo tĂªn thuá»‘c hoáº·c ÄVT...">
+                    <button type="button" id="btnLamMoi" class="btn btn-outline-primary btn-sm">LĂ m má»›i</button>
                 </div>
             </div>
             <div class="card-body table-responsive">
                 <table class="table table-hover align-middle mb-0">
                     <thead class="table-primary">
                         <tr>
-                            <th>Mã Thuốc</th>
-                            <th>Tên Thuốc</th>
-                            <th>Đơn Vị Tính</th>
-                            <th class="text-end">Giá Bán</th>
-                            <th>Hoạt Chất / Ghi Chú</th>
-                            <th class="text-center" id="colThaoTacHeader">Thao Tác</th>
+                            <th>MĂ£ Thuá»‘c</th>
+                            <th>TĂªn Thuá»‘c</th>
+                            <th>ÄÆ¡n Vá»‹ TĂ­nh</th>
+                            <th class="text-end">GiĂ¡ BĂ¡n</th>
+                            <th>Hoáº¡t Cháº¥t / Ghi ChĂº</th>
+                            <th class="text-center" id="colThaoTacHeader">Thao TĂ¡c</th>
                         </tr>
                     </thead>
                     <tbody id="tbodyThuoc">
-                        <tr><td colspan="6" class="text-center text-muted">Đang tải dữ liệu...</td></tr>
+                        <tr><td colspan="6" class="text-center text-muted">Äang táº£i dá»¯ liá»‡u...</td></tr>
                     </tbody>
                 </table>
             </div>
         </div>
     </div>
 
+    <script src="../js/deployment_config.js"></script>
     <script src="../js/config.js"></script>
     <script src="../js/nav.js"></script>
     <script>
@@ -193,7 +194,7 @@
                 document.getElementById("alertBox").innerHTML = `
                     <div class="alert alert-${safeType} alert-dismissible fade show" role="alert">
                         ${escapeHtml(message)}
-                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="ÄĂ³ng"></button>
                     </div>
                 `;
             }
@@ -213,8 +214,8 @@
                 document.getElementById("inpDonViTinh").value = "";
                 document.getElementById("inpGiaBan").value = "0";
                 document.getElementById("inpHoatChat").value = "";
-                document.getElementById("lblFormTitle").innerText = "THÊM THUỐC MỚI";
-                document.getElementById("btnLuuThuoc").innerText = "Lưu thuốc";
+                document.getElementById("lblFormTitle").innerText = "THĂM THUá»C Má»I";
+                document.getElementById("btnLuuThuoc").innerText = "LÆ°u thuá»‘c";
                 document.getElementById("btnHuySua").classList.add("d-none");
             }
 
@@ -227,8 +228,8 @@
                 document.getElementById("inpDonViTinh").value = item.DonViTinh || "";
                 document.getElementById("inpGiaBan").value = layGiaBan(item);
                 document.getElementById("inpHoatChat").value = item.HoatChat ?? item.MoTa ?? item.GhiChu ?? "";
-                document.getElementById("lblFormTitle").innerText = `CẬP NHẬT THUỐC #${item.MaThuoc}`;
-                document.getElementById("btnLuuThuoc").innerText = "Cập nhật";
+                document.getElementById("lblFormTitle").innerText = `Cáº¬P NHáº¬T THUá»C #${item.MaThuoc}`;
+                document.getElementById("btnLuuThuoc").innerText = "Cáº­p nháº­t";
                 document.getElementById("btnHuySua").classList.remove("d-none");
                 window.scrollTo({ top: 0, behavior: "smooth" });
             }
@@ -238,7 +239,7 @@
                 const colspan = isQuanLy ? 6 : 5;
 
                 if (!Array.isArray(list) || list.length === 0) {
-                    tbody.innerHTML = `<tr><td colspan="${colspan}" class="text-center text-muted">Không có dữ liệu thuốc phù hợp</td></tr>`;
+                    tbody.innerHTML = `<tr><td colspan="${colspan}" class="text-center text-muted">KhĂ´ng cĂ³ dá»¯ liá»‡u thuá»‘c phĂ¹ há»£p</td></tr>`;
                     return;
                 }
 
@@ -246,8 +247,8 @@
                     const actionCell = isQuanLy
                         ? `
                             <td class="text-center text-nowrap">
-                                <button type="button" class="btn btn-warning btn-sm me-1" data-action="edit" data-id="${escapeHtml(t.MaThuoc)}">Sửa</button>
-                                <button type="button" class="btn btn-danger btn-sm" data-action="delete" data-id="${escapeHtml(t.MaThuoc)}">Xóa</button>
+                                <button type="button" class="btn btn-warning btn-sm me-1" data-action="edit" data-id="${escapeHtml(t.MaThuoc)}">Sá»­a</button>
+                                <button type="button" class="btn btn-danger btn-sm" data-action="delete" data-id="${escapeHtml(t.MaThuoc)}">XĂ³a</button>
                             </td>
                         `
                         : "";
@@ -284,21 +285,21 @@
             async function taiDanhSachThuoc() {
                 const tbody = document.getElementById("tbodyThuoc");
                 const colspan = isQuanLy ? 6 : 5;
-                tbody.innerHTML = `<tr><td colspan="${colspan}" class="text-center text-muted">Đang tải dữ liệu...</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="${colspan}" class="text-center text-muted">Äang táº£i dá»¯ liá»‡u...</td></tr>`;
                 try {
                     const res = await apiFetch("/thuoc/");
                     dsThuoc = Array.isArray(res) ? res : (Array.isArray(res?.data) ? res.data : []);
                     locDanhSachThuoc();
                 } catch (err) {
-                    tbody.innerHTML = `<tr><td colspan="${colspan}" class="text-center text-danger">Không tải được danh sách thuốc</td></tr>`;
-                    hienThongBao(err?.message || "Lỗi tải danh sách thuốc.", "danger");
+                    tbody.innerHTML = `<tr><td colspan="${colspan}" class="text-center text-danger">KhĂ´ng táº£i Ä‘Æ°á»£c danh sĂ¡ch thuá»‘c</td></tr>`;
+                    hienThongBao(err?.message || "Lá»—i táº£i danh sĂ¡ch thuá»‘c.", "danger");
                 }
             }
 
             async function luuThuoc(event) {
                 event.preventDefault();
                 if (!isQuanLy) {
-                    hienThongBao("Chỉ tài khoản Quản lý mới có quyền thêm hoặc sửa thuốc.", "warning");
+                    hienThongBao("Chá»‰ tĂ i khoáº£n Quáº£n lĂ½ má»›i cĂ³ quyá»n thĂªm hoáº·c sá»­a thuá»‘c.", "warning");
                     return;
                 }
 
@@ -309,14 +310,14 @@
                 const hoatChat = document.getElementById("inpHoatChat").value.trim();
 
                 if (!tenThuoc || !donViTinh || !Number.isFinite(giaBan) || giaBan < 0) {
-                    hienThongBao("Vui lòng nhập Tên thuốc, Đơn vị tính và Giá bán (>= 0).", "warning");
+                    hienThongBao("Vui lĂ²ng nháº­p TĂªn thuá»‘c, ÄÆ¡n vá»‹ tĂ­nh vĂ  GiĂ¡ bĂ¡n (>= 0).", "warning");
                     return;
                 }
 
                 const btnLuu = document.getElementById("btnLuuThuoc");
                 const isEditing = Boolean(maThuoc);
                 btnLuu.disabled = true;
-                btnLuu.innerText = "Đang lưu...";
+                btnLuu.innerText = "Äang lÆ°u...";
 
                 const payload = {
                     TenThuoc: tenThuoc,
@@ -331,34 +332,34 @@
                             method: "PUT",
                             body: JSON.stringify(payload)
                         });
-                        hienThongBao("Cập nhật thông tin thuốc thành công!", "success");
+                        hienThongBao("Cáº­p nháº­t thĂ´ng tin thuá»‘c thĂ nh cĂ´ng!", "success");
                     } else {
                         await apiFetch("/thuoc/", {
                             method: "POST",
                             body: JSON.stringify(payload)
                         });
-                        hienThongBao("Thêm thuốc mới thành công!", "success");
+                        hienThongBao("ThĂªm thuá»‘c má»›i thĂ nh cĂ´ng!", "success");
                     }
 
                     resetFormThuoc();
                     await taiDanhSachThuoc();
                 } catch (err) {
-                    hienThongBao(err?.message || "Không thể lưu thông tin thuốc.", "danger");
+                    hienThongBao(err?.message || "KhĂ´ng thá»ƒ lÆ°u thĂ´ng tin thuá»‘c.", "danger");
                 } finally {
                     btnLuu.disabled = false;
-                    btnLuu.innerText = document.getElementById("inpMaThuoc").value ? "Cập nhật" : "Lưu thuốc";
+                    btnLuu.innerText = document.getElementById("inpMaThuoc").value ? "Cáº­p nháº­t" : "LÆ°u thuá»‘c";
                 }
             }
 
             async function xoaThuoc(maThuoc) {
                 if (!isQuanLy || isDeleting) {
-                    if (!isQuanLy) hienThongBao("Chỉ tài khoản Quản lý mới có quyền xóa thuốc.", "warning");
+                    if (!isQuanLy) hienThongBao("Chá»‰ tĂ i khoáº£n Quáº£n lĂ½ má»›i cĂ³ quyá»n xĂ³a thuá»‘c.", "warning");
                     return;
                 }
                 const item = dsThuoc.find(t => Number(t.MaThuoc) === Number(maThuoc));
                 const tenThuoc = item?.TenThuoc || `#${maThuoc}`;
 
-                if (!confirm(`Bạn có chắc muốn xóa thuốc "${tenThuoc}" (#${maThuoc})?`)) {
+                if (!confirm(`Báº¡n cĂ³ cháº¯c muá»‘n xĂ³a thuá»‘c "${tenThuoc}" (#${maThuoc})?`)) {
                     return;
                 }
 
@@ -367,13 +368,13 @@
                     await apiFetch(`/thuoc/${encodeURIComponent(maThuoc)}`, {
                         method: "DELETE"
                     });
-                    hienThongBao("Đã xóa thuốc thành công!", "success");
+                    hienThongBao("ÄĂ£ xĂ³a thuá»‘c thĂ nh cĂ´ng!", "success");
                     if (document.getElementById("inpMaThuoc").value === String(maThuoc)) {
                         resetFormThuoc();
                     }
                     await taiDanhSachThuoc();
                 } catch (err) {
-                    hienThongBao(err?.message || "Không thể xóa thuốc.", "danger");
+                    hienThongBao(err?.message || "KhĂ´ng thá»ƒ xĂ³a thuá»‘c.", "danger");
                 } finally {
                     isDeleting = false;
                 }
@@ -388,7 +389,7 @@
                 const manifestUrls = [
                     "../public/banners/banners.json",
                     "/src/frontend/public/banners/banners.json",
-                    "/public/banners/banners.json"
+                    "./public/banners/banners.json"
                 ];
 
                 let banners = [];
@@ -409,7 +410,7 @@
                 const normalizeSrc = (src) => {
                     if (!src) return "";
                     if (/^(https?:\/\/|\/src\/frontend\/)/i.test(src)) return src;
-                    if (src.startsWith("/public/banners/")) return `..${src}`;
+                    if (src.startsWith("./public/banners/")) return `..${src}`;
                     return src.replace(/^\/+/, "");
                 };
 

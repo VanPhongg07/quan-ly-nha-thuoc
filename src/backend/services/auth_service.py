@@ -10,7 +10,7 @@ except ImportError:
 
 from dal.auth_dal import tim_nguoi_dung_theo_ten
 
-SECRET_KEY = os.getenv("JWT_SECRET_KEY", "qlnhathuoc-secret-key-2026")
+SECRET_KEY = os.getenv("JWT_SECRET_KEY") or os.getenv("JWT_SECRET") or os.getenv("SECRET_KEY") or "qlnhathuoc-change-this-secret-in-prod"
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 480
 

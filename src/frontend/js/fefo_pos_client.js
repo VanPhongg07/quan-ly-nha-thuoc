@@ -5,7 +5,7 @@ window.QLNT_FEFO = {
         ? window.QLNT_AUTH.getToken()
         : localStorage.getItem("access_token") || localStorage.getItem("token") || "");
     const apiBase =
-      (window.CONFIG && window.CONFIG.API_BASE_URL) || "http://127.0.0.1:8000/api";
+      (window.CONFIG && window.CONFIG.API_BASE_URL) || ((window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") ? "http://127.0.0.1:8000/api" : "");
 
     const res = await fetch(`${apiBase}/ban-hang/fefo`, {
       method: "POST",
@@ -15,14 +15,14 @@ window.QLNT_FEFO = {
       },
       body: JSON.stringify({
         ma_khach_hang: options.maKhachHang || null,
-        ghi_chu: options.ghiChu || "Bán lẻ FEFO",
+        ghi_chu: options.ghiChu || "BĂ¡n láº» FEFO",
         items,
       }),
     });
 
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      throw new Error(data.detail || data.message || `Lỗi thanh toán (HTTP ${res.status})`);
+      throw new Error(data.detail || data.message || `Lá»—i thanh toĂ¡n (HTTP ${res.status})`);
     }
     return data;
   },

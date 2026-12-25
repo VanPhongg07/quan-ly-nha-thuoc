@@ -11,32 +11,32 @@
   ];
 
   const FALLBACK_DEALS = [
-    { id: "TH001", origin: "Pháp", discount: "-15%", name: "Gel tắm gội trẻ em Mustela Gentle Cleansing Gel Lavant", price: 284000, oldPrice: 335000 },
-    { id: "TH002", origin: "Nhật Bản", discount: "-20%", name: "Mặt nạ dưỡng sáng da - trị nám Transino Brightening Facial", price: 472000, oldPrice: 590000 },
-    { id: "TH003", origin: "Nhật Bản", discount: "-18%", name: "Kem chống nắng nâng tông Senka Perfect UV Essence A SPF50+", price: 183000, oldPrice: 224000 },
-    { id: "TH004", origin: "Hàn Quốc", discount: "-25%", name: "Mặt nạ cấp ẩm, dưỡng sáng da cho da mụn Banobagi Stem Cell", price: 210000, oldPrice: 280000 },
-    { id: "TH005", origin: "Hàn Quốc", discount: "-25%", name: "Mặt nạ dưỡng ẩm Banobagi Stem Cell Vitamin Mask", price: 210000, oldPrice: 280000 },
-    { id: "TH006", origin: "Việt Nam", discount: "-12%", name: "Paracetamol 500mg hỗ trợ giảm đau hạ sốt hộp 10 vỉ", price: 22000, oldPrice: 25000 },
+    { id: "TH001", origin: "PhĂ¡p", discount: "-15%", name: "Gel táº¯m gá»™i tráº» em Mustela Gentle Cleansing Gel Lavant", price: 284000, oldPrice: 335000 },
+    { id: "TH002", origin: "Nháº­t Báº£n", discount: "-20%", name: "Máº·t náº¡ dÆ°á»¡ng sĂ¡ng da - trá»‹ nĂ¡m Transino Brightening Facial", price: 472000, oldPrice: 590000 },
+    { id: "TH003", origin: "Nháº­t Báº£n", discount: "-18%", name: "Kem chá»‘ng náº¯ng nĂ¢ng tĂ´ng Senka Perfect UV Essence A SPF50+", price: 183000, oldPrice: 224000 },
+    { id: "TH004", origin: "HĂ n Quá»‘c", discount: "-25%", name: "Máº·t náº¡ cáº¥p áº©m, dÆ°á»¡ng sĂ¡ng da cho da má»¥n Banobagi Stem Cell", price: 210000, oldPrice: 280000 },
+    { id: "TH005", origin: "HĂ n Quá»‘c", discount: "-25%", name: "Máº·t náº¡ dÆ°á»¡ng áº©m Banobagi Stem Cell Vitamin Mask", price: 210000, oldPrice: 280000 },
+    { id: "TH006", origin: "Viá»‡t Nam", discount: "-12%", name: "Paracetamol 500mg há»— trá»£ giáº£m Ä‘au háº¡ sá»‘t há»™p 10 vá»‰", price: 22000, oldPrice: 25000 },
   ];
 
-  const formatVnd = (n) => `${Number(n || 0).toLocaleString("vi-VN")}đ`;
+  const formatVnd = (n) => `${Number(n || 0).toLocaleString("vi-VN")}Ä‘`;
 
   function getSlotStatus(targetIso, isActive) {
     const now = Date.now();
     const target = new Date(targetIso).getTime();
-    if (now >= target && isActive) return "Đang diễn ra";
-    if (now >= target) return "Đã mở bán";
-    return "Sắp diễn ra";
+    if (now >= target && isActive) return "Äang diá»…n ra";
+    if (now >= target) return "ÄĂ£ má»Ÿ bĂ¡n";
+    return "Sáº¯p diá»…n ra";
   }
 
   function renderCategories(host) {
     const cats = [
-      { icon: "💊", text: "Cần mua thuốc", href: `${rootPrefix}pos.html` },
-      { icon: "👩‍⚕️", text: "Tư vấn với Dược Sĩ", action: "ai" },
-      { icon: "🧾", text: "Đơn của tôi", href: `${rootPrefix}pages/ban_hang.html` },
-      { icon: "📍", text: "Tìm nhà thuốc", href: `${rootPrefix}pages/nha_cung_cap.html` },
-      { icon: "💉", text: "Tiêm Vắc xin", href: `${rootPrefix}pages/canh_bao.html?tab=vaccine` },
-      { icon: "🛡️", text: "Tra thuốc chính hãng", href: `${rootPrefix}pages/thuoc.html` },
+      { icon: "đŸ’", text: "Cáº§n mua thuá»‘c", href: `${rootPrefix}pos.html` },
+      { icon: "đŸ‘©â€â•ï¸", text: "TÆ° váº¥n vá»›i DÆ°á»£c SÄ©", action: "ai" },
+      { icon: "đŸ§¾", text: "ÄÆ¡n cá»§a tĂ´i", href: `${rootPrefix}pages/ban_hang.html` },
+      { icon: "đŸ“", text: "TĂ¬m nhĂ  thuá»‘c", href: `${rootPrefix}pages/nha_cung_cap.html` },
+      { icon: "đŸ’‰", text: "TiĂªm Váº¯c xin", href: `${rootPrefix}pages/canh_bao.html?tab=vaccine` },
+      { icon: "đŸ›¡ï¸", text: "Tra thuá»‘c chĂ­nh hĂ£ng", href: `${rootPrefix}pages/thuoc.html` },
     ];
 
     host.innerHTML = cats
@@ -57,7 +57,7 @@
 
   async function loadDeals() {
     const token = localStorage.getItem("access_token") || localStorage.getItem("token") || "";
-    const apiBase = (window.CONFIG && window.CONFIG.API_BASE_URL) || "http://127.0.0.1:8000/api";
+    const apiBase = (window.CONFIG && window.CONFIG.API_BASE_URL) || ((window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") ? "http://127.0.0.1:8000/api" : "");
     if (!token) return FALLBACK_DEALS;
 
     try {
@@ -75,9 +75,9 @@
         const pct = oldPrice > price ? `-${Math.round(((oldPrice - price) / oldPrice) * 100)}%` : "-10%";
         return {
           id: r.MaThuoc || r.ma_thuoc || `TH${i + 1}`,
-          origin: r.XuatXu || r.xuat_xu || "Chính hãng",
+          origin: r.XuatXu || r.xuat_xu || "ChĂ­nh hĂ£ng",
           discount: pct,
-          name: r.TenThuoc || r.ten_thuoc || "Sản phẩm nhà thuốc",
+          name: r.TenThuoc || r.ten_thuoc || "Sáº£n pháº©m nhĂ  thuá»‘c",
           price,
           oldPrice,
         };
@@ -93,19 +93,19 @@
     host.innerHTML = `
       <section class="flashsale-section" id="flashsale-section">
         <div class="flashsale-top">
-          <h2 class="flashsale-title">FLASHSALE GIÁ TỐT</h2>
-          <a href="${rootPrefix}pages/thuoc.html?promo=flashsale" class="flashsale-more">Xem thêm &gt;</a>
+          <h2 class="flashsale-title">FLASHSALE GIĂ Tá»T</h2>
+          <a href="${rootPrefix}pages/thuoc.html?promo=flashsale" class="flashsale-more">Xem thĂªm &gt;</a>
         </div>
         <div class="flashsale-slots" id="flashsale-slots"></div>
         <div class="countdown-row">
-          <span id="countdown-label">Bắt đầu sau</span>
+          <span id="countdown-label">Báº¯t Ä‘áº§u sau</span>
           <span class="cd-box" id="cd-h">00</span> :
           <span class="cd-box" id="cd-m">00</span> :
           <span class="cd-box" id="cd-s">00</span>
         </div>
         <div class="carousel-wrap">
           <div class="flashsale-track" id="flashsale-track"></div>
-          <button type="button" class="carousel-next" id="flashsale-next" aria-label="Xem tiếp">&rsaquo;</button>
+          <button type="button" class="carousel-next" id="flashsale-next" aria-label="Xem tiáº¿p">&rsaquo;</button>
         </div>
       </section>
     `;
@@ -144,15 +144,15 @@
               <div class="deal-media">
                 <span class="deal-origin">${d.origin}</span>
                 <span class="deal-discount">${d.discount}</span>
-                <div style="font-size:42px;">💊</div>
+                <div style="font-size:42px;">đŸ’</div>
               </div>
-              <div class="deal-ribbon">FLASHSALE • DEAL CỰC HOT</div>
+              <div class="deal-ribbon">FLASHSALE â€¢ DEAL Cá»°C HOT</div>
               <div class="deal-body">
                 <h3 class="deal-name">${d.name}</h3>
-                <div class="deal-price">${formatVnd(d.price)} / Hộp</div>
+                <div class="deal-price">${formatVnd(d.price)} / Há»™p</div>
                 <div class="deal-price-old">${formatVnd(d.oldPrice)}</div>
                 <div class="deal-actions">
-                  <button type="button" class="deal-btn" data-add-pos="${d.id}">Chọn mua</button>
+                  <button type="button" class="deal-btn" data-add-pos="${d.id}">Chá»n mua</button>
                 </div>
               </div>
             </article>
@@ -173,13 +173,13 @@
       const slot = SLOTS[activeSlotIdx];
       const diff = new Date(slot.targetIso).getTime() - Date.now();
       if (diff <= 0) {
-        cdLabel.textContent = "Đang mở bán";
+        cdLabel.textContent = "Äang má»Ÿ bĂ¡n";
         cdH.textContent = "00";
         cdM.textContent = "00";
         cdS.textContent = "00";
         return;
       }
-      cdLabel.textContent = "Bắt đầu sau";
+      cdLabel.textContent = "Báº¯t Ä‘áº§u sau";
       const totalSec = Math.floor(diff / 1000);
       const h = String(Math.floor(totalSec / 3600)).padStart(2, "0");
       const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, "0");
@@ -208,14 +208,14 @@
     const topBtn = document.createElement("button");
     topBtn.type = "button";
     topBtn.className = "scroll-top-btn";
-    topBtn.title = "Lên đầu trang";
-    topBtn.textContent = "↑";
+    topBtn.title = "LĂªn Ä‘áº§u trang";
+    topBtn.textContent = "â†‘";
     topBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
 
     stack.appendChild(topBtn);
     document.body.appendChild(stack);
 
-    // Đẩy nút Tư vấn AI (nếu đã mount) nằm ngay trên nút ↑
+    // Äáº©y nĂºt TÆ° váº¥n AI (náº¿u Ä‘Ă£ mount) náº±m ngay trĂªn nĂºt â†‘
     const fab = document.getElementById("ai-chat-fab");
     if (fab) {
       fab.style.right = "18px";

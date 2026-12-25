@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Báo Cáo Thống Kê - QLNHATHUOC</title>
+  <title>BĂ¡o CĂ¡o Thá»‘ng KĂª - QLNHATHUOC</title>
   <script src="../js/auth_guard.js"></script>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
   <link rel="stylesheet" href="../css/theme.css" />
@@ -13,79 +13,79 @@
   <header class="pharmacy-header">
     <a href="../index.html" class="pharmacy-logo">QLNHATHUOC</a>
     <div class="pharmacy-actions d-flex align-items-center flex-wrap gap-3">
-      <a href="../index.html">Trang chủ</a>
-      <a href="../pos.html">POS Bán nhanh</a>
-      <a href="./thuoc.html">Thuốc</a>
-      <a href="./nhap_kho.html">Nhập kho</a>
-      <a href="./ban_hang.html">Bán hàng</a>
-      <a href="./canh_bao.html">Cảnh báo</a>
-      <a href="./bao_cao.html" style="text-decoration:underline;">Báo cáo</a>
+      <a href="../index.html">Trang chá»§</a>
+      <a href="../pos.html">POS BĂ¡n nhanh</a>
+      <a href="./thuoc.html">Thuá»‘c</a>
+      <a href="./nhap_kho.html">Nháº­p kho</a>
+      <a href="./ban_hang.html">BĂ¡n hĂ ng</a>
+      <a href="./canh_bao.html">Cáº£nh bĂ¡o</a>
+      <a href="./bao_cao.html" style="text-decoration:underline;">BĂ¡o cĂ¡o</a>
       <span id="header-user-info" style="display:none; font-size:13.5px; font-weight:600;"></span>
-      <a href="#" id="header-logout-btn" style="display:none; color:#fecdd3;">Đăng xuất</a>
+      <a href="#" id="header-logout-btn" style="display:none; color:#fecdd3;">ÄÄƒng xuáº¥t</a>
     </div>
   </header>
 
   <main class="container-main">
     <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
       <div>
-        <h2 class="fw-bold mb-1" style="color:#0052cc;">Báo cáo doanh thu & tồn kho</h2>
-        <p class="text-muted small mb-0">Theo dõi doanh thu, lợi nhuận gộp và nhóm sản phẩm bán chạy theo thời gian thực.</p>
+        <h2 class="fw-bold mb-1" style="color:#0052cc;">BĂ¡o cĂ¡o doanh thu & tá»“n kho</h2>
+        <p class="text-muted small mb-0">Theo dĂµi doanh thu, lá»£i nhuáº­n gá»™p vĂ  nhĂ³m sáº£n pháº©m bĂ¡n cháº¡y theo thá»i gian thá»±c.</p>
       </div>
       <div class="d-flex gap-2">
         <select id="reportRange" class="form-select form-select-sm" style="width:auto;">
-          <option value="7">7 ngày qua</option>
-          <option value="30">30 ngày qua</option>
+          <option value="7">7 ngĂ y qua</option>
+          <option value="30">30 ngĂ y qua</option>
         </select>
-        <button type="button" id="btnRefreshReport" class="btn btn-primary btn-sm fw-semibold">Làm mới</button>
+        <button type="button" id="btnRefreshReport" class="btn btn-primary btn-sm fw-semibold">LĂ m má»›i</button>
       </div>
     </div>
 
-    <!-- 4 thẻ chỉ số KPI -->
+    <!-- 4 tháº» chá»‰ sá»‘ KPI -->
     <div class="row g-3 mb-4">
       <div class="col-md-3 col-6">
         <div class="card border-0 shadow-sm h-100">
           <div class="card-body">
-            <div class="text-muted small">Doanh thu kỳ</div>
-            <div class="fs-4 fw-bold text-primary" id="kpiRevenue">0đ</div>
-            <div class="small text-success" id="kpiRevenueNote">Đang tải...</div>
+            <div class="text-muted small">Doanh thu ká»³</div>
+            <div class="fs-4 fw-bold text-primary" id="kpiRevenue">0Ä‘</div>
+            <div class="small text-success" id="kpiRevenueNote">Äang táº£i...</div>
           </div>
         </div>
       </div>
       <div class="col-md-3 col-6">
         <div class="card border-0 shadow-sm h-100">
           <div class="card-body">
-            <div class="text-muted small">Lợi nhuận ước tính</div>
-            <div class="fs-4 fw-bold text-success" id="kpiProfit">0đ</div>
-            <div class="small text-muted">Biên lợi nhuận ~22%</div>
+            <div class="text-muted small">Lá»£i nhuáº­n Æ°á»›c tĂ­nh</div>
+            <div class="fs-4 fw-bold text-success" id="kpiProfit">0Ä‘</div>
+            <div class="small text-muted">BiĂªn lá»£i nhuáº­n ~22%</div>
           </div>
         </div>
       </div>
       <div class="col-md-3 col-6">
         <div class="card border-0 shadow-sm h-100">
           <div class="card-body">
-            <div class="text-muted small">Tổng đơn hàng</div>
+            <div class="text-muted small">Tá»•ng Ä‘Æ¡n hĂ ng</div>
             <div class="fs-4 fw-bold text-dark" id="kpiOrders">0</div>
-            <div class="small text-muted">Bán lẻ tại quầy & online</div>
+            <div class="small text-muted">BĂ¡n láº» táº¡i quáº§y & online</div>
           </div>
         </div>
       </div>
       <div class="col-md-3 col-6">
         <div class="card border-0 shadow-sm h-100">
           <div class="card-body">
-            <div class="text-muted small">Cảnh báo cần xử lý</div>
+            <div class="text-muted small">Cáº£nh bĂ¡o cáº§n xá»­ lĂ½</div>
             <div class="fs-4 fw-bold" style="color:#e11d48;" id="kpiAlerts">0</div>
-            <div class="small text-muted"><a href="./canh_bao.html">Xem lô cận hạn / hết hàng</a></div>
+            <div class="small text-muted"><a href="./canh_bao.html">Xem lĂ´ cáº­n háº¡n / háº¿t hĂ ng</a></div>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- Biểu đồ doanh thu & sản phẩm bán chạy -->
+    <!-- Biá»ƒu Ä‘á»“ doanh thu & sáº£n pháº©m bĂ¡n cháº¡y -->
     <div class="row g-3">
       <div class="col-lg-8">
         <div class="card border-0 shadow-sm h-100">
           <div class="card-body">
-            <h5 class="fw-bold mb-3">Biểu đồ Doanh thu & Lợi nhuận</h5>
+            <h5 class="fw-bold mb-3">Biá»ƒu Ä‘á»“ Doanh thu & Lá»£i nhuáº­n</h5>
             <canvas id="revenueChart" height="120"></canvas>
           </div>
         </div>
@@ -93,7 +93,7 @@
       <div class="col-lg-4">
         <div class="card border-0 shadow-sm h-100">
           <div class="card-body">
-            <h5 class="fw-bold mb-3">Top sản phẩm bán chạy</h5>
+            <h5 class="fw-bold mb-3">Top sáº£n pháº©m bĂ¡n cháº¡y</h5>
             <canvas id="topProductsChart" height="220"></canvas>
           </div>
         </div>
@@ -101,6 +101,7 @@
     </div>
   </main>
 
+  <script src="../js/deployment_config.js"></script>
   <script src="../js/config.js"></script>
   <script src="../js/ai_chat.js"></script>
   <script>
@@ -108,7 +109,7 @@
       let revenueChartInstance = null;
       let topProductsChartInstance = null;
 
-      const formatVnd = (n) => `${Number(n || 0).toLocaleString("vi-VN")}đ`;
+      const formatVnd = (n) => `${Number(n || 0).toLocaleString("vi-VN")}Ä‘`;
 
       function getFallbackData(days) {
         const labels = [];
@@ -129,7 +130,7 @@
           profit,
           orders: days === 7 ? 148 : 612,
           alerts: 5,
-          note: "Dữ liệu mẫu (chưa nối /api/bao-cao)",
+          note: "Dá»¯ liá»‡u máº«u (chÆ°a ná»‘i /api/bao-cao)",
           topProducts: [
             { name: "Paracetamol 500mg", qty: 180 },
             { name: "Amoxicillin 500mg", qty: 120 },
@@ -143,7 +144,7 @@
       async function loadReport() {
         const days = Number(document.getElementById("reportRange").value || 7);
         const token = (window.QLNT_AUTH && window.QLNT_AUTH.getToken()) || "";
-        const apiBase = (window.CONFIG && window.CONFIG.API_BASE_URL) || "http://127.0.0.1:8000/api";
+        const apiBase = (window.CONFIG && window.CONFIG.API_BASE_URL) || ((window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") ? "http://127.0.0.1:8000/api" : "");
 
         let report = getFallbackData(days);
         try {
@@ -153,11 +154,11 @@
           if (res.ok) {
             const payload = await res.json();
             if (payload && Array.isArray(payload.labels)) {
-              report = { ...report, ...payload, note: "Dữ liệu thực từ SQL Server" };
+              report = { ...report, ...payload, note: "Dá»¯ liá»‡u thá»±c tá»« SQL Server" };
             }
           }
         } catch {
-          // Giữ dữ liệu mẫu để giao diện vẫn hoạt động
+          // Giá»¯ dá»¯ liá»‡u máº«u Ä‘á»ƒ giao diá»‡n váº«n hoáº¡t Ä‘á»™ng
         }
 
         const totalRev = report.revenue.reduce((a, b) => a + b, 0);
@@ -177,13 +178,13 @@
             labels: report.labels,
             datasets: [
               {
-                label: "Doanh thu (đ)",
+                label: "Doanh thu (Ä‘)",
                 data: report.revenue,
                 backgroundColor: "#0052cc",
                 borderRadius: 6,
               },
               {
-                label: "Lợi nhuận (đ)",
+                label: "Lá»£i nhuáº­n (Ä‘)",
                 data: report.profit,
                 backgroundColor: "#16a34a",
                 borderRadius: 6,

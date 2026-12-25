@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Công Nợ NCC & Khách Hàng - QLNHATHUOC</title>
+  <title>CĂ´ng Ná»£ NCC & KhĂ¡ch HĂ ng - QLNHATHUOC</title>
   <script src="../js/auth_guard.js"></script>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
   <link rel="stylesheet" href="../css/theme.css" />
@@ -12,27 +12,27 @@
   <header class="pharmacy-header">
     <a href="../index.html" class="pharmacy-logo">QLNHATHUOC</a>
     <div class="pharmacy-actions d-flex align-items-center flex-wrap gap-3">
-      <a href="../index.html">Trang chủ</a>
-      <a href="../pos.html">POS Bán nhanh</a>
-      <a href="./bao_cao.html">Báo cáo</a>
-      <a href="./cong_no.html" style="text-decoration:underline;">Công nợ</a>
+      <a href="../index.html">Trang chá»§</a>
+      <a href="../pos.html">POS BĂ¡n nhanh</a>
+      <a href="./bao_cao.html">BĂ¡o cĂ¡o</a>
+      <a href="./cong_no.html" style="text-decoration:underline;">CĂ´ng ná»£</a>
       <span id="header-user-info" style="display:none; font-size:13.5px; font-weight:600;"></span>
-      <a href="#" id="header-logout-btn" style="display:none; color:#fecdd3;">Đăng xuất</a>
+      <a href="#" id="header-logout-btn" style="display:none; color:#fecdd3;">ÄÄƒng xuáº¥t</a>
     </div>
   </header>
 
   <main class="container-main">
-    <h2 class="fw-bold mb-3" style="color:#0052cc;">Công nợ Nhà cung cấp & Lịch sử mua hàng</h2>
+    <h2 class="fw-bold mb-3" style="color:#0052cc;">CĂ´ng ná»£ NhĂ  cung cáº¥p & Lá»‹ch sá»­ mua hĂ ng</h2>
 
     <div class="row g-3">
       <div class="col-lg-6">
         <div class="card border-0 shadow-sm">
           <div class="card-body">
-            <h5 class="fw-bold mb-3">Nhà cung cấp (giá trị lô tồn)</h5>
+            <h5 class="fw-bold mb-3">NhĂ  cung cáº¥p (giĂ¡ trá»‹ lĂ´ tá»“n)</h5>
             <div class="table-responsive">
               <table class="table table-sm table-striped align-middle">
-                <thead><tr><th>Mã</th><th>Nhà cung cấp</th><th>SĐT</th><th class="text-end">Tạm tính</th></tr></thead>
-                <tbody id="nccDebtBody"><tr><td colspan="4" class="text-muted">Đang tải...</td></tr></tbody>
+                <thead><tr><th>MĂ£</th><th>NhĂ  cung cáº¥p</th><th>SÄT</th><th class="text-end">Táº¡m tĂ­nh</th></tr></thead>
+                <tbody id="nccDebtBody"><tr><td colspan="4" class="text-muted">Äang táº£i...</td></tr></tbody>
               </table>
             </div>
           </div>
@@ -41,11 +41,11 @@
       <div class="col-lg-6">
         <div class="card border-0 shadow-sm">
           <div class="card-body">
-            <h5 class="fw-bold mb-3">Khách hàng / Đơn mua</h5>
+            <h5 class="fw-bold mb-3">KhĂ¡ch hĂ ng / ÄÆ¡n mua</h5>
             <div class="table-responsive">
               <table class="table table-sm table-striped align-middle">
-                <thead><tr><th>Khách hàng</th><th class="text-end">Số đơn</th><th class="text-end">Tổng mua</th></tr></thead>
-                <tbody id="khDebtBody"><tr><td colspan="3" class="text-muted">Đang tải...</td></tr></tbody>
+                <thead><tr><th>KhĂ¡ch hĂ ng</th><th class="text-end">Sá»‘ Ä‘Æ¡n</th><th class="text-end">Tá»•ng mua</th></tr></thead>
+                <tbody id="khDebtBody"><tr><td colspan="3" class="text-muted">Äang táº£i...</td></tr></tbody>
               </table>
             </div>
           </div>
@@ -54,13 +54,14 @@
     </div>
   </main>
 
+  <script src="../js/deployment_config.js"></script>
   <script src="../js/config.js"></script>
   <script src="../js/ai_chat.js"></script>
   <script>
     (async function () {
       const token = window.QLNT_AUTH ? window.QLNT_AUTH.getToken() : "";
-      const apiBase = (window.CONFIG && window.CONFIG.API_BASE_URL) || "http://127.0.0.1:8000/api";
-      const fmt = (n) => `${Number(n || 0).toLocaleString("vi-VN")}đ`;
+      const apiBase = (window.CONFIG && window.CONFIG.API_BASE_URL) || ((window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") ? "http://127.0.0.1:8000/api" : "");
+      const fmt = (n) => `${Number(n || 0).toLocaleString("vi-VN")}Ä‘`;
 
       try {
         const res = await fetch(`${apiBase}/mo-rong/cong-no`, {
@@ -76,7 +77,7 @@
                 (r) => `<tr><td>${r.ma_ncc}</td><td>${r.ten_ncc}</td><td>${r.so_dien_thoai}</td><td class="text-end fw-semibold">${fmt(r.cong_no_tam_tinh)}</td></tr>`
               )
               .join("")
-          : `<tr><td colspan="4" class="text-muted">Chưa có dữ liệu NCC.</td></tr>`;
+          : `<tr><td colspan="4" class="text-muted">ChÆ°a cĂ³ dá»¯ liá»‡u NCC.</td></tr>`;
 
         const khBody = document.getElementById("khDebtBody");
         khBody.innerHTML = (data.khach_hang || []).length
@@ -85,7 +86,7 @@
                 (r) => `<tr><td>${r.khach_hang}</td><td class="text-end">${r.so_don}</td><td class="text-end fw-semibold">${fmt(r.tong_mua)}</td></tr>`
               )
               .join("")
-          : `<tr><td colspan="3" class="text-muted">Chưa có dữ liệu đơn hàng.</td></tr>`;
+          : `<tr><td colspan="3" class="text-muted">ChÆ°a cĂ³ dá»¯ liá»‡u Ä‘Æ¡n hĂ ng.</td></tr>`;
       } catch (err) {
         document.getElementById("nccDebtBody").innerHTML = `<tr><td colspan="4" class="text-danger">${err.message}</td></tr>`;
         document.getElementById("khDebtBody").innerHTML = `<tr><td colspan="3" class="text-danger">${err.message}</td></tr>`;
