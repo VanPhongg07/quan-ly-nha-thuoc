@@ -841,6 +841,37 @@
       #posPrint .pos-total { border-top: 1px solid; padding-top: 10px; break-inside: avoid; }
       #posPrint * { color: #000; }
     }
+    .sales-body { padding: 16px 22px; overflow-y: auto; min-height:0; }
+    .sales-body label, #saleFields label { font-size:14px; font-weight:600; min-width:0; display:block; }
+    .sales-body label input, #saleFields label input, #saleFields select { margin-top:4px; font-weight:400; }
+    .sales-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .sale-record { padding:15px 0; border-top:1px solid var(--lc-border); overflow-wrap:anywhere; }
+    .sale-record strong { color:var(--lc-navy); display:block; }
+    .sale-record small { display:block; color:#4d607d; margin:4px 0 8px; }
+    .sale-record button { margin:3px 6px 0 0; }
+    #posCart .sales-body { padding:0; }
+    #posCart .pos-lines { overflow:visible; }
+    #saleFields, #saleSummary { padding: 12px 22px; border-top:1px solid var(--lc-border); }
+    #saleFields select { max-width:100%; }
+    #saleFields .sales-grid { margin-top:10px; }
+    #saleSummary { font-size:14px; line-height:1.65; white-space:pre-line; color:var(--lc-navy); overflow-wrap:anywhere; }
+    #saleSummary:empty { display:none; }
+    #posCart .pos-head, #posCart .pos-bottom { flex:none; }
+    #posCart .pos-actions button { min-height:38px; }
+    .pos-qty:has(input:invalid) { outline:2px solid #b52339; }
+    .pos-line .pos-qty:not(:has(input)) { border:0; }
+    @media(max-width:500px) {
+      .sales-grid { grid-template-columns:1fr; }
+      .sales-body, #saleSummary, #saleFields { padding:12px 16px; }
+      #posCart .pos-actions { gap:6px; }
+      #posCart .pos-actions button { flex:1 1 auto; font-size:14px; }
+      #posCart .pos-bottom { padding:10px 14px; }
+      #posCart .pos-hint { margin:4px 0 8px; }
+    }
+    @media(max-height:510px) {
+      #posCart[open] { display:block; overflow:auto; }
+      #posCart .sales-body { overflow:visible; }
+    }
   </style>
 </head>
 <body class="lc-body">
@@ -864,6 +895,8 @@
           <button type="button" class="btn btn-sm btn-outline-light" id="headerLoginBtn">Đăng nhập</button>
           <span id="headerUserBadge" class="small fw-semibold d-none"></span>
           <button type="button" class="btn btn-sm btn-warning fw-semibold d-none" id="headerLogoutBtn">Đăng xuất</button>
+          <button type="button" class="btn btn-sm btn-outline-light" id="showCustomers">Khách hàng</button>
+          <button type="button" class="btn btn-sm btn-outline-light" id="showHistory">Lịch sử đơn</button>
           <button type="button" class="btn btn-sm btn-light fw-bold text-primary" id="headerCartBtn">
             Giỏ hàng (<span id="cartCount">0</span>)
           </button>
@@ -1108,6 +1141,30 @@
   </main>
 
   <div id="posNotice" role="status" aria-live="polite"></div>
+  <dialog class="pos-panel" id="records" aria-labelledby="recordsTitle">
+    <div class="pos-head">
+      <h2 id="recordsTitle">Sổ bán hàng</h2>
+      <button type="button" class="btn-close" aria-label="Đóng" id="closeRecords"></button>
+    </div>
+    <div class="sales-body">
+      <p class="pos-hint" id="sessionNote">Dữ liệu mẫu trong tab này, xóa khi đăng xuất. Chỉ dùng tên và số điện thoại giả.</p>
+      <button type="button" class="btn btn-sm btn-outline-danger mb-3" id="clearDemo">Xóa dữ liệu phiên</button>
+      <input class="form-control mb-3" type="search" id="findRecord" aria-label="Lọc danh sách">
+      <form id="customerForm" hidden>
+        <div class="sales-grid">
+          <label>Tên khách hàng<input id="customerName" required maxlength="60" class="form-control" autocomplete="off"></label>
+          <label>Số điện thoại<input id="customerPhone" type="tel" inputmode="numeric" pattern="0[0-9]{9}" required maxlength="10" placeholder="10 số, bắt đầu bằng 0" class="form-control" autocomplete="off"></label>
+        </div>
+        <div class="my-2 d-flex gap-2">
+          <button id="saveCustomer" class="btn btn-primary">Thêm khách</button>
+          <button type="reset" id="cancelEdit" class="btn btn-outline-secondary" hidden>Hủy sửa</button>
+        </div>
+        <small id="customerError" role="alert" class="text-danger"></small>
+        <p class="pos-hint">Mỗi 10.000đ sau giảm được 1 điểm. Từ 100 điểm lên hạng Bạc, từ 500 điểm lên hạng Vàng.</p>
+      </form>
+      <div id="recordList"></div>
+    </div>
+  </dialog>
   <dialog id="posCart" class="pos-panel" aria-labelledby="posTitle" aria-describedby="posNote">
     <div class="pos-head">
       <div>
@@ -1116,13 +1173,25 @@
       </div>
       <button class="btn-close" type="button" id="posClose" aria-label="Đóng giỏ hàng" autofocus></button>
     </div>
-    <ul class="pos-lines" id="posLines" aria-label="Sản phẩm"></ul>
+    <div class="sales-body" id="saleScroll">
+      <ul class="pos-lines" id="posLines" aria-label="Sản phẩm"></ul>
+      <div id="saleFields">
+        <label>Khách hàng<select id="buyer" class="form-select"></select></label>
+        <div class="sales-grid">
+          <label>Mã giảm giá<input class="form-control" placeholder="GIAM10" maxlength="18" id="coupon" autocomplete="off"></label>
+          <label>Tiền khách đưa (đ)<input class="form-control" id="cash" inputmode="numeric" maxlength="12" autocomplete="off"></label>
+        </div>
+        <small class="d-block mt-2 text-secondary">GIAM10 giảm 10% cho đơn từ 100.000đ, tối đa 50.000đ. Để trống tiền khách đưa nếu nhận vừa đủ.</small>
+      </div>
+      <div id="saleSummary" aria-live="polite"></div>
+    </div>
     <div class="pos-bottom">
       <div class="pos-total" aria-live="polite"><span id="posLabel">Tạm tính</span><strong id="posTotal"></strong></div>
       <p id="posNote" class="pos-hint">Bản mô phỏng, không thu tiền hoặc trừ tồn kho.</p>
       <div class="pos-actions">
         <button type="button" class="btn btn-outline-primary" id="posBack">Tiếp tục chọn</button>
         <button type="button" class="btn btn-primary" id="posConfirm">Xác nhận chốt đơn</button>
+        <button type="button" class="btn btn-outline-primary" id="posPdf" hidden>Tải PDF</button>
         <button type="button" class="btn btn-primary" id="posPrintBtn" hidden>In hóa đơn</button>
       </div>
     </div>
@@ -1589,15 +1658,293 @@
         return row;
       }
 
-      function cartHint() {
-        const invalid = cartEl("posLines").querySelector("input:invalid");
-        cartEl("posConfirm").disabled = !!invalid || !cart.size;
-        cartEl("posNote").textContent = invalid ? "Nhập số lượng nguyên từ 1 đến 999 hoặc chọn Xóa."
-          : "Đơn mô phỏng, không thu tiền và không trừ tồn kho theo lô.";
+      // Mô phỏng độc lập với dữ liệu dược sĩ và kho thật.
+      const bookKey = "qlnt.demo.sales.v1";
+      const book = { customers: [], invoices: [] };
+      const rank = points => points >= 500 ? "Vàng" : points >= 100 ? "Bạc" : "Thành viên";
+      const selectedCustomer = () => book.customers.find(c => c.id === cartEl("buyer").value);
+      const sessionWarning = "Không thể lưu phiên. Dữ liệu chỉ còn trong bộ nhớ đến khi tải lại.";
+      let editingId = null;
+      let recordMode = "history";
+      let activeInvoice = null;
+
+      function saveBook() {
+        try { sessionStorage.setItem(bookKey, JSON.stringify(book)); }
+        catch {
+          cartEl("sessionNote").textContent = sessionWarning;
+          cartEl("checkoutStatus").textContent = sessionWarning;
+        }
       }
 
+      function restoreBook() {
+        try {
+          const data = JSON.parse(sessionStorage.getItem(bookKey));
+          if (!data) return;
+          if (!Array.isArray(data.customers) || !Array.isArray(data.invoices)) return;
+          book.customers = data.customers.filter(c => c && typeof c.id === "string" &&
+            typeof c.name === "string" && /^0\d{9}$/.test(c.phone) && Number.isSafeInteger(c.points) && c.points >= 0);
+          book.invoices = data.invoices.filter(r => r && typeof r.id === "string" &&
+            typeof r.date === "string" && Array.isArray(r.items) && r.items.length &&
+            [r.total, r.subtotal, r.discount, r.cash, r.change, r.points].every(n => Number.isSafeInteger(n) && n >= 0) &&
+            r.items.every(i => i && validQty(i.qty) && Number.isSafeInteger(i.price) && i.price >= 0 &&
+              i.qty * i.price === i.amount && typeof i.name === "string" && typeof i.ma === "string") &&
+            r.subtotal === r.items.reduce((sum,i) => sum + i.amount,0) && r.total === r.subtotal - r.discount &&
+            r.change === r.cash - r.total);
+          lastInvoice = book.invoices[0] || null;
+          cartEl("btnPrintInvoice").disabled = !lastInvoice;
+        } catch { cartEl("sessionNote").textContent = sessionWarning; }
+      }
+
+      function refreshBuyers(preferred = cartEl("buyer").value) {
+        const select = cartEl("buyer");
+        select.replaceChildren(new Option("Khách lẻ", ""));
+        for (const c of book.customers) {
+          select.add(new Option(c.name + " · " + c.phone + " · " + rank(c.points) + " (" + c.points + " điểm)", c.id));
+        }
+        select.value = book.customers.some(c => c.id === preferred) ? preferred : "";
+      }
+
+      function recordAction(row, text, callback) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "btn btn-sm btn-outline-primary";
+        button.textContent = text;
+        button.addEventListener("click", callback);
+        row.append(button);
+      }
+
+      function renderRecords() {
+        const customers = recordMode === "customers";
+        const list = cartEl("recordList");
+        const query = normalizeSearch(cartEl("findRecord").value);
+        list.replaceChildren();
+        for (const item of customers ? book.customers : book.invoices) {
+          const title = customers ? item.name + " · " + item.phone : item.id + " · " + money(item.total);
+          const detail = customers ? rank(item.points) + " · " + item.points + " điểm"
+            : item.date + " · " + item.buyer + " · " + item.items.map(line => line.name + " × " + line.qty).join(", ");
+          if (!normalizeSearch(title + " " + detail).includes(query)) continue;
+          const row = document.createElement("div");
+          row.className = "sale-record";
+          const name = document.createElement("strong");
+          name.textContent = title;
+          const meta = document.createElement("small");
+          meta.textContent = detail;
+          row.append(name, meta);
+          if (customers) {
+            recordAction(row, "Chọn cho giỏ", () => {
+              refreshBuyers(item.id);
+              cartEl("records").close();
+              openCart();
+            });
+            recordAction(row, "Sửa", () => {
+              editingId = item.id;
+              cartEl("customerName").value = item.name;
+              cartEl("customerPhone").value = item.phone;
+              cartEl("saveCustomer").textContent = "Lưu thay đổi";
+              cartEl("cancelEdit").hidden = false;
+              cartEl("customerName").focus();
+            });
+            recordAction(row, "Xóa", () => {
+              if (!confirm("Xóa hồ sơ và điểm của " + item.name + "? Các hóa đơn đã chốt vẫn được giữ trong tab.")) return;
+              book.customers = book.customers.filter(c => c.id !== item.id);
+              cartEl("customerForm").reset();
+              refreshBuyers();
+              saveBook();
+              renderRecords();
+            });
+          } else {
+            recordAction(row, "Xem hóa đơn", () => {
+              renderCart(item);
+              cartDialog.showModal();
+              cartEl("saleScroll").scrollTop = 0;
+            });
+          }
+          list.append(row);
+        }
+        if (!list.children.length) list.textContent = query ? "Không tìm thấy kết quả." :
+          (customers ? "Chưa có khách hàng." : "Chưa có hóa đơn trong tab này.");
+      }
+
+      function openRecords(mode) {
+        recordMode = mode;
+        const customers = mode === "customers";
+        cartEl("recordsTitle").textContent = customers ? "Khách hàng" : "Lịch sử mua hàng";
+        cartEl("customerForm").hidden = !customers;
+        cartEl("customerForm").reset();
+        cartEl("findRecord").value = "";
+        cartEl("findRecord").placeholder = customers ? "Tìm tên hoặc số điện thoại" : "Tìm mã hóa đơn, tên khách hoặc sản phẩm";
+        renderRecords();
+        cartEl("records").showModal();
+        cartEl("findRecord").focus();
+      }
+
+      cartEl("customerForm").addEventListener("reset", () => {
+        editingId = null;
+        cartEl("customerError").textContent = "";
+        cartEl("saveCustomer").textContent = "Thêm khách";
+        cartEl("cancelEdit").hidden = true;
+      });
+      cartEl("customerForm").addEventListener("submit", event => {
+        event.preventDefault();
+        const name = cartEl("customerName").value.trim();
+        const phone = cartEl("customerPhone").value.trim();
+        if (!name || book.customers.some(c => c.phone === phone && c.id !== editingId)) {
+          cartEl("customerError").textContent = !name ? "Vui lòng nhập tên khách." : "Số điện thoại này đã có trong danh sách.";
+          return;
+        }
+        const current = book.customers.find(c => c.id === editingId);
+        if (current) Object.assign(current, {name, phone});
+        else book.customers.unshift({id: crypto.randomUUID(), name, phone, points:0});
+        cartEl("customerForm").reset();
+        cartEl("findRecord").value = "";
+        refreshBuyers();
+        saveBook();
+        renderRecords();
+      });
+      cartEl("findRecord").addEventListener("input", renderRecords);
+      cartEl("closeRecords").onclick = () => cartEl("records").close();
+      cartEl("showCustomers").onclick = () => openRecords("customers");
+      cartEl("showHistory").onclick = () => openRecords("history");
+
+      function calculateSale(subtotal, coupon, tender, member) {
+        const code = coupon.trim().toUpperCase();
+        const discount = code === "GIAM10" && subtotal >= 100000 ? Math.min(50000, Math.floor(subtotal / 10)) : 0;
+        const total = subtotal - discount;
+        const cash = tender === "" ? total : Number(tender);
+        let error = "";
+        if (code && code !== "GIAM10") error = "Mã giảm giá không hợp lệ.";
+        else if (code && !discount) error = "GIAM10 áp dụng từ 100.000đ.";
+        else if (tender && !/^\d{1,12}$/.test(tender)) error = "Nhập số tiền nguyên bằng chữ số.";
+        else if (cash < total) error = "Còn thiếu " + money(total - cash) + ".";
+        return {subtotal, code, discount, total, cash, change:cash-total, points:member ? Math.floor(total/10000) : 0, error};
+      }
+      function currentSale() {
+        const customer = selectedCustomer();
+        const {items, total} = orderSummary();
+        const sale = calculateSale(total, cartEl("coupon").value, cartEl("cash").value, !!customer);
+        return {...sale, items, buyer: customer?.name || "Khách lẻ"};
+      }
+      function receiptText(sale) {
+        return [sale.buyer, "Tạm tính " + money(sale.subtotal),
+          sale.discount ? sale.code + "  −" + money(sale.discount) : "",
+          "Khách đưa " + money(sale.cash) + " · Trả lại " + money(sale.change),
+          sale.points ? "+" + sale.points + " điểm · " + sale.rank : ""].filter(Boolean).join("\n");
+      }
+      function updateSale() {
+        if (activeInvoice) return;
+        const sale = currentSale();
+        const invalid = cartEl("posLines").querySelector("input:invalid");
+        const error = invalid ? "Nhập số lượng từ 1 đến 999 hoặc chọn Xóa." : sale.error;
+        cartEl("posConfirm").disabled = !!error || !cart.size;
+        cartEl("posNote").textContent = error || "Mô phỏng trong tab này, không thu tiền hoặc trừ kho.";
+        cartEl("posNote").classList.toggle("text-danger", !!error);
+        cartEl("posTotal").textContent = money(sale.total);
+        cartEl("cash").placeholder = "Đủ " + money(sale.total);
+        cartEl("saleSummary").textContent = !cart.size ? "" : [
+          sale.discount ? "Tạm tính " + money(sale.subtotal) + " · Giảm " + money(sale.discount) : "",
+          !error && cartEl("cash").value ? "Tiền thừa " + money(sale.change) : "",
+          !error && sale.points ? "Tích thêm " + sale.points + " điểm" : ""
+        ].filter(Boolean).join("\n");
+      }
+      cartEl("saleFields").addEventListener("input", updateSale);
+      function clearPayment() {
+        cartEl("buyer").value = "";
+        cartEl("coupon").value = "";
+        cartEl("cash").value = "";
+      }
+
+      // Vẽ chữ tiếng Việt bằng phông hệ thống. Mỗi ảnh JPEG là một trang A4.
+      function exportInvoicePDF(invoice) {
+        if (!invoice) return;
+        const canvas = document.createElement("canvas");
+        canvas.width = 1240;
+        canvas.height = 1754;
+        const ctx = canvas.getContext("2d");
+        const pages = [];
+        let y;
+        function text(value, x, baseline, size = 26, bold = false, align = "left") {
+          ctx.fillStyle = bold ? "#12366d" : "#1e293b";
+          ctx.font = (bold ? "700 " : "") + size + "px sans-serif";
+          ctx.textAlign = align;
+          ctx.fillText(value, x, baseline, 1080);
+        }
+        function startPage() {
+          ctx.fillStyle = "white";
+          ctx.fillRect(0,0,canvas.width,canvas.height);
+          text("QLNHATHUOC",80,115,34,true);
+          text("HÓA ĐƠN MÔ PHỎNG",1160,115,34,true,"right");
+          text(invoice.id + "   ·   " + invoice.date,80,180);
+          text("Khách hàng: " + invoice.buyer,80,230);
+          y = 315;
+        }
+        function finishPage() {
+          text("Không có giá trị thanh toán",80,1670,22);
+          text("Trang " + (pages.length+1),1160,1670,22,false,"right");
+          const raw = atob(canvas.toDataURL("image/jpeg",0.94).split(",")[1]);
+          pages.push(Uint8Array.from(raw, ch => ch.charCodeAt(0)));
+        }
+        startPage();
+        for (const line of invoice.items) {
+          if (y > 1420) { finishPage(); startPage(); }
+          text(line.ma + "   " + line.name,80,y,26,true);
+          text(line.qty + " " + line.unit + " × " + money(line.price),80,y+42);
+          text(money(line.amount),1160,y+42,26,true,"right");
+          y += 105;
+        }
+        if (y > 1230) { finishPage(); startPage(); }
+        for (const part of receiptText(invoice).split("\n").slice(1)) {
+          text(part,80,y+18); y+=53;
+        }
+        text("Tổng cộng",80,y+48,34,true);
+        text(money(invoice.total),1160,y+48,36,true,"right");
+        finishPage();
+
+        const chunks = [], offsets = [0];
+        const encoder = new TextEncoder();
+        let size = 0;
+        function put(chunk) {
+          const data = typeof chunk === "string" ? encoder.encode(chunk) : chunk;
+          chunks.push(data);
+          size += data.length;
+        }
+        function object(n, value) {
+          offsets[n] = size;
+          put(n + " 0 obj\n" + value);
+        }
+        put("%PDF-1.4\n");
+        object(1, "<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+        const ids = pages.map((_,i) => (3+i*3)+" 0 R").join(" ");
+        object(2, `<< /Type /Pages /Kids [${ids}] /Count ${pages.length} >>\nendobj\n`);
+        pages.forEach((jpg,i) => {
+          const id = 3+i*3;
+          object(id, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Image ${id+1} 0 R >> >> /Contents ${id+2} 0 R >>\nendobj\n`);
+          object(id+1, `<< /Type /XObject /Subtype /Image /Width 1240 /Height 1754 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`);
+          put(jpg);
+          put("\nendstream\nendobj\n");
+          const cmd = "q 595 0 0 842 0 0 cm /Image Do Q\n";
+          object(id+2, `<< /Length ${cmd.length} >>\nstream\n${cmd}endstream\nendobj\n`);
+        });
+        const xref = size;
+        put(`xref\n0 ${offsets.length}\n0000000000 65535 f \n`);
+        for (const offset of offsets.slice(1)) put(String(offset).padStart(10,"0")+" 00000 n \n");
+        put(`trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(new Blob(chunks, {type:"application/pdf"}));
+        link.download = invoice.id + ".pdf";
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+      }
+      cartEl("posPdf").onclick = () => exportInvoicePDF(activeInvoice);
+
       function renderCart(receipt = null) {
+        activeInvoice = receipt;
         const { items, total } = receipt || orderSummary();
+        cartEl("saleFields").hidden = !!receipt || !items.length;
+        cartEl("posPdf").hidden = !receipt;
+        if (!receipt && !items.length) {
+          cartEl("coupon").value = "";
+          cartEl("cash").value = "";
+        }
         const count = items.reduce((n, line) => n + line.qty, 0);
         cartEl("posTitle").textContent = receipt ? "Hóa đơn mô phỏng" : "Giỏ hàng";
         cartEl("posInfo").textContent = receipt ? receipt.id + " · " + receipt.date : count + " sản phẩm";
@@ -1609,10 +1956,15 @@
           blank.textContent = "Giỏ hàng đang trống. Bấm Chọn mua để thêm sản phẩm.";
           lines.append(blank);
         }
-        cartEl("posLabel").textContent = receipt ? "Tổng cộng" : "Tạm tính";
+        cartEl("posLabel").textContent = receipt ? "Tổng cộng" : "Cần trả";
         cartEl("posTotal").textContent = money(total);
         cartEl("posConfirm").hidden = Boolean(receipt);
-        cartHint();
+        if (receipt) {
+          cartEl("posConfirm").disabled = true;
+          cartEl("posNote").classList.remove("text-danger");
+          cartEl("posNote").textContent = "Hóa đơn mô phỏng, không có giá trị thanh toán.";
+          cartEl("saleSummary").textContent = receiptText(receipt);
+        } else updateSale();
         cartEl("posPrintBtn").hidden = !receipt;
         cartEl("posBack").textContent = receipt ? "Đóng" : "Tiếp tục chọn";
       }
@@ -1620,7 +1972,7 @@
       function openCart() {
         renderCart();
         cartDialog.showModal();
-        cartEl("posLines").scrollTop = 0;
+        cartEl("saleScroll").scrollTop = 0;
       }
 
       cartEl("posLines").addEventListener("click", e => {
@@ -1659,38 +2011,50 @@
           row.querySelector("[data-action=plus]").disabled = n === 999;
           syncCart();
           cartEl("posInfo").textContent = cartEl("cartCount").textContent + " sản phẩm";
-          cartEl("posTotal").textContent = money(orderSummary().total);
+
         }
-        cartHint();
+        updateSale();
       });
 
       function confirmCart() {
         if (!cartDialog.open || !cart.size || cartEl("posConfirm").disabled) return;
         const now = new Date();
-        lastInvoice = { ...orderSummary(), id: "HD-" + now.getTime(), date: now.toLocaleString("vi-VN") };
+        const sale = currentSale();
+        if (sale.error || activeInvoice || cartEl("posLines").querySelector("input:invalid")) return;
+        const customer = selectedCustomer();
+        if (customer) customer.points += sale.points;
+        lastInvoice = { ...sale, id: "HD-" + now.getTime(), date: now.toLocaleString("vi-VN"),
+          rank: customer ? rank(customer.points) : "" };
+        book.invoices.unshift(lastInvoice);
+        clearPayment();
+        refreshBuyers();
         cart.clear();
         syncCart();
         cartEl("checkoutStatus").textContent = `Đã tạo ${lastInvoice.id} · ${money(lastInvoice.total)}`;
         cartEl("btnPrintInvoice").disabled = false;
+        saveBook();
         renderCart(lastInvoice);
-        cartEl("posLines").scrollTop = 0;
+        cartEl("saleScroll").scrollTop = 0;
         cartEl("posPrintBtn").focus();
       }
 
-      function printInvoice() {
-        if (!lastInvoice) return;
+      function printInvoice(invoice) {
+        if (!invoice) return;
         const paper = cartEl("posPrint");
         const heading = document.createElement("h2");
         heading.textContent = "QLNHATHUOC · Hóa đơn mô phỏng";
         const info = document.createElement("p");
-        info.textContent = lastInvoice.id + " · " + lastInvoice.date;
+        info.textContent = invoice.id + " · " + invoice.date;
         const lines = document.createElement("ul");
         lines.className = "pos-lines";
-        lines.append(...lastInvoice.items.map(x => buildLine(x, true)));
+        lines.append(...invoice.items.map(x => buildLine(x, true)));
         const total = document.createElement("div");
         total.className = "pos-total";
-        total.textContent = "Tổng cộng: " + money(lastInvoice.total);
-        paper.replaceChildren(heading, info, lines, total);
+        total.textContent = "Tổng cộng: " + money(invoice.total);
+        const summary = document.createElement("p");
+        summary.style.whiteSpace = "pre-line";
+        summary.textContent = receiptText(invoice);
+        paper.replaceChildren(heading, info, lines, summary, total);
         document.body.classList.add("printing-pos");
         try { window.print(); }
         finally { document.body.classList.remove("printing-pos"); paper.replaceChildren(); }
@@ -1699,7 +2063,16 @@
       function resetSale() {
         cart.clear();
         syncCart();
-        lastInvoice = null;
+        lastInvoice = activeInvoice = null;
+        book.customers = [];
+        book.invoices = [];
+        try { sessionStorage.removeItem(bookKey); } catch {}
+        clearPayment();
+        refreshBuyers();
+        cartEl("recordList").replaceChildren();
+        cartEl("saleSummary").textContent = "";
+        cartEl("customerForm").reset();
+        cartEl("findRecord").value = "";
         cartEl("btnPrintInvoice").disabled = true;
         cartEl("checkoutStatus").textContent = "";
         cartEl("posNotice").textContent = "";
@@ -1709,6 +2082,13 @@
         if (cartDialog.open) cartDialog.close();
       }
 
+      cartEl("clearDemo").onclick = () => {
+        if (!confirm("Xóa giỏ hàng, khách hàng, điểm và hóa đơn mô phỏng trong tab này?")) return;
+        resetSale();
+        renderRecords();
+      };
+      restoreBook();
+      refreshBuyers();
       restoreCart();
       syncCart();
       ["headerCartBtn", "btnCheckoutFefo", "btnQuickCheckout"].forEach(id => {
@@ -1718,8 +2098,8 @@
       cartEl("posBack").addEventListener("click", () => cartDialog.close());
       cartEl("posClose").addEventListener("click", () => cartDialog.close());
       cartEl("posConfirm").addEventListener("click", confirmCart);
-      cartEl("posPrintBtn").addEventListener("click", printInvoice);
-      cartEl("btnPrintInvoice").addEventListener("click", printInvoice);
+      cartEl("posPrintBtn").addEventListener("click", () => printInvoice(activeInvoice));
+      cartEl("btnPrintInvoice").addEventListener("click", () => printInvoice(lastInvoice));
 
       function openDetail(product) {
         document.getElementById("pdBreadcrumb").textContent = `Trang chủ / ${product.sub} / ${product.ten}`;
@@ -2103,6 +2483,9 @@
 
       function openAi(prompt) {
         const hist = document.getElementById("aiHistory");
+        const safeText = document.createElement("span");
+        safeText.textContent = prompt;
+        prompt = safeText.innerHTML;
         hist.innerHTML += `<div class="p-2 rounded-3 bg-light small"><b>Bạn:</b> ${prompt}</div>`;
         hist.innerHTML += `<div class="p-2 rounded-3 bg-primary-subtle small"><b>Dược sĩ AI:</b> Đã ghi nhận "${prompt}". Vui lòng đối chiếu hướng dẫn sử dụng và lô FEFO tại quầy.</div>`;
         aiModal.show();
@@ -2198,6 +2581,7 @@
       document.getElementById("modalLoginForm").addEventListener("submit", (e) => {
         e.preventDefault();
         const u = document.getElementById("modalUser").value.trim();
+        if (localStorage.getItem("qlnt_user") !== JSON.stringify({ full_name: u })) resetSale();
         localStorage.setItem("qlnt_user", JSON.stringify({ full_name: u }));
         document.getElementById("headerLoginBtn").classList.add("d-none");
         document.getElementById("headerUserBadge").textContent = u;
