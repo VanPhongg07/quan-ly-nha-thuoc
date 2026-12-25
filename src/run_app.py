@@ -28,7 +28,7 @@ def main():
     backend_env = os.environ.copy()
     backend_env["PYTHONPATH"] = str(BACKEND_DIR)
 
-    print(f"[Backend] Đang khởi chạy FastAPI tại http://{API_HOST}:{API_PORT} ...")
+    print(f"[Backend] Starting FastAPI at http://{API_HOST}:{API_PORT} ...")
     backend_proc = subprocess.Popen(
         [
             python_exe,
@@ -45,7 +45,7 @@ def main():
         env=backend_env,
     )
 
-    print(f"[Frontend] Đang khởi chạy Web Server tại http://{WEB_HOST}:{WEB_PORT} ...")
+    print(f"[Frontend] Starting web server at http://{WEB_HOST}:{WEB_PORT} ...")
     frontend_proc = subprocess.Popen(
         [
             python_exe,
@@ -62,20 +62,20 @@ def main():
 
     time.sleep(2)
     login_url = f"http://{WEB_HOST}:{WEB_PORT}/pages/login.html"
-    print(f"[Web] Mở trình duyệt tại: {login_url}")
+    print(f"[Web] Opening browser at: {login_url}")
     webbrowser.open(login_url)
 
     try:
         while True:
             if backend_proc.poll() is not None:
-                print("[Backend] Tiến trình API đã dừng.")
+                print("[Backend] API process stopped.")
                 break
             if frontend_proc.poll() is not None:
-                print("[Frontend] Tiến trình Web đã dừng.")
+                print("[Frontend] Web process stopped.")
                 break
             time.sleep(1)
     except KeyboardInterrupt:
-        print("\nĐang dừng hệ thống...")
+        print("\nStopping services...")
     finally:
         for proc in (frontend_proc, backend_proc):
             if proc.poll() is None:

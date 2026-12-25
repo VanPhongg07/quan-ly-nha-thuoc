@@ -518,40 +518,35 @@ body.lc-body {
 .hc-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
 .hc-card { background: #fff; color: var(--lc-text); border-radius: 16px; padding: 16px; display: flex; gap: 12px; align-items: center; }
 
-/* Video ngắn */
-.vid-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
-.vid-card { border-radius: 14px; overflow: hidden; background: #fff; border: 1px solid var(--lc-border); cursor: pointer; }
-.vid-poster { height: 185px; background: linear-gradient(180deg, #0284c7, #0f172a); color: #fff; padding: 10px; display: flex; flex-direction: column; justify-content: space-between; font-size: 12px; font-weight: 700; }
-.vid-badge { align-self: flex-start; background: #f59e0b; color: #0f172a; font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 6px; }
-
 /* Góc sức khỏe */
 .hp-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
 .hp-chip { border: 1px solid var(--lc-border); background: #fff; border-radius: 999px; padding: 5px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
 .hp-chip.active { background: var(--lc-sky); color: var(--lc-navy); border-color: var(--lc-blue); }
 .hp-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 14px; }
 .hp-feature { background: #fff; border: 1px solid var(--lc-border); border-radius: 16px; overflow: hidden; }
-.hp-hero-box { height: 220px; background: linear-gradient(120deg, #0f3d91, #0284c7); color: #fff; padding: 20px; display: flex; flex-direction: column; justify-content: center; }
+.hp-hero-box { height: 220px; background: linear-gradient(120deg, #0f3d91, #0284c7) center/cover no-repeat; color: #fff; padding: 20px; display: flex; flex-direction: column; justify-content: flex-end; cursor: pointer; }
+.hp-hero-empty { background: linear-gradient(120deg, #0f3d91, #0284c7); cursor: default; justify-content: center; }
 .hp-list { background: #fff; border: 1px solid var(--lc-border); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
 .hp-row { display: flex; gap: 10px; align-items: center; padding-bottom: 8px; border-bottom: 1px solid #f1f5f9; cursor: pointer; }
 .hp-row:last-child { border-bottom: none; padding-bottom: 0; }
-.hp-thumb { width: 76px; height: 52px; border-radius: 8px; background: var(--lc-sky); color: var(--lc-navy); font-size: 11px; font-weight: 700; display: grid; place-items: center; flex-shrink: 0; }
+.hp-thumb { width: 76px; height: 52px; border-radius: 8px; object-fit: cover; background: var(--lc-sky); flex-shrink: 0; }
 
 /* Bệnh & Cam kết */
 .dz-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .dz-card { background: #fff; border: 1px solid var(--lc-border); border-radius: 16px; padding: 14px; }
-.dz-banner { height: 110px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; color: #0f172a; margin-bottom: 12px; background: linear-gradient(135deg, #dbeafe, #fce7f3); }
+.dz-banner { height: 110px; border-radius: 12px; background-position: center; background-size: cover; background-repeat: no-repeat; margin-bottom: 12px; background-color: #f1f5f9; }
 .trust-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 26px; background: #fff; border: 1px solid var(--lc-border); border-radius: 18px; padding: 18px; }
 .trust-item { display: flex; gap: 10px; align-items: center; font-size: 13px; }
 
 @media (max-width: 1024px) {
-  .fs-grid, .vid-grid { grid-template-columns: repeat(3, 1fr); }
+  .fs-grid { grid-template-columns: repeat(3, 1fr); }
   .sb-body, .hp-grid { grid-template-columns: 1fr; }
   .sb-products, .dz-grid, .trust-strip { grid-template-columns: repeat(2, 1fr); }
   .hc-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 640px) {
   .fs-slots { grid-template-columns: repeat(2, 1fr); }
-  .fs-grid, .sb-products, .vid-grid, .dz-grid, .trust-strip { grid-template-columns: 1fr; }
+  .fs-grid, .sb-products, .dz-grid, .trust-strip { grid-template-columns: 1fr; }
 }
 @media (max-width: 900px) {
   .pd-grid, .pd-tabs-layout { grid-template-columns: 1fr; }

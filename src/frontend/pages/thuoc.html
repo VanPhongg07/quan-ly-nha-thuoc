@@ -5,12 +5,80 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Danh Mục Thuốc - QLNHATHUOC</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .banner-box {
+            position: relative;
+            width: 100%;
+            border-radius: 14px;
+            overflow: hidden;
+            background: #0f172a;
+            aspect-ratio: 1620 / 372;
+            min-height: 150px;
+        }
+        .banner-track {
+            display: flex;
+            height: 100%;
+            transition: transform 0.35s ease;
+        }
+        .banner-slide {
+            min-width: 100%;
+            height: 100%;
+            display: block;
+        }
+        .banner-slide img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        .banner-btn {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 36px;
+            height: 36px;
+            border: 0;
+            border-radius: 999px;
+            background: rgba(15, 23, 42, 0.55);
+            color: #fff;
+            font-size: 22px;
+            line-height: 1;
+            cursor: pointer;
+        }
+        .banner-btn.prev { left: 12px; }
+        .banner-btn.next { right: 12px; }
+        .banner-dots {
+            position: absolute;
+            left: 50%;
+            bottom: 10px;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 6px;
+        }
+        .banner-dots button {
+            width: 18px;
+            height: 5px;
+            border: 0;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.45);
+            cursor: pointer;
+        }
+        .banner-dots button.active { background: #fff; }
+    </style>
 </head>
 <body class="bg-light">
     <div id="navbarContainer"></div>
 
     <div class="container my-4">
         <div id="alertBox"></div>
+
+        <!-- Banner tự động từ src/frontend/public/banners/banners.json -->
+        <section class="banner-box mb-4 d-none" id="bannerBox" aria-label="Banner khuyến mãi">
+            <div class="banner-track" id="bannerTrack"></div>
+            <button type="button" class="banner-btn prev" id="bannerPrev" aria-label="Banner trước">&#8249;</button>
+            <button type="button" class="banner-btn next" id="bannerNext" aria-label="Banner sau">&#8250;</button>
+            <div class="banner-dots" id="bannerDots"></div>
+        </section>
 
         <!-- Form thêm / cập nhật thuốc (chỉ hiển thị với vai trò QuanLy) -->
         <div class="card shadow-sm border-0 mb-4" id="cardFormThuoc">
@@ -79,208 +147,333 @@
     <script src="../js/config.js"></script>
     <script src="../js/nav.js"></script>
     <script>
-        if (!requireAuth()) {
-            throw new Error("Unauthorized");
-        }
-        renderNavbar("thuoc");
-
-        const currentUser = getCurrentUser();
-        const isQuanLy = currentUser.VaiTro === "QuanLy";
-
-        if (!isQuanLy) {
-            document.getElementById("cardFormThuoc").classList.add("d-none");
-            document.getElementById("colThaoTacHeader").classList.add("d-none");
-        }
-
-        let dsThuoc = [];
-
-        function hienThongBao(message, type = "success") {
-            document.getElementById("alertBox").innerHTML = `
-                <div class="alert alert-${type} alert-dismissible fade show" role="alert">
-                    ${message}
-                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
-                </div>
-            `;
-        }
-
-        function layGiaBan(item) {
-            return Number(item?.GiaBan ?? item?.DonGiaBan ?? item?.Gia ?? 0);
-        }
-
-        function layGhiChu(item) {
-            return item?.HoatChat ?? item?.MoTa ?? item?.GhiChu ?? "-";
-        }
-
-        function resetFormThuoc() {
-            document.getElementById("inpMaThuoc").value = "";
-            document.getElementById("inpTenThuoc").value = "";
-            document.getElementById("inpDonViTinh").value = "";
-            document.getElementById("inpGiaBan").value = "0";
-            document.getElementById("inpHoatChat").value = "";
-            document.getElementById("lblFormTitle").innerText = "THÊM THUỐC MỚI";
-            document.getElementById("btnLuuThuoc").innerText = "Lưu thuốc";
-            document.getElementById("btnHuySua").classList.add("d-none");
-        }
-
-        function batDauSuaThuoc(maThuoc) {
-            const item = dsThuoc.find(t => Number(t.MaThuoc) === Number(maThuoc));
-            if (!item) return;
-
-            document.getElementById("inpMaThuoc").value = item.MaThuoc;
-            document.getElementById("inpTenThuoc").value = item.TenThuoc || "";
-            document.getElementById("inpDonViTinh").value = item.DonViTinh || "";
-            document.getElementById("inpGiaBan").value = layGiaBan(item);
-            document.getElementById("inpHoatChat").value = item.HoatChat ?? item.MoTa ?? item.GhiChu ?? "";
-            document.getElementById("lblFormTitle").innerText = `CẬP NHẬT THUỐC #${item.MaThuoc}`;
-            document.getElementById("btnLuuThuoc").innerText = "Cập nhật";
-            document.getElementById("btnHuySua").classList.remove("d-none");
-            window.scrollTo({ top: 0, behavior: "smooth" });
-        }
-
-        function renderBangThuoc(list) {
-            const tbody = document.getElementById("tbodyThuoc");
-            const colspan = isQuanLy ? 6 : 5;
-
-            if (!list || list.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="${colspan}" class="text-center text-muted">Không có dữ liệu thuốc phù hợp</td></tr>`;
-                return;
+        if (typeof requireAuth === "function" && !requireAuth()) {
+            window.location.replace("./login.html");
+        } else {
+            if (typeof renderNavbar === "function") {
+                renderNavbar("thuoc");
             }
 
-            tbody.innerHTML = list.map(t => {
-                const actionCell = isQuanLy
-                    ? `
-                        <td class="text-center text-nowrap">
-                            <button type="button" class="btn btn-warning btn-sm me-1" onclick="batDauSuaThuoc(${t.MaThuoc})">Sửa</button>
-                            <button type="button" class="btn btn-danger btn-sm" onclick="xoaThuoc(${t.MaThuoc}, '${(t.TenThuoc || "").replace(/'/g, "\\'")}')">Xóa</button>
-                        </td>
-                    `
-                    : "";
+            const currentUser = typeof getCurrentUser === "function" ? getCurrentUser() : null;
+            const isQuanLy = currentUser?.VaiTro === "QuanLy";
 
-                return `
-                    <tr>
-                        <td>#${t.MaThuoc}</td>
-                        <td class="fw-semibold">${t.TenThuoc}</td>
-                        <td>${t.DonViTinh || ""}</td>
-                        <td class="text-end fw-semibold text-success">${formatVND(layGiaBan(t))}</td>
-                        <td>${layGhiChu(t)}</td>
-                        ${actionCell}
-                    </tr>
+            if (!isQuanLy) {
+                document.getElementById("cardFormThuoc")?.classList.add("d-none");
+                document.getElementById("colThaoTacHeader")?.classList.add("d-none");
+            }
+
+            let dsThuoc = [];
+            let isDeleting = false;
+
+            function escapeHtml(value) {
+                return String(value ?? "")
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;")
+                    .replace(/'/g, "&#39;");
+            }
+
+            function sanitizeHref(href) {
+                const raw = String(href ?? "").trim();
+                if (!raw || raw === "#") return "#";
+                if (/^(https?:\/\/|\/|\.\.\/|\.\/)/i.test(raw)) return raw;
+                return "#";
+            }
+
+            function formatMoneyVND(value) {
+                const num = Number(value) || 0;
+                if (typeof formatVND === "function") return formatVND(num);
+                return new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(num);
+            }
+
+            function hienThongBao(message, type = "success") {
+                const allowed = ["success", "danger", "warning", "info"];
+                const safeType = allowed.includes(type) ? type : "info";
+                document.getElementById("alertBox").innerHTML = `
+                    <div class="alert alert-${safeType} alert-dismissible fade show" role="alert">
+                        ${escapeHtml(message)}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+                    </div>
                 `;
-            }).join("");
-        }
-
-        function locDanhSachThuoc() {
-            const keyword = document.getElementById("inpTimKiem").value.trim().toLowerCase();
-            if (!keyword) {
-                renderBangThuoc(dsThuoc);
-                return;
             }
 
-            const filtered = dsThuoc.filter(t => {
-                const ten = (t.TenThuoc || "").toLowerCase();
-                const dvt = (t.DonViTinh || "").toLowerCase();
-                const ghiChu = String(layGhiChu(t)).toLowerCase();
-                return ten.includes(keyword) || dvt.includes(keyword) || ghiChu.includes(keyword);
-            });
-            renderBangThuoc(filtered);
-        }
-
-        async function taiDanhSachThuoc() {
-            const tbody = document.getElementById("tbodyThuoc");
-            const colspan = isQuanLy ? 6 : 5;
-            try {
-                const res = await apiFetch("/thuoc/");
-                dsThuoc = res?.data || [];
-                locDanhSachThuoc();
-            } catch (err) {
-                tbody.innerHTML = `<tr><td colspan="${colspan}" class="text-center text-danger">Không tải được danh sách thuốc</td></tr>`;
-                hienThongBao(err.message || "Lỗi tải danh sách thuốc.", "danger");
-            }
-        }
-
-        async function luuThuoc(event) {
-            event.preventDefault();
-            if (!isQuanLy) {
-                hienThongBao("Chỉ tài khoản Quản lý mới có quyền thêm hoặc sửa thuốc.", "warning");
-                return;
+            function layGiaBan(item) {
+                return Number(item?.GiaBan ?? item?.DonGiaBan ?? item?.Gia ?? 0);
             }
 
-            const maThuoc = document.getElementById("inpMaThuoc").value.trim();
-            const tenThuoc = document.getElementById("inpTenThuoc").value.trim();
-            const donViTinh = document.getElementById("inpDonViTinh").value.trim();
-            const giaBan = parseFloat(document.getElementById("inpGiaBan").value);
-            const hoatChat = document.getElementById("inpHoatChat").value.trim();
-
-            if (!tenThuoc || !donViTinh || Number.isNaN(giaBan) || giaBan < 0) {
-                hienThongBao("Vui lòng nhập Tên thuốc, Đơn vị tính và Giá bán (>= 0).", "warning");
-                return;
+            function layGhiChu(item) {
+                const val = item?.HoatChat ?? item?.MoTa ?? item?.GhiChu;
+                return val && String(val).trim() ? String(val) : "-";
             }
 
-            const btnLuu = document.getElementById("btnLuuThuoc");
-            btnLuu.disabled = true;
-            btnLuu.innerText = "Đang lưu...";
+            function resetFormThuoc() {
+                document.getElementById("inpMaThuoc").value = "";
+                document.getElementById("inpTenThuoc").value = "";
+                document.getElementById("inpDonViTinh").value = "";
+                document.getElementById("inpGiaBan").value = "0";
+                document.getElementById("inpHoatChat").value = "";
+                document.getElementById("lblFormTitle").innerText = "THÊM THUỐC MỚI";
+                document.getElementById("btnLuuThuoc").innerText = "Lưu thuốc";
+                document.getElementById("btnHuySua").classList.add("d-none");
+            }
 
-            const payload = {
-                TenThuoc: tenThuoc,
-                DonViTinh: donViTinh,
-                GiaBan: giaBan,
-                HoatChat: hoatChat || null
-            };
+            function batDauSuaThuoc(maThuoc) {
+                const item = dsThuoc.find(t => Number(t.MaThuoc) === Number(maThuoc));
+                if (!item) return;
 
-            try {
-                if (maThuoc) {
-                    await apiFetch(`/thuoc/${encodeURIComponent(maThuoc)}`, {
-                        method: "PUT",
-                        body: JSON.stringify(payload)
-                    });
-                    hienThongBao("Cập nhật thông tin thuốc thành công!", "success");
-                } else {
-                    await apiFetch("/thuoc/", {
-                        method: "POST",
-                        body: JSON.stringify(payload)
-                    });
-                    hienThongBao("Thêm thuốc mới thành công!", "success");
+                document.getElementById("inpMaThuoc").value = item.MaThuoc;
+                document.getElementById("inpTenThuoc").value = item.TenThuoc || "";
+                document.getElementById("inpDonViTinh").value = item.DonViTinh || "";
+                document.getElementById("inpGiaBan").value = layGiaBan(item);
+                document.getElementById("inpHoatChat").value = item.HoatChat ?? item.MoTa ?? item.GhiChu ?? "";
+                document.getElementById("lblFormTitle").innerText = `CẬP NHẬT THUỐC #${item.MaThuoc}`;
+                document.getElementById("btnLuuThuoc").innerText = "Cập nhật";
+                document.getElementById("btnHuySua").classList.remove("d-none");
+                window.scrollTo({ top: 0, behavior: "smooth" });
+            }
+
+            function renderBangThuoc(list) {
+                const tbody = document.getElementById("tbodyThuoc");
+                const colspan = isQuanLy ? 6 : 5;
+
+                if (!Array.isArray(list) || list.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="${colspan}" class="text-center text-muted">Không có dữ liệu thuốc phù hợp</td></tr>`;
+                    return;
                 }
 
-                resetFormThuoc();
-                await taiDanhSachThuoc();
-            } catch (err) {
-                hienThongBao(err.message || "Không thể lưu thông tin thuốc.", "danger");
-            } finally {
-                btnLuu.disabled = false;
-                btnLuu.innerText = document.getElementById("inpMaThuoc").value ? "Cập nhật" : "Lưu thuốc";
-            }
-        }
+                tbody.innerHTML = list.map(t => {
+                    const actionCell = isQuanLy
+                        ? `
+                            <td class="text-center text-nowrap">
+                                <button type="button" class="btn btn-warning btn-sm me-1" data-action="edit" data-id="${escapeHtml(t.MaThuoc)}">Sửa</button>
+                                <button type="button" class="btn btn-danger btn-sm" data-action="delete" data-id="${escapeHtml(t.MaThuoc)}">Xóa</button>
+                            </td>
+                        `
+                        : "";
 
-        async function xoaThuoc(maThuoc, tenThuoc) {
-            if (!isQuanLy) {
-                hienThongBao("Chỉ tài khoản Quản lý mới có quyền xóa thuốc.", "warning");
-                return;
-            }
-            if (!confirm(`Bạn có chắc muốn xóa thuốc "${tenThuoc}" (#${maThuoc})?`)) {
-                return;
+                    return `
+                        <tr>
+                            <td>#${escapeHtml(t.MaThuoc)}</td>
+                            <td class="fw-semibold">${escapeHtml(t.TenThuoc)}</td>
+                            <td>${escapeHtml(t.DonViTinh || "")}</td>
+                            <td class="text-end fw-semibold text-success">${escapeHtml(formatMoneyVND(layGiaBan(t)))}</td>
+                            <td>${escapeHtml(layGhiChu(t))}</td>
+                            ${actionCell}
+                        </tr>
+                    `;
+                }).join("");
             }
 
-            try {
-                await apiFetch(`/thuoc/${encodeURIComponent(maThuoc)}`, {
-                    method: "DELETE"
+            function locDanhSachThuoc() {
+                const keyword = document.getElementById("inpTimKiem").value.trim().toLowerCase();
+                if (!keyword) {
+                    renderBangThuoc(dsThuoc);
+                    return;
+                }
+
+                const filtered = dsThuoc.filter(t => {
+                    const ten = (t.TenThuoc || "").toLowerCase();
+                    const dvt = (t.DonViTinh || "").toLowerCase();
+                    const ghiChu = layGhiChu(t).toLowerCase();
+                    return ten.includes(keyword) || dvt.includes(keyword) || ghiChu.includes(keyword);
                 });
-                hienThongBao("Đã xóa thuốc thành công!", "success");
-                if (document.getElementById("inpMaThuoc").value === String(maThuoc)) {
-                    resetFormThuoc();
-                }
-                await taiDanhSachThuoc();
-            } catch (err) {
-                hienThongBao(err.message || "Không thể xóa thuốc.", "danger");
+                renderBangThuoc(filtered);
             }
+
+            async function taiDanhSachThuoc() {
+                const tbody = document.getElementById("tbodyThuoc");
+                const colspan = isQuanLy ? 6 : 5;
+                tbody.innerHTML = `<tr><td colspan="${colspan}" class="text-center text-muted">Đang tải dữ liệu...</td></tr>`;
+                try {
+                    const res = await apiFetch("/thuoc/");
+                    dsThuoc = Array.isArray(res) ? res : (Array.isArray(res?.data) ? res.data : []);
+                    locDanhSachThuoc();
+                } catch (err) {
+                    tbody.innerHTML = `<tr><td colspan="${colspan}" class="text-center text-danger">Không tải được danh sách thuốc</td></tr>`;
+                    hienThongBao(err?.message || "Lỗi tải danh sách thuốc.", "danger");
+                }
+            }
+
+            async function luuThuoc(event) {
+                event.preventDefault();
+                if (!isQuanLy) {
+                    hienThongBao("Chỉ tài khoản Quản lý mới có quyền thêm hoặc sửa thuốc.", "warning");
+                    return;
+                }
+
+                const maThuoc = document.getElementById("inpMaThuoc").value.trim();
+                const tenThuoc = document.getElementById("inpTenThuoc").value.trim();
+                const donViTinh = document.getElementById("inpDonViTinh").value.trim();
+                const giaBan = Number(document.getElementById("inpGiaBan").value);
+                const hoatChat = document.getElementById("inpHoatChat").value.trim();
+
+                if (!tenThuoc || !donViTinh || !Number.isFinite(giaBan) || giaBan < 0) {
+                    hienThongBao("Vui lòng nhập Tên thuốc, Đơn vị tính và Giá bán (>= 0).", "warning");
+                    return;
+                }
+
+                const btnLuu = document.getElementById("btnLuuThuoc");
+                const isEditing = Boolean(maThuoc);
+                btnLuu.disabled = true;
+                btnLuu.innerText = "Đang lưu...";
+
+                const payload = {
+                    TenThuoc: tenThuoc,
+                    DonViTinh: donViTinh,
+                    GiaBan: giaBan,
+                    HoatChat: hoatChat || null
+                };
+
+                try {
+                    if (isEditing) {
+                        await apiFetch(`/thuoc/${encodeURIComponent(maThuoc)}`, {
+                            method: "PUT",
+                            body: JSON.stringify(payload)
+                        });
+                        hienThongBao("Cập nhật thông tin thuốc thành công!", "success");
+                    } else {
+                        await apiFetch("/thuoc/", {
+                            method: "POST",
+                            body: JSON.stringify(payload)
+                        });
+                        hienThongBao("Thêm thuốc mới thành công!", "success");
+                    }
+
+                    resetFormThuoc();
+                    await taiDanhSachThuoc();
+                } catch (err) {
+                    hienThongBao(err?.message || "Không thể lưu thông tin thuốc.", "danger");
+                } finally {
+                    btnLuu.disabled = false;
+                    btnLuu.innerText = document.getElementById("inpMaThuoc").value ? "Cập nhật" : "Lưu thuốc";
+                }
+            }
+
+            async function xoaThuoc(maThuoc) {
+                if (!isQuanLy || isDeleting) {
+                    if (!isQuanLy) hienThongBao("Chỉ tài khoản Quản lý mới có quyền xóa thuốc.", "warning");
+                    return;
+                }
+                const item = dsThuoc.find(t => Number(t.MaThuoc) === Number(maThuoc));
+                const tenThuoc = item?.TenThuoc || `#${maThuoc}`;
+
+                if (!confirm(`Bạn có chắc muốn xóa thuốc "${tenThuoc}" (#${maThuoc})?`)) {
+                    return;
+                }
+
+                isDeleting = true;
+                try {
+                    await apiFetch(`/thuoc/${encodeURIComponent(maThuoc)}`, {
+                        method: "DELETE"
+                    });
+                    hienThongBao("Đã xóa thuốc thành công!", "success");
+                    if (document.getElementById("inpMaThuoc").value === String(maThuoc)) {
+                        resetFormThuoc();
+                    }
+                    await taiDanhSachThuoc();
+                } catch (err) {
+                    hienThongBao(err?.message || "Không thể xóa thuốc.", "danger");
+                } finally {
+                    isDeleting = false;
+                }
+            }
+
+            async function khoiTaoBanner() {
+                const box = document.getElementById("bannerBox");
+                const track = document.getElementById("bannerTrack");
+                const dotsEl = document.getElementById("bannerDots");
+                if (!box || !track || !dotsEl) return;
+
+                const manifestUrls = [
+                    "../public/banners/banners.json",
+                    "/src/frontend/public/banners/banners.json",
+                    "/public/banners/banners.json"
+                ];
+
+                let banners = [];
+                for (const url of manifestUrls) {
+                    try {
+                        const res = await fetch(url, { cache: "no-store" });
+                        if (res.ok) {
+                            const data = await res.json();
+                            if (Array.isArray(data) && data.length) {
+                                banners = data;
+                                break;
+                            }
+                        }
+                    } catch (_) {}
+                }
+                if (!banners.length) return;
+
+                const normalizeSrc = (src) => {
+                    if (!src) return "";
+                    if (/^(https?:\/\/|\/src\/frontend\/)/i.test(src)) return src;
+                    if (src.startsWith("/public/banners/")) return `..${src}`;
+                    return src.replace(/^\/+/, "");
+                };
+
+                track.innerHTML = banners.map(b => `
+                    <a class="banner-slide" href="${escapeHtml(sanitizeHref(b.href))}">
+                        <img src="${escapeHtml(normalizeSrc(b.src))}" alt="${escapeHtml(b.alt || "Banner")}" loading="lazy" onerror="this.closest('.banner-slide')?.remove()">
+                    </a>
+                `).join("");
+
+                const slides = [...track.querySelectorAll(".banner-slide")];
+                if (!slides.length) return;
+
+                dotsEl.innerHTML = slides.map((_, i) => `
+                    <button type="button" aria-label="Slide ${i + 1}" class="${i === 0 ? "active" : ""}"></button>
+                `).join("");
+
+                box.classList.remove("d-none");
+
+                let index = 0;
+                let timer = null;
+                const dots = [...dotsEl.querySelectorAll("button")];
+
+                const goTo = (i) => {
+                    index = (i + slides.length) % slides.length;
+                    track.style.transform = `translateX(-${index * 100}%)`;
+                    dots.forEach((d, k) => d.classList.toggle("active", k === index));
+                };
+
+                const start = () => {
+                    stop();
+                    if (slides.length > 1) timer = setInterval(() => goTo(index + 1), 4500);
+                };
+                const stop = () => {
+                    if (timer) clearInterval(timer);
+                    timer = null;
+                };
+
+                dots.forEach((d, i) => d.addEventListener("click", () => { goTo(i); start(); }));
+                document.getElementById("bannerPrev")?.addEventListener("click", () => { goTo(index - 1); start(); });
+                document.getElementById("bannerNext")?.addEventListener("click", () => { goTo(index + 1); start(); });
+                box.addEventListener("mouseenter", stop);
+                box.addEventListener("mouseleave", start);
+                window.addEventListener("pagehide", stop);
+
+                goTo(0);
+                start();
+            }
+
+            document.getElementById("tbodyThuoc").addEventListener("click", (event) => {
+                const btn = event.target.closest("button[data-action]");
+                if (!btn) return;
+                const id = btn.dataset.id;
+                if (btn.dataset.action === "edit") batDauSuaThuoc(id);
+                if (btn.dataset.action === "delete") xoaThuoc(id);
+            });
+
+            document.getElementById("thuocForm").addEventListener("submit", luuThuoc);
+            document.getElementById("btnHuySua").addEventListener("click", resetFormThuoc);
+            document.getElementById("inpTimKiem").addEventListener("input", locDanhSachThuoc);
+            document.getElementById("btnLamMoi").addEventListener("click", taiDanhSachThuoc);
+
+            khoiTaoBanner();
+            taiDanhSachThuoc();
         }
-
-        document.getElementById("thuocForm").addEventListener("submit", luuThuoc);
-        document.getElementById("btnHuySua").addEventListener("click", resetFormThuoc);
-        document.getElementById("inpTimKiem").addEventListener("input", locDanhSachThuoc);
-        document.getElementById("btnLamMoi").addEventListener("click", taiDanhSachThuoc);
-
-        taiDanhSachThuoc();
     </script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>

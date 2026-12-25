@@ -8,8 +8,9 @@ security = HTTPBearer(auto_error=False)
 
 SECRET_KEY = (
     os.getenv("JWT_SECRET")
+    or os.getenv("JWT_SECRET_KEY")
     or os.getenv("SECRET_KEY")
-    or "dev-secret-key-qlnhathuoc-change-in-prod"
+    or "qlnhathuoc-change-this-secret-in-prod"
 )
 ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
 

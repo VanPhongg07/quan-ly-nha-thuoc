@@ -3,8 +3,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from routers import (
-    api_router,
-    auth_router,
     thuoc_router,
     ncc_router,
     nhap_kho_router,
@@ -17,6 +15,9 @@ from routers.bao_cao_ai import router as bao_cao_ai_router
 from routers.role_guard_example import router as role_guard_router
 from routers.fefo_checkout import router as fefo_checkout_router
 from routers.mo_rong_gpp import router as mo_rong_gpp_router
+from routers.rbac_pos_loyalty_router import router as rbac_pos_loyalty_router
+from routers.auth_portal_router import router as auth_portal_router
+
 
 
 
@@ -43,7 +44,6 @@ async def global_exception_handler(request: Request, exc: Exception):
     )
 
 
-app.include_router(auth_router.router)
 app.include_router(thuoc_router.router)
 app.include_router(ncc_router.router)
 app.include_router(api_router.router)
@@ -56,8 +56,5 @@ app.include_router(bao_cao_ai_router)
 app.include_router(role_guard_router)
 app.include_router(fefo_checkout_router)
 app.include_router(mo_rong_gpp_router)
-
-
-@app.get("/")
-def home():
-    return {"success": True, "message": "Backend FastAPI - Hệ Thống Quản Lý Nhà Thuốc đang hoạt động!"}
+app.include_router(rbac_pos_loyalty_router)
+app.include_router(auth_portal_router)
