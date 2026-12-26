@@ -727,15 +727,26 @@
     $("cash-change").innerText = formatMoney(Math.max(0, given - total));
   }
 
+  const normalizePhone = v => String(v ?? "").replace(/[\s.-]/g, "").replace(/^(\+?84)/, "0");
+
+  function resetCustomer() {
+    selectedCustomer = null;
+    $("customer-phone").value = "";
+    $("customer-info").innerHTML = "Khách vãng lai (không lưu hồ sơ)";
+    $("allergy-alert").classList.add("d-none");
+  }
+
   async function lookupCustomer() {
-    const sdt = $("customer-phone").value.trim();
-    if (!sdt) return;
+    const raw = $("customer-phone").value.trim();
+    if (!raw) return resetCustomer();
+    const sdt = normalizePhone(raw);
+    $("customer-phone").value = sdt;
 
     let apiCust = null;
-    try { apiCust = await apiRequest(`/khach-hang/phone/${sdt}`); } catch (e) { console.error(e); }
+    try { apiCust = await apiRequest(`/khach-hang/phone/${encodeURIComponent(sdt)}`); } catch (e) { console.error(e); }
 
     const samples = typeof SAMPLE_CUSTOMERS !== "undefined" ? SAMPLE_CUSTOMERS : [];
-    const customer = apiCust || samples.find(c => c.SoDienThoai === sdt) || null;
+    const customer = apiCust || samples.find(c => normalizePhone(c.SoDienThoai) === sdt) || null;
 
     const infoEl = $("customer-info");
     const alertEl = $("allergy-alert");
@@ -743,8 +754,9 @@
     if (customer) {
       selectedCustomer = customer;
       infoEl.innerHTML = `<i class="bi bi-check-circle-fill text-success me-1"></i><strong>${escHtml(customer.HoTen)}</strong> (${escHtml(customer.SoDienThoai)})`;
-      if (customer.GhiChuYTe) {
-        alertEl.innerHTML = `<i class="bi bi-exclamation-triangle-fill me-1"></i>CẢNH BÁO Y TẾ: ${escHtml(customer.GhiChuYTe)}`;
+      const note = customer.GhiChuYTe || customer.GhiChuDiUng;
+      if (note) {
+        alertEl.innerHTML = `<i class="bi bi-exclamation-triangle-fill me-1"></i>CẢNH BÁO Y TẾ: ${escHtml(note)}`;
         alertEl.classList.remove("d-none");
       } else {
         alertEl.classList.add("d-none");
@@ -828,6 +840,9 @@
       e.target.value = "";
       posRenderCatalog();
     }
+  });
+  $("customer-phone").addEventListener("keydown", e => {
+    if (e.key === "Enter") { e.preventDefault(); lookupCustomer(); }
   });
   $("q").oninput = $("status").onchange = $("days").onchange = dashRender;
   $("reload").onclick = () => { loadDashboard(); initCategories(); posRenderCatalog(); };
