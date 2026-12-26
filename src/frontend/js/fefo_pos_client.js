@@ -1,5 +1,6 @@
 (function () {
   const CART_STORAGE_KEY = "qlnt_pos_cart_v1";
+  const CART_META_KEY = "qlnt_pos_cart_meta_v1";
 
   function _getToken() {
     return (
@@ -33,11 +34,37 @@
     return data;
   }
 
+  function normalizeCartItem(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const maThuoc = parseInt(raw.MaThuoc ?? raw.ma_thuoc, 10);
+    const soLuong = parseInt(raw.SoLuong ?? raw.SoLuongBan ?? raw.so_luong, 10);
+    const donGia = Number(raw.DonGia ?? raw.DonGiaBan ?? raw.GiaBanLe ?? raw.gia ?? 0);
+    if (!Number.isFinite(maThuoc) || maThuoc <= 0) return null;
+    if (!Number.isFinite(soLuong) || soLuong <= 0) return null;
+    return {
+      MaThuoc: maThuoc,
+      TenThuoc: String(raw.TenThuoc ?? raw.ten ?? `Thuốc #${maThuoc}`),
+      DonViTinh: String(raw.DonViTinh ?? raw.DonViBanLe ?? raw.dvt ?? ""),
+      DonGia: Number.isFinite(donGia) && donGia >= 0 ? donGia : 0,
+      SoLuong: soLuong,
+      LaThuocKeDon: Boolean(raw.LaThuocKeDon ?? raw.la_thuoc_ke_don),
+    };
+  }
+
   function loadCart(storageKey = CART_STORAGE_KEY) {
     try {
       const raw = localStorage.getItem(storageKey);
       const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed : [];
+      if (!Array.isArray(parsed)) return [];
+      const merged = [];
+      for (const entry of parsed) {
+        const clean = normalizeCartItem(entry);
+        if (!clean) continue;
+        const found = merged.find((x) => x.MaThuoc === clean.MaThuoc);
+        if (found) found.SoLuong += clean.SoLuong;
+        else merged.push(clean);
+      }
+      return merged;
     } catch {
       return [];
     }
@@ -45,7 +72,10 @@
 
   function saveCart(cart, storageKey = CART_STORAGE_KEY) {
     try {
-      localStorage.setItem(storageKey, JSON.stringify(Array.isArray(cart) ? cart : []));
+      const sanitized = Array.isArray(cart)
+        ? cart.map(normalizeCartItem).filter(Boolean)
+        : [];
+      localStorage.setItem(storageKey, JSON.stringify(sanitized));
     } catch {
       // Bỏ qua nếu trình duyệt chặn localStorage
     }
@@ -57,6 +87,93 @@
     } catch {
       // Bỏ qua nếu trình duyệt chặn localStorage
     }
+  }
+
+  function loadCartMeta(metaKey = CART_META_KEY) {
+    try {
+      const raw = localStorage.getItem(metaKey);
+      const parsed = raw ? JSON.parse(raw) : null;
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        return { khachHang: null, thongTinDonBacSi: "", ghiChu: "" };
+      }
+      return {
+        khachHang: parsed.khachHang && typeof parsed.khachHang === "object" ? parsed.khachHang : null,
+        thongTinDonBacSi: typeof parsed.thongTinDonBacSi === "string" ? parsed.thongTinDonBacSi : "",
+        ghiChu: typeof parsed.ghiChu === "string" ? parsed.ghiChu : "",
+      };
+    } catch {
+      return { khachHang: null, thongTinDonBacSi: "", ghiChu: "" };
+    }
+  }
+
+  function saveCartMeta(meta, metaKey = CART_META_KEY) {
+    try {
+      localStorage.setItem(
+        metaKey,
+        JSON.stringify({
+          khachHang: meta && meta.khachHang ? meta.khachHang : null,
+          thongTinDonBacSi: String((meta && meta.thongTinDonBacSi) || ""),
+          ghiChu: String((meta && meta.ghiChu) || ""),
+        })
+      );
+    } catch {
+      // Bỏ qua nếu trình duyệt chặn localStorage
+    }
+  }
+
+  function clearCartMeta(metaKey = CART_META_KEY) {
+    try {
+      localStorage.removeItem(metaKey);
+    } catch {
+      // Bỏ qua nếu trình duyệt chặn localStorage
+    }
+  }
+
+  function addCartItem(cart, item) {
+    const clean = normalizeCartItem(item);
+    const next = Array.isArray(cart) ? cart.map((x) => ({ ...x })) : [];
+    if (!clean) return next;
+    const existing = next.find((x) => x.MaThuoc === clean.MaThuoc);
+    if (existing) {
+      existing.SoLuong += clean.SoLuong;
+      existing.DonGia = clean.DonGia;
+      existing.TenThuoc = clean.TenThuoc;
+      existing.DonViTinh = clean.DonViTinh;
+      existing.LaThuocKeDon = clean.LaThuocKeDon;
+    } else {
+      next.push(clean);
+    }
+    return next;
+  }
+
+  function updateCartItemQty(cart, maThuoc, nextQty) {
+    const id = parseInt(maThuoc, 10);
+    const qty = parseInt(nextQty, 10);
+    const list = Array.isArray(cart) ? cart.map((x) => ({ ...x })) : [];
+    if (!Number.isFinite(id) || id <= 0) return list;
+    if (!Number.isFinite(qty) || qty <= 0) {
+      return list.filter((x) => x.MaThuoc !== id);
+    }
+    return list.map((x) => (x.MaThuoc === id ? { ...x, SoLuong: qty } : x));
+  }
+
+  function removeCartItem(cart, maThuoc) {
+    const id = parseInt(maThuoc, 10);
+    return (Array.isArray(cart) ? cart : []).filter((x) => x.MaThuoc !== id);
+  }
+
+  function getCartTotal(cart) {
+    return (Array.isArray(cart) ? cart : []).reduce(
+      (sum, it) => sum + Number(it.DonGia || 0) * Number(it.SoLuong || 0),
+      0
+    );
+  }
+
+  function getCartCount(cart) {
+    return (Array.isArray(cart) ? cart : []).reduce(
+      (sum, it) => sum + Number(it.SoLuong || 0),
+      0
+    );
   }
 
   async function previewFefo(items, options = {}) {
@@ -126,9 +243,19 @@
 
   window.QLNT_FEFO = {
     CART_STORAGE_KEY,
+    CART_META_KEY,
+    normalizeCartItem,
     loadCart,
     saveCart,
     clearCart,
+    loadCartMeta,
+    saveCartMeta,
+    clearCartMeta,
+    addCartItem,
+    updateCartItemQty,
+    removeCartItem,
+    getCartTotal,
+    getCartCount,
     previewFefo,
     checkout,
     getInvoices,

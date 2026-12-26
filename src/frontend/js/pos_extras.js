@@ -32,6 +32,15 @@
     };
   }
 
+  function escapeHtml(value) {
+    return String(value ?? "")
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("'", "&#39;");
+  }
+
   async function printInvoice(maHoaDon) {
     const token =
       window.QLNT_AUTH && typeof window.QLNT_AUTH.getToken === "function"
@@ -65,6 +74,7 @@
           so_lo: it.SoLo || "",
           han_su_dung: it.HanSuDung || "",
           so_luong: Number(it.SoLuongBan || 0),
+          don_gia: Number(it.DonGiaBan || 0),
           thanh_tien: Number(it.ThanhTien || 0),
         })),
       };
@@ -80,9 +90,9 @@
       .map(
         (it) => `
           <tr>
-            <td>${it.ten_thuoc}<br><small>Lô: ${it.so_lo} | HSD: ${it.han_su_dung}</small></td>
-            <td style="text-align:right;">${it.so_luong} ${it.don_vi_tinh}</td>
-            <td style="text-align:right;">${Number(it.thanh_tien).toLocaleString("vi-VN")}đ</td>
+            <td>${escapeHtml(it.ten_thuoc)}<br><small>Lô: ${escapeHtml(it.so_lo)} | HSD: ${escapeHtml(it.han_su_dung)}${it.don_gia ? ` | ĐG: ${Number(it.don_gia).toLocaleString("vi-VN")}đ` : ""}</small></td>
+            <td style="text-align:right;">${Number(it.so_luong || 0)} ${escapeHtml(it.don_vi_tinh)}</td>
+            <td style="text-align:right;">${Number(it.thanh_tien || 0).toLocaleString("vi-VN")}đ</td>
           </tr>
         `
       )
@@ -90,12 +100,15 @@
 
     const win = window.open("", "_blank", "width=420,height=640");
     if (!win) return;
+    const rxNote = data.hoa_don.ghi_chu
+      ? `<div style="margin-top:8px;font-size:12px;"><b>Đơn bác sĩ / Ghi chú:</b> ${escapeHtml(data.hoa_don.ghi_chu)}</div>`
+      : "";
     win.document.write(`
       <!DOCTYPE html>
       <html lang="vi">
       <head>
         <meta charset="UTF-8" />
-        <title>Hóa đơn ${data.hoa_don.ma_hoa_don}</title>
+        <title>Hóa đơn ${escapeHtml(data.hoa_don.ma_hoa_don)}</title>
         <style>
           body { font-family: Arial, sans-serif; font-size: 13px; padding: 16px; color: #111; }
           h3 { margin: 0 0 4px; text-align: center; }
@@ -106,14 +119,15 @@
         </style>
       </head>
       <body>
-        <h3>${data.nha_thuoc.ten}</h3>
-        <div class="meta">${data.nha_thuoc.dia_chi} • Hotline: ${data.nha_thuoc.hotline}<br>Mã HĐ: <b>#${data.hoa_don.ma_hoa_don}</b> • ${data.hoa_don.ngay_lap || ""}${data.hoa_don.khach_hang ? `<br>Khách: ${data.hoa_don.khach_hang}` : ""}</div>
+        <h3>${escapeHtml(data.nha_thuoc.ten)}</h3>
+        <div class="meta">${escapeHtml(data.nha_thuoc.dia_chi)} • Hotline: ${escapeHtml(data.nha_thuoc.hotline)}<br>Mã HĐ: <b>#${escapeHtml(data.hoa_don.ma_hoa_don)}</b> • ${escapeHtml(data.hoa_don.ngay_lap || "")}${data.hoa_don.nguoi_lap ? `<br>Thu ngân: ${escapeHtml(data.hoa_don.nguoi_lap)}` : ""}${data.hoa_don.khach_hang ? `<br>Khách: ${escapeHtml(data.hoa_don.khach_hang)}` : ""}</div>
         <table>
           <thead><tr><th>Mặt hàng</th><th style="text-align:right;">SL</th><th style="text-align:right;">Thành tiền</th></tr></thead>
           <tbody>${rowsHtml}</tbody>
         </table>
-        <div class="total">Tổng cộng: ${Number(data.hoa_don.tong_tien).toLocaleString("vi-VN")}đ</div>
-        <script>window.onload = () => { window.print(); };</script>
+        ${rxNote}
+        <div class="total">Tổng cộng: ${Number(data.hoa_don.tong_tien || 0).toLocaleString("vi-VN")}đ</div>
+        <script>window.onload = () => { window.print(); };<\/script>
       </body>
       </html>
     `);

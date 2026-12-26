@@ -166,6 +166,7 @@
                     <input type="date" id="inpTuNgayHD" class="form-control form-control-sm" style="width: 150px;">
                     <input type="date" id="inpDenNgayHD" class="form-control form-control-sm" style="width: 150px;">
                     <button type="button" id="btnLocHoaDon" class="btn btn-outline-primary btn-sm">Lọc</button>
+                    <button type="button" id="btnDatLaiHoaDon" class="btn btn-outline-secondary btn-sm">Đặt lại</button>
                 </div>
             </div>
             <div class="card-body table-responsive">
@@ -230,7 +231,8 @@
                 .replaceAll("&", "&amp;")
                 .replaceAll("<", "&lt;")
                 .replaceAll(">", "&gt;")
-                .replaceAll('"', "&quot;");
+                .replaceAll('"', "&quot;")
+                .replaceAll("'", "&#39;");
         }
 
         function hienThongBao(message, type = "success") {
@@ -253,6 +255,33 @@
         function persistCart() {
             if (window.QLNT_FEFO) {
                 window.QLNT_FEFO.saveCart(gioHang);
+            }
+        }
+
+        function persistMeta() {
+            if (window.QLNT_FEFO && typeof window.QLNT_FEFO.saveCartMeta === "function") {
+                window.QLNT_FEFO.saveCartMeta({
+                    khachHang: khachHangChon,
+                    thongTinDonBacSi: document.getElementById("inpDonBacSi").value,
+                    ghiChu: document.getElementById("inpGhiChuHD").value,
+                });
+            }
+        }
+
+        function restoreDraftMeta() {
+            if (!window.QLNT_FEFO || typeof window.QLNT_FEFO.loadCartMeta !== "function") return;
+            const meta = window.QLNT_FEFO.loadCartMeta();
+            document.getElementById("inpDonBacSi").value = meta.thongTinDonBacSi || "";
+            document.getElementById("inpGhiChuHD").value = meta.ghiChu || "";
+            if (meta.khachHang && meta.khachHang.MaKH) {
+                khachHangChon = meta.khachHang;
+                document.getElementById("inpSdtKhach").value = khachHangChon.SoDienThoai || "";
+                document.getElementById("lblKhachHang").innerHTML = `Đã chọn: <strong>${esc(khachHangChon.HoTen)}</strong> (${esc(khachHangChon.SoDienThoai)})`;
+                const alertEl = document.getElementById("alertDiUng");
+                if (khachHangChon.GhiChuYTe) {
+                    alertEl.innerText = `Cảnh báo y tế: ${khachHangChon.GhiChuYTe}`;
+                    alertEl.classList.remove("d-none");
+                }
             }
         }
 
@@ -342,7 +371,16 @@
                 hienThongBao(`Cảnh báo: Số lượng '${thuoc.TenThuoc}' trong giỏ (${newQty}) vượt tồn khả dụng (${thuoc.TonKhaDung}).`, "warning");
             }
 
-            if (existing) {
+            if (window.QLNT_FEFO && typeof window.QLNT_FEFO.addCartItem === "function") {
+                gioHang = window.QLNT_FEFO.addCartItem(gioHang, {
+                    MaThuoc: maThuoc,
+                    TenThuoc: thuoc.TenThuoc,
+                    DonViTinh: layDonViThuoc(thuoc),
+                    DonGia: layGiaBanThuoc(thuoc),
+                    SoLuong: soLuong,
+                    LaThuocKeDon: Boolean(thuoc.LaThuocKeDon)
+                });
+            } else if (existing) {
                 existing.SoLuong = newQty;
             } else {
                 gioHang.push({
@@ -365,7 +403,13 @@
             const item = gioHang.find(x => x.MaThuoc === maThuoc);
             if (!item) return;
             const nextQty = isAbsolute ? parseInt(deltaOrValue, 10) : item.SoLuong + deltaOrValue;
-            if (Number.isNaN(nextQty) || nextQty <= 0) {
+            const thuoc = thuocMap[maThuoc];
+            if (thuoc && thuoc.TonKhaDung !== undefined && !Number.isNaN(nextQty) && nextQty > thuoc.TonKhaDung) {
+                hienThongBao(`Cảnh báo: Số lượng '${thuoc.TenThuoc}' (${nextQty}) vượt tồn khả dụng (${thuoc.TonKhaDung}).`, "warning");
+            }
+            if (window.QLNT_FEFO && typeof window.QLNT_FEFO.updateCartItemQty === "function") {
+                gioHang = window.QLNT_FEFO.updateCartItemQty(gioHang, maThuoc, nextQty);
+            } else if (Number.isNaN(nextQty) || nextQty <= 0) {
                 gioHang = gioHang.filter(x => x.MaThuoc !== maThuoc);
             } else {
                 item.SoLuong = nextQty;
@@ -376,7 +420,9 @@
         }
 
         function xoaKhoiGio(maThuoc) {
-            gioHang = gioHang.filter(item => item.MaThuoc !== maThuoc);
+            gioHang = window.QLNT_FEFO && typeof window.QLNT_FEFO.removeCartItem === "function"
+                ? window.QLNT_FEFO.removeCartItem(gioHang, maThuoc)
+                : gioHang.filter(item => item.MaThuoc !== maThuoc);
             document.getElementById("previewBox").classList.add("d-none");
             persistCart();
             renderGioHang();
@@ -385,13 +431,20 @@
         function xoaToanBoGio() {
             gioHang = [];
             document.getElementById("previewBox").classList.add("d-none");
-            if (window.QLNT_FEFO) window.QLNT_FEFO.clearCart();
+            if (window.QLNT_FEFO) {
+                window.QLNT_FEFO.clearCart();
+                if (typeof window.QLNT_FEFO.clearCartMeta === "function") {
+                    window.QLNT_FEFO.clearCartMeta();
+                }
+            }
             renderGioHang();
         }
 
         function renderGioHang() {
             const tbody = document.getElementById("tbodyGioHang");
-            const totalUnits = gioHang.reduce((sum, it) => sum + Number(it.SoLuong || 0), 0);
+            const totalUnits = window.QLNT_FEFO && typeof window.QLNT_FEFO.getCartCount === "function"
+                ? window.QLNT_FEFO.getCartCount(gioHang)
+                : gioHang.reduce((sum, it) => sum + Number(it.SoLuong || 0), 0);
             document.getElementById("badgeCartCount").innerText = String(totalUnits);
 
             if (gioHang.length === 0) {
@@ -400,10 +453,8 @@
                 return;
             }
 
-            let tongTamTinh = 0;
             tbody.innerHTML = gioHang.map(item => {
                 const thanhTien = item.DonGia * item.SoLuong;
-                tongTamTinh += thanhTien;
                 return `
                     <tr>
                         <td class="fw-semibold">${esc(item.TenThuoc)} ${item.LaThuocKeDon ? '<span class="badge bg-danger">Rx</span>' : ""}</td>
@@ -424,6 +475,9 @@
                 `;
             }).join("");
 
+            const tongTamTinh = window.QLNT_FEFO && typeof window.QLNT_FEFO.getCartTotal === "function"
+                ? window.QLNT_FEFO.getCartTotal(gioHang)
+                : gioHang.reduce((sum, it) => sum + Number(it.DonGia || 0) * Number(it.SoLuong || 0), 0);
             document.getElementById("lblTongTamTinh").innerText = formatVND(tongTamTinh);
         }
 
@@ -441,6 +495,7 @@
                     khachHangChon = null;
                     lbl.innerText = `Không tìm thấy khách hàng SĐT "${sdt}" (sẽ tính là khách vãng lai).`;
                     alertEl.classList.add("d-none");
+                    persistMeta();
                     return;
                 }
                 khachHangChon = list[0];
@@ -451,6 +506,7 @@
                 } else {
                     alertEl.classList.add("d-none");
                 }
+                persistMeta();
             } catch (err) {
                 hienThongBao(err.message || "Lỗi tra cứu khách hàng.", "danger");
             }
@@ -461,6 +517,7 @@
             document.getElementById("inpSdtKhach").value = "";
             document.getElementById("lblKhachHang").innerText = "Đang chọn: Khách vãng lai";
             document.getElementById("alertDiUng").classList.add("d-none");
+            persistMeta();
         }
 
         async function xemTruocFefo() {
@@ -637,6 +694,26 @@
         }
 
         document.getElementById("inpTimThuoc").addEventListener("input", (e) => renderSelectThuoc(e.target.value));
+        document.getElementById("inpSoLuongBan").addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+                e.preventDefault();
+                themVaoGio();
+            }
+        });
+        document.getElementById("inpSdtKhach").addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+                e.preventDefault();
+                timKhachHang();
+            }
+        });
+        document.getElementById("inpLocHoaDon").addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+                e.preventDefault();
+                taiLichSuHoaDon();
+            }
+        });
+        document.getElementById("inpDonBacSi").addEventListener("input", persistMeta);
+        document.getElementById("inpGhiChuHD").addEventListener("input", persistMeta);
         document.getElementById("selectThuocBan").addEventListener("change", capNhatGiaThamKhao);
         document.getElementById("btnThemVaoGio").addEventListener("click", themVaoGio);
         document.getElementById("btnXoaGio").addEventListener("click", xoaToanBoGio);
@@ -645,9 +722,16 @@
         document.getElementById("btnTimKhach").addEventListener("click", timKhachHang);
         document.getElementById("btnXoaKhach").addEventListener("click", xoaKhachHang);
         document.getElementById("btnLocHoaDon").addEventListener("click", taiLichSuHoaDon);
+        document.getElementById("btnDatLaiHoaDon").addEventListener("click", () => {
+            document.getElementById("inpLocHoaDon").value = "";
+            document.getElementById("inpTuNgayHD").value = "";
+            document.getElementById("inpDenNgayHD").value = "";
+            taiLichSuHoaDon();
+        });
         document.getElementById("btnInHoaDon").addEventListener("click", () => inHoaDon(lastInvoiceId));
         document.getElementById("btnModalInHD").addEventListener("click", () => inHoaDon(modalInvoiceId));
 
+        restoreDraftMeta();
         renderGioHang();
         Promise.all([taiDanhSachThuoc(), taiLichSuHoaDon()]);
     </script>

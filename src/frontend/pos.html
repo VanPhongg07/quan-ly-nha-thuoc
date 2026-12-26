@@ -117,17 +117,46 @@
   <script src="js/ai_chat.js"></script>
   <script>
     (function () {
+      const QUICK_CART_KEY = "qlnt_quick_pos_cart_v1";
       const DRUGS = [
-        { ma_thuoc: "TH001", ten: "Paracetamol 500mg", cat: "thuoc-otc", dvt: "Hộp", gia: 25000, lo: "FEFO" },
-        { ma_thuoc: "TH002", ten: "Amoxicillin 500mg", cat: "thuoc-etc", dvt: "Hộp", gia: 65000, lo: "Kê đơn" },
-        { ma_thuoc: "TH003", ten: "Vitamin C 1000mg", cat: "vitamin-khoang-chat", dvt: "Tuýp", gia: 68000, lo: "Lô cận date" },
-        { ma_thuoc: "TH004", ten: "Men vi sinh Brauer cho bé", cat: "cham-soc-me-va-be", dvt: "Hộp", gia: 345000, lo: "GPP" },
-        { ma_thuoc: "TH005", ten: "Máy đo huyết áp bắp tay", cat: "theo-doi-suc-khoe", dvt: "Bộ", gia: 790000, lo: "Thiết bị" },
-        { ma_thuoc: "TH006", ten: "Hoạt huyết JpanWell", cat: "than-kinh-nao", dvt: "Hộp", gia: 210000, lo: "FEFO" }
+        { ma_thuoc: 1, ma_code: "TH001", ten: "Paracetamol 500mg", cat: "thuoc-otc", dvt: "Hộp", gia: 25000, lo: "FEFO" },
+        { ma_thuoc: 2, ma_code: "TH002", ten: "Amoxicillin 500mg", cat: "thuoc-etc", dvt: "Hộp", gia: 65000, lo: "Kê đơn" },
+        { ma_thuoc: 3, ma_code: "TH003", ten: "Vitamin C 1000mg", cat: "vitamin-khoang-chat", dvt: "Tuýp", gia: 68000, lo: "Lô cận date" },
+        { ma_thuoc: 4, ma_code: "TH004", ten: "Men vi sinh Brauer cho bé", cat: "cham-soc-me-va-be", dvt: "Hộp", gia: 345000, lo: "GPP" },
+        { ma_thuoc: 5, ma_code: "TH005", ten: "Máy đo huyết áp bắp tay", cat: "theo-doi-suc-khoe", dvt: "Bộ", gia: 790000, lo: "Thiết bị" },
+        { ma_thuoc: 6, ma_code: "TH006", ten: "Hoạt huyết JpanWell", cat: "than-kinh-nao", dvt: "Hộp", gia: 210000, lo: "FEFO" }
       ];
 
+      function esc(str) {
+        return String(str ?? "")
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;")
+          .replaceAll("'", "&#39;");
+      }
+
+      function loadQuickCart() {
+        if (window.QLNT_FEFO && typeof window.QLNT_FEFO.loadCart === "function") {
+          return window.QLNT_FEFO.loadCart(QUICK_CART_KEY).map((it) => ({
+            ma_thuoc: it.MaThuoc,
+            ten: it.TenThuoc,
+            dvt: it.DonViTinh,
+            gia: it.DonGia,
+            so_luong: it.SoLuong,
+          }));
+        }
+        return [];
+      }
+
+      function saveQuickCart() {
+        if (window.QLNT_FEFO && typeof window.QLNT_FEFO.saveCart === "function") {
+          window.QLNT_FEFO.saveCart(cart, QUICK_CART_KEY);
+        }
+      }
+
       let activeCat = "all";
-      let cart = [];
+      let cart = loadQuickCart();
       let lastInvoice = "";
 
       const gateEl = document.getElementById("posAuthGate");
@@ -149,14 +178,50 @@
           totalEl.textContent = "0đ";
           return;
         }
-        const total = cart.reduce((s, item) => s + item.gia * item.so_luong, 0);
+        const total = cart.reduce((s, item) => s + Number(item.gia || 0) * Number(item.so_luong || 0), 0);
         listEl.innerHTML = cart.map((item) => `
-          <div class="d-flex justify-content-between py-1 border-bottom">
-            <span>${item.ten} x <b>${item.so_luong}</b></span>
-            <span>${(item.gia * item.so_luong).toLocaleString("vi-VN")}đ</span>
+          <div class="d-flex justify-content-between align-items-center gap-2 py-1 border-bottom">
+            <span class="small">${esc(item.ten)}</span>
+            <div class="d-flex align-items-center gap-1">
+              <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-1" data-cart-dec="${item.ma_thuoc}">-</button>
+              <b class="small px-1">${Number(item.so_luong || 0)}</b>
+              <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-1" data-cart-inc="${item.ma_thuoc}">+</button>
+              <span class="small ms-2">${(Number(item.gia || 0) * Number(item.so_luong || 0)).toLocaleString("vi-VN")}đ</span>
+              <button type="button" class="btn btn-outline-danger btn-sm py-0 px-1 ms-1" data-cart-del="${item.ma_thuoc}">×</button>
+            </div>
           </div>
         `).join("");
         totalEl.textContent = `${total.toLocaleString("vi-VN")}đ`;
+
+        listEl.querySelectorAll("[data-cart-dec]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const id = Number(btn.dataset.cartDec);
+            const found = cart.find((x) => Number(x.ma_thuoc) === id);
+            if (!found) return;
+            found.so_luong -= 1;
+            if (found.so_luong <= 0) cart = cart.filter((x) => Number(x.ma_thuoc) !== id);
+            saveQuickCart();
+            renderCart();
+          });
+        });
+        listEl.querySelectorAll("[data-cart-inc]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const id = Number(btn.dataset.cartInc);
+            const found = cart.find((x) => Number(x.ma_thuoc) === id);
+            if (!found) return;
+            found.so_luong += 1;
+            saveQuickCart();
+            renderCart();
+          });
+        });
+        listEl.querySelectorAll("[data-cart-del]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const id = Number(btn.dataset.cartDel);
+            cart = cart.filter((x) => Number(x.ma_thuoc) !== id);
+            saveQuickCart();
+            renderCart();
+          });
+        });
       }
 
       function selectPosCategory(catId) {
@@ -223,16 +288,20 @@
         const q = query.trim().toLowerCase();
         const rows = DRUGS.filter((d) => {
           const okCat = activeCat === "all" || d.cat === activeCat;
-          const okQ = !q || d.ten.toLowerCase().includes(q) || d.ma_thuoc.toLowerCase().includes(q);
+          const okQ =
+            !q ||
+            d.ten.toLowerCase().includes(q) ||
+            String(d.ma_code || "").toLowerCase().includes(q) ||
+            String(d.ma_thuoc).includes(q);
           return okCat && okQ;
         });
 
         document.getElementById("posProductGrid").innerHTML = rows.map((d) => `
           <article class="lc-card">
             <div>
-              <span class="badge text-bg-info mb-2">${d.lo}</span>
-              <div class="fw-bold">${d.ten}</div>
-              <div class="small text-muted">${d.ma_thuoc} • ${d.dvt}</div>
+              <span class="badge text-bg-info mb-2">${esc(d.lo)}</span>
+              <div class="fw-bold">${esc(d.ten)}</div>
+              <div class="small text-muted">${esc(d.ma_code || ("#" + d.ma_thuoc))} • ${esc(d.dvt)}</div>
             </div>
             <div>
               <div class="lc-price mb-2">${d.gia.toLocaleString("vi-VN")}đ</div>
@@ -243,11 +312,13 @@
 
         document.querySelectorAll("[data-add]").forEach((btn) => {
           btn.addEventListener("click", () => {
-            const drug = DRUGS.find((x) => x.ma_thuoc === btn.dataset.add);
+            const id = Number(btn.dataset.add);
+            const drug = DRUGS.find((x) => Number(x.ma_thuoc) === id);
             if (!drug) return;
-            const found = cart.find((x) => x.ma_thuoc === drug.ma_thuoc);
+            const found = cart.find((x) => Number(x.ma_thuoc) === id);
             if (found) found.so_luong += 1;
             else cart.push({ ...drug, so_luong: 1 });
+            saveQuickCart();
             renderCart();
           });
         });
@@ -297,6 +368,9 @@
 
       logoutBtn.addEventListener("click", () => {
         cart = [];
+        if (window.QLNT_FEFO && typeof window.QLNT_FEFO.clearCart === "function") {
+          window.QLNT_FEFO.clearCart(QUICK_CART_KEY);
+        }
         lastInvoice = "";
         printBtn.disabled = true;
         window.QLNT_GATE.clearAuth();
@@ -335,11 +409,14 @@
             throw new Error("Thiếu fefo_pos_client.js");
           }
           const res = await window.QLNT_FEFO.checkout(
-            cart.map((item) => ({ ma_thuoc: item.ma_thuoc, so_luong: item.so_luong }))
+            cart.map((item) => ({ ma_thuoc: Number(item.ma_thuoc), so_luong: Number(item.so_luong) }))
           );
           lastInvoice = res.MaHD || res.ma_hoa_don || "";
           printBtn.disabled = !lastInvoice;
           cart = [];
+          if (window.QLNT_FEFO && typeof window.QLNT_FEFO.clearCart === "function") {
+            window.QLNT_FEFO.clearCart(QUICK_CART_KEY);
+          }
           renderCart();
           statusEl.className = "small ms-auto text-success fw-semibold";
           statusEl.textContent = `Hoàn tất HĐ #${lastInvoice}`;
