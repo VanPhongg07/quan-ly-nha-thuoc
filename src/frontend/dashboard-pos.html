@@ -389,7 +389,11 @@
   const $ = id => document.getElementById(id);
   const escHtml = v => String(v ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   const plainText = v => String(v ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
-  const formatMoney = n => Number(n).toLocaleString("vi-VN") + "đ";
+  const formatMoney = n => {
+    const num = Number(n);
+    return (Number.isFinite(num) ? num : 0).toLocaleString("vi-VN") + "đ";
+  };
+  const getCatalog = () => (typeof DRUGS_CATALOG !== "undefined" && Array.isArray(DRUGS_CATALOG) ? DRUGS_CATALOG : []);
 
   // Chuyển đổi 2 màn hình + đồng bộ hash
   function switchView(view) {
@@ -457,7 +461,7 @@
     try { api = await apiRequest("/dashboard/summary"); }
     catch (e) { console.error(e); }
 
-    dashDrugs = typeof DRUGS_CATALOG !== "undefined" ? DRUGS_CATALOG : [];
+    dashDrugs = getCatalog();
     $("notice").classList.toggle("d-none", !!api);
     $("notice").textContent = "Không lấy được dữ liệu từ máy chủ. Đang hiển thị danh mục mẫu, chưa có doanh thu.";
 
@@ -517,7 +521,7 @@
   let selectedCustomer = null;
 
   function initCategories() {
-    const catalog = typeof DRUGS_CATALOG !== "undefined" ? DRUGS_CATALOG : [];
+    const catalog = getCatalog();
     const categories = ["Tất cả", ...new Set(catalog.map(d => d.nhom))];
     $("category-bar").innerHTML = categories.map(cat => `
       <button class="cat-pill ${cat === activeCategory ? "active" : ""}" type="button" onclick="selectCategory('${escHtml(cat)}')">
@@ -533,7 +537,7 @@
   }
 
   function posRenderCatalog() {
-    const catalog = typeof DRUGS_CATALOG !== "undefined" ? DRUGS_CATALOG : [];
+    const catalog = getCatalog();
     const keyword = $("drug-search").value.trim().toLowerCase();
     const filtered = catalog.filter(d => {
       const matchCat = activeCategory === "Tất cả" || d.nhom === activeCategory;
@@ -583,7 +587,7 @@
   }
 
   function addToCart(maThuoc) {
-    const catalog = typeof DRUGS_CATALOG !== "undefined" ? DRUGS_CATALOG : [];
+    const catalog = getCatalog();
     const drug = catalog.find(d => d.maThuoc === maThuoc);
     if (!drug) return;
 
