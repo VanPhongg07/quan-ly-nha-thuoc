@@ -15,6 +15,7 @@ from routers.bao_cao_ai import router as bao_cao_ai_router
 from routers.role_guard_example import router as role_guard_router
 from routers.fefo_checkout import router as fefo_checkout_router
 from routers.mo_rong_gpp import router as mo_rong_gpp_router
+from routers.xuat_huy_router import router as xuat_huy_router
 
 
 
@@ -52,3 +53,4 @@ app.include_router(bao_cao_ai_router)
 app.include_router(role_guard_router)
 app.include_router(fefo_checkout_router)
 app.include_router(mo_rong_gpp_router)
+app.include_router(xuat_huy_router)
