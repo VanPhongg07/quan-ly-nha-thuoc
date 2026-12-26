@@ -82,9 +82,17 @@
 
         <!-- Bảng 1: Tồn kho tổng hợp theo thuốc -->
         <div class="card shadow-sm border-0 mb-4">
-            <div class="card-header bg-white fw-bold text-primary d-flex justify-content-between align-items-center">
+            <div class="card-header bg-white fw-bold text-primary d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <span>TỒN KHO TỔNG HỢP THEO THUỐC</span>
-                <span class="small text-muted" id="lblSoMatHang">0 mặt hàng</span>
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <div class="btn-group btn-group-sm" role="group" aria-label="Lọc nhanh tồn kho">
+                        <button type="button" class="btn btn-outline-primary active" data-stock-filter="all">Tất cả</button>
+                        <button type="button" class="btn btn-outline-primary" data-stock-filter="in_stock">Còn hàng</button>
+                        <button type="button" class="btn btn-outline-warning" data-stock-filter="low">Tồn thấp / Hết</button>
+                    </div>
+                    <button type="button" id="btnXuatCsvTonKho" class="btn btn-outline-success btn-sm">Xuất CSV</button>
+                    <span class="small text-muted" id="lblSoMatHang">0 mặt hàng</span>
+                </div>
             </div>
             <div class="card-body table-responsive">
                 <table class="table table-hover align-middle mb-0">
@@ -99,10 +107,11 @@
                             <th class="text-end">Tối thiểu</th>
                             <th class="text-center">Số lô</th>
                             <th class="text-center">Trạng thái</th>
+                            <th class="text-center">Chi tiết</th>
                         </tr>
                     </thead>
                     <tbody id="tbodyTonKho">
-                        <tr><td colspan="9" class="text-center text-muted">Đang tải dữ liệu...</td></tr>
+                        <tr><td colspan="10" class="text-center text-muted">Đang tải dữ liệu...</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -182,6 +191,35 @@
         </div>
     </div>
 
+    <!-- Modal xem chi tiết tồn theo lô -->
+    <div class="modal fade" id="modalXemLo" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content border-0 rounded-4">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold text-primary" id="modalLoTitle">Chi tiết tồn theo lô</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body table-responsive">
+                    <table class="table table-sm table-bordered align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Mã lô</th>
+                                <th>Số lô</th>
+                                <th>NSX</th>
+                                <th>HSD</th>
+                                <th class="text-end">Còn lại</th>
+                                <th class="text-end">Giá nhập</th>
+                                <th class="text-end">Tồn kho</th>
+                                <th class="text-center">Trạng thái</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyModalLo"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="../js/config.js"></script>
     <script src="../js/nav.js"></script>
@@ -191,12 +229,17 @@
         }
         renderNavbar("canh_bao");
 
+        const modalXemLo = new bootstrap.Modal(document.getElementById("modalXemLo"));
+        let activeStockFilter = "all";
+        let latestInventoryItems = [];
+
         function esc(str) {
             return String(str ?? "")
                 .replaceAll("&", "&amp;")
                 .replaceAll("<", "&lt;")
                 .replaceAll(">", "&gt;")
-                .replaceAll('"', "&quot;");
+                .replaceAll('"', "&quot;")
+                .replaceAll("'", "&#39;");
         }
 
         function hienThongBao(message, type = "danger") {
@@ -211,12 +254,13 @@
         function renderBangTonKho(data) {
             const items = data?.items || [];
             const summary = data?.summary || {};
+            latestInventoryItems = items;
             document.getElementById("statTongTon").innerText = Number(summary.tong_ton_kha_dung || 0).toLocaleString("vi-VN");
             document.getElementById("lblSoMatHang").innerText = `${items.length} mặt hàng`;
 
             const tbody = document.getElementById("tbodyTonKho");
             if (!items.length) {
-                tbody.innerHTML = `<tr><td colspan="9" class="text-center text-muted">Không có dữ liệu tồn kho phù hợp</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="10" class="text-center text-muted">Không có dữ liệu tồn kho phù hợp</td></tr>`;
                 return;
             }
 
@@ -237,9 +281,88 @@
                         <td class="text-end text-muted">${Number(t.TonToiThieu).toLocaleString("vi-VN")}</td>
                         <td class="text-center">${t.SoLoDangTon}</td>
                         <td class="text-center">${badge}</td>
+                        <td class="text-center">
+                            <button type="button" class="btn btn-outline-primary btn-sm btn-xem-lo" data-ma-thuoc="${t.MaThuoc}" data-ten-thuoc="${esc(t.TenThuoc)}">Xem lô</button>
+                        </td>
                     </tr>
                 `;
             }).join("");
+
+            tbody.querySelectorAll(".btn-xem-lo").forEach(btn => {
+                btn.addEventListener("click", () => xemLoThuoc(Number(btn.dataset.maThuoc), btn.dataset.tenThuoc || ""));
+            });
+        }
+
+        async function xemLoThuoc(maThuoc, tenThuoc) {
+            document.getElementById("modalLoTitle").innerText = `Các lô còn tồn - ${tenThuoc} (#${maThuoc})`;
+            const tbody = document.getElementById("tbodyModalLo");
+            tbody.innerHTML = `<tr><td colspan="8" class="text-center text-muted">Đang tải...</td></tr>`;
+            modalXemLo.show();
+            try {
+                const res = await apiFetch(`/canh-bao/ton-kho/lo?ma_thuoc=${encodeURIComponent(maThuoc)}`);
+                const rows = res?.data || [];
+                if (!rows.length) {
+                    tbody.innerHTML = `<tr><td colspan="8" class="text-center text-muted">Không còn lô nào tồn kho.</td></tr>`;
+                    return;
+                }
+                tbody.innerHTML = rows.map(lo => {
+                    const statusBadge = lo.TrangThai === "ConHan"
+                        ? `<span class="badge bg-success">Còn hạn</span>`
+                        : (lo.TrangThai === "HetHan"
+                            ? `<span class="badge bg-danger">Hết hạn</span>`
+                            : `<span class="badge bg-secondary">${esc(lo.TrangThai)}</span>`);
+                    return `
+                        <tr>
+                            <td>#${lo.MaLo}</td>
+                            <td><code>${esc(lo.SoLo)}</code></td>
+                            <td>${esc(String(lo.NgaySanXuat || "").slice(0, 10))}</td>
+                            <td class="${Number(lo.SoNgayConLai) < 0 ? 'text-danger fw-semibold' : ''}">${esc(String(lo.HanSuDung || "").slice(0, 10))}</td>
+                            <td class="text-end">${lo.SoNgayConLai} ngày</td>
+                            <td class="text-end">${formatVND(lo.GiaNhapCoBan)}</td>
+                            <td class="text-end fw-bold">${lo.SoLuongTon} ${esc(lo.DonViBanLe || "")}</td>
+                            <td class="text-center">${statusBadge}</td>
+                        </tr>
+                    `;
+                }).join("");
+            } catch (err) {
+                tbody.innerHTML = `<tr><td colspan="8" class="text-center text-danger">${esc(err.message)}</td></tr>`;
+            }
+        }
+
+        function csvCell(val) {
+            const s = String(val ?? "").replaceAll('"', '""');
+            return `"${s}"`;
+        }
+
+        function xuatCsvTonKho() {
+            if (!latestInventoryItems.length) {
+                hienThongBao("Không có dữ liệu tồn kho để xuất CSV.", "warning");
+                return;
+            }
+            const headers = ["MaThuoc", "MaVach", "TenThuoc", "HoatChat", "DonViBanLe", "GiaBanLe", "TonKhaDung", "TonHetHan", "TonToiThieu", "SoLoDangTon", "MucDo"];
+            const lines = [headers.join(",")];
+            latestInventoryItems.forEach(t => {
+                lines.push([
+                    t.MaThuoc,
+                    csvCell(t.MaVach),
+                    csvCell(t.TenThuoc),
+                    csvCell(t.HoatChat),
+                    csvCell(t.DonViBanLe),
+                    t.GiaBanLe,
+                    t.TonKhaDung,
+                    t.TonHetHan,
+                    t.TonToiThieu,
+                    t.SoLoDangTon,
+                    csvCell(t.MucDo || (t.TonKhaDung === 0 ? "het_hang" : (t.CanhBaoTonThap ? "ton_thap" : "on_dinh"))),
+                ].join(","));
+            });
+            const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `ton-kho-${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
         }
 
         function renderBangDaHetHan(list) {
@@ -344,8 +467,14 @@
             btnLoc.innerText = "Đang tải...";
 
             try {
+                const tkParams = new URLSearchParams();
+                if (tuKhoa) tkParams.set("tu_khoa", tuKhoa);
+                if (activeStockFilter === "in_stock") tkParams.set("chi_con_hang", "true");
+                if (activeStockFilter === "low") tkParams.set("chi_ton_thap", "true");
+                const tkQs = tkParams.toString();
+
                 const cbQuery = `/canh-bao/?so_ngay=${encodeURIComponent(soNgay)}${nguongParam}`;
-                const tkQuery = `/canh-bao/ton-kho${tuKhoa ? `?tu_khoa=${encodeURIComponent(tuKhoa)}` : ""}`;
+                const tkQuery = `/canh-bao/ton-kho${tkQs ? `?${tkQs}` : ""}`;
                 const [cbRes, tkRes] = await Promise.all([apiFetch(cbQuery), apiFetch(tkQuery)]);
                 const cbData = cbRes?.data || {};
 
@@ -365,9 +494,23 @@
             document.getElementById("inpSoNgay").value = 30;
             document.getElementById("inpNguongTon").value = "";
             document.getElementById("inpTuKhoa").value = "";
+            activeStockFilter = "all";
+            document.querySelectorAll("[data-stock-filter]").forEach(btn => {
+                btn.classList.toggle("active", btn.dataset.stockFilter === "all");
+            });
             taiCanhBao();
         }
 
+        document.querySelectorAll("[data-stock-filter]").forEach(btn => {
+            btn.addEventListener("click", () => {
+                activeStockFilter = btn.dataset.stockFilter;
+                document.querySelectorAll("[data-stock-filter]").forEach(b => {
+                    b.classList.toggle("active", b === btn);
+                });
+                taiCanhBao();
+            });
+        });
+        document.getElementById("btnXuatCsvTonKho").addEventListener("click", xuatCsvTonKho);
         document.getElementById("btnLocCanhBao").addEventListener("click", taiCanhBao);
         document.getElementById("btnDatLai").addEventListener("click", datLaiMacDinh);
         document.getElementById("inpTuKhoa").addEventListener("keydown", (e) => {

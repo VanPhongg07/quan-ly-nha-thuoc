@@ -191,8 +191,30 @@ def get_canh_bao_tong_hop(
     }
 
 
-def lay_bao_cao_ton_kho(tu_khoa: Optional[str] = None, chi_con_hang: bool = False):
-    items = lay_tong_quan_ton_kho(tu_khoa=tu_khoa, chi_con_hang=chi_con_hang)
+VALID_LOT_STATUSES = ("ConHan", "HetHan", "DaHuy")
+
+
+def classify_stock_level(ton_kha_dung: int, ton_toi_thieu: int) -> str:
+    if int(ton_kha_dung) <= 0:
+        return "het_hang"
+    if int(ton_kha_dung) <= int(ton_toi_thieu):
+        return "ton_thap"
+    return "on_dinh"
+
+
+def lay_bao_cao_ton_kho(
+    tu_khoa: Optional[str] = None,
+    chi_con_hang: bool = False,
+    chi_ton_thap: bool = False,
+):
+    items = lay_tong_quan_ton_kho(
+        tu_khoa=tu_khoa,
+        chi_con_hang=chi_con_hang,
+        chi_ton_thap=chi_ton_thap,
+    )
+    for it in items:
+        if "MucDo" not in it:
+            it["MucDo"] = classify_stock_level(it["TonKhaDung"], it["TonToiThieu"])
     return {
         "items": items,
         "summary": {
@@ -201,9 +223,17 @@ def lay_bao_cao_ton_kho(tu_khoa: Optional[str] = None, chi_con_hang: bool = Fals
             "tong_ton_het_han": sum(it["TonHetHan"] for it in items),
             "so_mat_hang_ton_thap": sum(1 for it in items if it["CanhBaoTonThap"]),
             "so_mat_hang_het_hang": sum(1 for it in items if it["TonKhaDung"] == 0),
+            "so_mat_hang_on_dinh": sum(1 for it in items if it["MucDo"] == "on_dinh"),
         },
     }
 
 
 def lay_danh_sach_lo_ton_kho(ma_thuoc: Optional[int] = None, trang_thai: Optional[str] = None):
-    return lay_chi_tiet_ton_theo_lo(ma_thuoc=ma_thuoc, trang_thai=trang_thai)
+    normalized_status = None
+    if trang_thai is not None and trang_thai.strip() != "":
+        normalized_status = trang_thai.strip()
+        if normalized_status not in VALID_LOT_STATUSES:
+            raise ValueError(
+                f"Trạng thái lô '{normalized_status}' không hợp lệ. Chỉ chấp nhận: {', '.join(VALID_LOT_STATUSES)}."
+            )
+    return lay_chi_tiet_ton_theo_lo(ma_thuoc=ma_thuoc, trang_thai=normalized_status)

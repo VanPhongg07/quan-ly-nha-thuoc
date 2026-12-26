@@ -114,7 +114,11 @@ def lay_thuoc_ton_thap(nguong_toi_thieu: Optional[int] = None):
         ]
 
 
-def lay_tong_quan_ton_kho(tu_khoa: Optional[str] = None, chi_con_hang: bool = False):
+def lay_tong_quan_ton_kho(
+    tu_khoa: Optional[str] = None,
+    chi_con_hang: bool = False,
+    chi_ton_thap: bool = False,
+):
     with db_session() as conn:
         cursor = conn.cursor()
         params = []
@@ -124,17 +128,19 @@ def lay_tong_quan_ton_kho(tu_khoa: Optional[str] = None, chi_con_hang: bool = Fa
             where_clauses.append("(t.TenThuoc LIKE ? OR t.HoatChat LIKE ? OR t.MaVach LIKE ?)")
             params.extend([kw, kw, kw])
 
-        having_clause = ""
-        if chi_con_hang:
-            having_clause = """
-                HAVING COALESCE(SUM(
+        ton_expr = """COALESCE(SUM(
                     CASE
                         WHEN l.TrangThai = N'ConHan' AND l.HanSuDung >= CAST(GETDATE() AS DATE)
                         THEN l.SoLuongTon
                         ELSE 0
                     END
-                ), 0) > 0
-            """
+                ), 0)"""
+        having_parts = []
+        if chi_con_hang:
+            having_parts.append(f"{ton_expr} > 0")
+        if chi_ton_thap:
+            having_parts.append(f"{ton_expr} <= t.TonToiThieu")
+        having_clause = f"HAVING {' AND '.join(having_parts)}" if having_parts else ""
 
         query = f"""
             SELECT
@@ -146,13 +152,7 @@ def lay_tong_quan_ton_kho(tu_khoa: Optional[str] = None, chi_con_hang: bool = Fa
                 t.GiaBanLe,
                 t.TonToiThieu,
                 t.LaThuocKeDon,
-                COALESCE(SUM(
-                    CASE
-                        WHEN l.TrangThai = N'ConHan' AND l.HanSuDung >= CAST(GETDATE() AS DATE)
-                        THEN l.SoLuongTon
-                        ELSE 0
-                    END
-                ), 0) AS TonKhaDung,
+                {ton_expr} AS TonKhaDung,
                 COALESCE(SUM(
                     CASE
                         WHEN l.TrangThai = N'HetHan' OR (l.TrangThai = N'ConHan' AND l.HanSuDung < CAST(GETDATE() AS DATE))
@@ -183,6 +183,11 @@ def lay_tong_quan_ton_kho(tu_khoa: Optional[str] = None, chi_con_hang: bool = Fa
             ton_kha_dung = int(r[8])
             ton_het_han = int(r[9])
             ton_toi_thieu = int(r[6])
+            muc_do = (
+                "het_hang"
+                if ton_kha_dung == 0
+                else ("ton_thap" if ton_kha_dung <= ton_toi_thieu else "on_dinh")
+            )
             result.append(
                 {
                     "MaThuoc": int(r[0]),
@@ -200,6 +205,7 @@ def lay_tong_quan_ton_kho(tu_khoa: Optional[str] = None, chi_con_hang: bool = Fa
                     "TongTon": ton_kha_dung + ton_het_han,
                     "SoLoDangTon": int(r[10]),
                     "CanhBaoTonThap": ton_kha_dung <= ton_toi_thieu,
+                    "MucDo": muc_do,
                 }
             )
         return result

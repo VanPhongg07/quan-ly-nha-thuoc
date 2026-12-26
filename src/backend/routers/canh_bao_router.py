@@ -1,6 +1,6 @@
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from middlewares.auth_middleware import get_current_user
 from services.canh_bao_service import (
@@ -26,9 +26,17 @@ def xem_canh_bao(
 def xem_ton_kho_tong_hop(
     tu_khoa: Optional[str] = Query(default=None),
     chi_con_hang: bool = Query(default=False),
+    chi_ton_thap: bool = Query(default=False),
     user=Depends(get_current_user),
 ):
-    return {"success": True, "data": lay_bao_cao_ton_kho(tu_khoa=tu_khoa, chi_con_hang=chi_con_hang)}
+    return {
+        "success": True,
+        "data": lay_bao_cao_ton_kho(
+            tu_khoa=tu_khoa,
+            chi_con_hang=chi_con_hang,
+            chi_ton_thap=chi_ton_thap,
+        ),
+    }
 
 
 @router.get("/ton-kho/lo")
@@ -37,7 +45,13 @@ def xem_ton_kho_theo_lo(
     trang_thai: Optional[str] = Query(default=None),
     user=Depends(get_current_user),
 ):
-    return {
-        "success": True,
-        "data": lay_danh_sach_lo_ton_kho(ma_thuoc=ma_thuoc, trang_thai=trang_thai),
-    }
+    try:
+        return {
+            "success": True,
+            "data": lay_danh_sach_lo_ton_kho(ma_thuoc=ma_thuoc, trang_thai=trang_thai),
+        }
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e),
+        )
