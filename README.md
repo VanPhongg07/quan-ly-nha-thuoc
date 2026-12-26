@@ -21,9 +21,9 @@
 
 | Mã SV | Họ và tên | GitHub | Email commit | Vai trò |
 |---|---|---|---|---|
-| 25S1020078 | Lê Văn Phong | VanPhongg07 | ple99905@gmail.com, email_cua_ban@example.com | Nhóm trưởng (Scrum Master / Dev) |
-| 25S1020018 | Mai Tiến Đạt | tdat47 | maitiendat4747@gmail.com, 344601883+tdat47@users.noreply.github.com | Thành viên / Backend |
-| 25S1020112 | Tuấn Phan Công | pct2904 | tp2007gg@gmail.com, 129345863+pct2904@users.noreply.github.com | Thành viên / Database Dev |
+| 25S1020078 | Lê Văn Phong | VanPhongg07 | ple99905@gmail.com | Nhóm trưởng (Scrum Master / Dev) |
+| 25S1020018 | Mai Tiến Đạt | tdat47 | maitiendat4747@gmail.com | Thành viên / Backend |
+| 25S1020112 | Tuấn Phan Công | pct2904 | tp2007gg@gmail.com | Thành viên / Database Dev |
 | 25S1020085 | Vi Kim Quang | quangvi27 | quangvi02072007@gmail.com | Thành viên / Database Dev |
 | 25S1020084 | Trần Phi Quân | quandaychang | quandeptrai24112007@gmail.com | Thành viên / Database Dev |
 | 25S1020080 | Gia Phuoc | Phuocpro2111 | trangiaphuoc21@gmail.com | Thành viên / Backend (Node.js) |
@@ -33,8 +33,8 @@
 | Mã SV | Họ và tên | Nhiệm vụ chính | PR tiêu biểu | Đóng góp (%) |
 |---|---|---|---|---|
 | 25S1020078 | Lê Văn Phong | Khởi tạo repo, thiết kế CSDL & sơ đồ ERD; khung FastAPI + kết nối SQL Server; auth/RBAC, Portal Auth, nghiệp vụ Sprint 1–3 (thuốc, NCC, nhập kho, bán hàng FEFO, xuất hủy, báo cáo AI, mở rộng GPP); giao diện frontend, admin dashboard, tài nguyên ảnh/banner; triển khai Vercel/GitHub Pages/Cloudflare Tunnel, Vercel login API và dọn dẹp repo | #1, #7, #10, #11, #14, #15, #18, #31 | 100 |
-| 25S1020018 | Mai Tiến Đạt | Cảnh báo tồn kho & bán hàng FEFO (US05–US06); sửa lỗi và viết test cho API Node.js; giỏ hàng, tìm kiếm không dấu, khách hàng/PDF, chốt ca & xuất CSV trên POS; lưu giỏ tạm (held carts) kèm unit test JS và UI test Python | #2, #8, #13, #27, #28, #29, #30, #32 | 64 |
-| 25S1020112 | Tuấn Phan Công | Giao diện Dashboard cảnh báo (xuất Excel), màn hình POS (in hóa đơn), cấu hình `api.js` (fetch + JWT), dữ liệu mẫu `drugs-data.js`, gộp `dashboard-pos.html` (QLNT-15); tải dữ liệu JSON và ảnh sản phẩm thuốc | #3, #5, #6, #16, #17, #19, #21, #22, #23, #24 | 57 |
-| 25S1020085 | Vi Kim Quang | Nghiệp vụ nhập kho & bán hàng FEFO với transaction, validate NSX tương lai và API xem trước tồn kho FEFO; CRUD khách hàng thân thiết, lịch sử mua hàng, chuẩn hóa SĐT +84, thống kê/lọc dị ứng và UI `khach-hang.html` (US09); viết unit test backend và xử lý merge conflict | #9, #12, #25, #26 | 52 |
-| 25S1020084 | Trần Phi Quân | Cập nhật thông tin thành viên; đưa lên 4 bản vá dạng `git format-patch` cho xuất hủy, cảnh báo tồn kho, đồng bộ schema/hóa đơn FEFO và lưu giỏ hàng `localStorage` | #4, #20 | 40 |
+| 25S1020018 | Mai Tiến Đạt | Cảnh báo tồn kho & bán hàng FEFO (US05–US06); sửa lỗi và viết test cho API Node.js; giỏ hàng, tìm kiếm không dấu, khách hàng/PDF, chốt ca & xuất CSV trên POS; lưu giỏ tạm (held carts) kèm unit test JS và UI test Python | #2, #8, #13, #27, #28, #29, #30, #32 | 75 |
+| 25S1020112 | Tuấn Phan Công | Giao diện Dashboard cảnh báo (xuất Excel), màn hình POS (in hóa đơn), cấu hình `api.js` (fetch + JWT), dữ liệu mẫu `drugs-data.js`, gộp `dashboard-pos.html` (QLNT-15); tải dữ liệu JSON và ảnh sản phẩm thuốc | #3, #5, #6, #16, #17, #19, #21, #22, #23, #24 | 70 |
+| 25S1020085 | Vi Kim Quang | Nghiệp vụ nhập kho & bán hàng FEFO với transaction, validate NSX tương lai và API xem trước tồn kho FEFO; CRUD khách hàng thân thiết, lịch sử mua hàng, chuẩn hóa SĐT +84, thống kê/lọc dị ứng và UI `khach-hang.html` (US09); viết unit test backend và xử lý merge conflict | #9, #12, #25, #26 | 65 |
+| 25S1020084 | Trần Phi Quân | Cập nhật thông tin thành viên; đưa lên 4 bản vá dạng `git format-patch` cho xuất hủy, cảnh báo tồn kho, đồng bộ schema/hóa đơn FEFO và lưu giỏ hàng `localStorage`, tìm kiếm hình ảnh đưa lên web nhóm trưởng commit lên | #4, #20 | 60 |
 | 25S1020080 | Gia Phuoc | Khởi tạo khung Backend Node.js/Express gồm JWT, phân quyền RBAC, validation, mockDb và các controller/route (auth, medicine, sales, warehouse, report) | Commit `b393552` | 10 |
