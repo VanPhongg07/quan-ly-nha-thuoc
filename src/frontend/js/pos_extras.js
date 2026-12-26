@@ -36,17 +36,46 @@
     const token =
       window.QLNT_AUTH && typeof window.QLNT_AUTH.getToken === "function"
         ? window.QLNT_AUTH.getToken()
-        : localStorage.getItem("access_token") || localStorage.getItem("token") || "";
+        : localStorage.getItem("token") || localStorage.getItem("access_token") || "";
     const apiBase =
       (window.CONFIG && window.CONFIG.API_BASE_URL) || "http://127.0.0.1:8000/api";
+    const headers = token ? { Authorization: `Bearer ${token}` } : {};
 
-    const res = await fetch(`${apiBase}/mo-rong/hoa-don/${encodeURIComponent(maHoaDon)}/in`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    });
-    if (!res.ok) {
-      throw new Error(`Không tải được hóa đơn ${maHoaDon} (HTTP ${res.status})`);
+    let data = null;
+    const primaryRes = await fetch(`${apiBase}/ban-hang/hoa-don/${encodeURIComponent(maHoaDon)}`, { headers });
+    if (primaryRes.ok) {
+      const hd = await primaryRes.json();
+      data = {
+        nha_thuoc: {
+          ten: "QLNHATHUOC - Nhà thuốc chuẩn GPP",
+          dia_chi: "Thuận Hóa, TP. Huế",
+          hotline: "1800 6928",
+        },
+        hoa_don: {
+          ma_hoa_don: hd.MaHD,
+          ngay_lap: String(hd.NgayLap || "").replace("T", " ").slice(0, 16),
+          nguoi_lap: hd.TenNguoiLap || "",
+          khach_hang: hd.TenKhachHang || "Khách vãng lai",
+          tong_tien: Number(hd.TongTien || 0),
+          ghi_chu: hd.ThongTinDonBacSi || "",
+        },
+        items: (hd.chi_tiet || []).map((it) => ({
+          ten_thuoc: it.TenThuoc,
+          don_vi_tinh: it.DonViBanLe || "",
+          so_lo: it.SoLo || "",
+          han_su_dung: it.HanSuDung || "",
+          so_luong: Number(it.SoLuongBan || 0),
+          thanh_tien: Number(it.ThanhTien || 0),
+        })),
+      };
+    } else {
+      const fallbackRes = await fetch(`${apiBase}/mo-rong/hoa-don/${encodeURIComponent(maHoaDon)}/in`, { headers });
+      if (!fallbackRes.ok) {
+        throw new Error(`Không tải được hóa đơn ${maHoaDon} (HTTP ${fallbackRes.status})`);
+      }
+      data = await fallbackRes.json();
     }
-    const data = await res.json();
+
     const rowsHtml = (data.items || [])
       .map(
         (it) => `
@@ -78,7 +107,7 @@
       </head>
       <body>
         <h3>${data.nha_thuoc.ten}</h3>
-        <div class="meta">${data.nha_thuoc.dia_chi} • Hotline: ${data.nha_thuoc.hotline}<br>Mã HĐ: <b>${data.hoa_don.ma_hoa_don}</b></div>
+        <div class="meta">${data.nha_thuoc.dia_chi} • Hotline: ${data.nha_thuoc.hotline}<br>Mã HĐ: <b>#${data.hoa_don.ma_hoa_don}</b> • ${data.hoa_don.ngay_lap || ""}${data.hoa_don.khach_hang ? `<br>Khách: ${data.hoa_don.khach_hang}` : ""}</div>
         <table>
           <thead><tr><th>Mặt hàng</th><th style="text-align:right;">SL</th><th style="text-align:right;">Thành tiền</th></tr></thead>
           <tbody>${rowsHtml}</tbody>

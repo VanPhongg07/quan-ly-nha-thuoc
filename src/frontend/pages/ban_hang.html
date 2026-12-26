@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bán Hàng POS (FEFO) - QLNHATHUOC</title>
+    <title>Bán Hàng, Giỏ Hàng &amp; Hóa Đơn (FEFO) - QLNHATHUOC</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 </head>
 <body class="bg-light">
@@ -13,31 +13,69 @@
         <div id="alertBox"></div>
 
         <div class="row g-4">
-            <!-- Cột trái: Chọn thuốc vào giỏ hàng -->
+            <!-- Cột trái: Chọn thuốc & thông tin khách/đơn thuốc -->
             <div class="col-lg-5">
-                <div class="card shadow-sm border-0">
-                    <div class="card-header bg-white fw-bold text-primary">
-                        THÊM THUỐC VÀO ĐƠN HÀNG
+                <div class="card shadow-sm border-0 mb-3">
+                    <div class="card-header bg-white fw-bold text-primary d-flex justify-content-between align-items-center">
+                        <span>THÊM THUỐC VÀO GIỎ HÀNG</span>
+                        <a href="canh_bao.html" class="small text-decoration-none">Xem tồn kho</a>
                     </div>
                     <div class="card-body">
+                        <div class="mb-3">
+                            <label for="inpTimThuoc" class="form-label small fw-semibold">Lọc nhanh thuốc</label>
+                            <input type="text" id="inpTimThuoc" class="form-control form-control-sm" placeholder="Nhập tên thuốc hoặc hoạt chất...">
+                        </div>
+
                         <div class="mb-3">
                             <label for="selectThuocBan" class="form-label fw-semibold">Chọn thuốc</label>
                             <select id="selectThuocBan" class="form-select"></select>
                         </div>
 
-                        <div class="mb-3">
-                            <label for="inpSoLuongBan" class="form-label fw-semibold">Số lượng bán</label>
-                            <input type="number" id="inpSoLuongBan" class="form-control" min="1" value="1">
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label for="inpSoLuongBan" class="form-label fw-semibold">Số lượng bán</label>
+                                <input type="number" id="inpSoLuongBan" class="form-control" min="1" value="1">
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small text-muted mb-1">Tồn khả dụng</label>
+                                <div class="fs-5 fw-bold text-primary" id="lblTonKhaDung">-</div>
+                            </div>
                         </div>
 
-                        <div class="mb-3">
-                            <label class="form-label small text-muted mb-1">Đơn giá tham khảo</label>
-                            <div class="fs-5 fw-bold text-success" id="lblGiaBanThamKhao">0 đ</div>
+                        <div class="mb-3 d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="small text-muted">Đơn giá bán lẻ</div>
+                                <div class="fs-5 fw-bold text-success" id="lblGiaBanThamKhao">0 đ</div>
+                            </div>
+                            <div id="badgeRx"></div>
                         </div>
 
                         <button type="button" id="btnThemVaoGio" class="btn btn-primary w-100 fw-semibold">
                             + Thêm vào giỏ hàng
                         </button>
+                    </div>
+                </div>
+
+                <!-- Khách hàng & Đơn bác sĩ -->
+                <div class="card shadow-sm border-0">
+                    <div class="card-header bg-white fw-bold text-secondary">
+                        KHÁCH HÀNG &amp; ĐƠN THUỐC
+                    </div>
+                    <div class="card-body">
+                        <label for="inpSdtKhach" class="form-label small fw-semibold">Tra cứu SĐT khách hàng</label>
+                        <div class="input-group input-group-sm mb-2">
+                            <input type="text" id="inpSdtKhach" class="form-control" placeholder="VD: 0905123456">
+                            <button type="button" id="btnTimKhach" class="btn btn-outline-primary">Tìm</button>
+                            <button type="button" id="btnXoaKhach" class="btn btn-outline-secondary">Khách lẻ</button>
+                        </div>
+                        <div id="lblKhachHang" class="small text-muted mb-2">Đang chọn: Khách vãng lai</div>
+                        <div id="alertDiUng" class="alert alert-warning py-2 px-3 small d-none mb-2"></div>
+
+                        <label for="inpDonBacSi" class="form-label small fw-semibold">Thông tin đơn bác sĩ (bắt buộc với thuốc Rx)</label>
+                        <input type="text" id="inpDonBacSi" class="form-control form-control-sm mb-2" placeholder="VD: BS. Nguyễn Văn A - BV Trung Ương - Mã đơn #123">
+
+                        <label for="inpGhiChuHD" class="form-label small fw-semibold">Ghi chú hóa đơn</label>
+                        <input type="text" id="inpGhiChuHD" class="form-control form-control-sm" placeholder="VD: Tư vấn liều dùng 3 lần/ngày">
                     </div>
                 </div>
             </div>
@@ -46,7 +84,7 @@
             <div class="col-lg-7">
                 <div class="card shadow-sm border-0">
                     <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
-                        <span>GIỎ HÀNG BÁN LẺ</span>
+                        <span>GIỎ HÀNG BÁN LẺ <span class="badge bg-primary ms-1" id="badgeCartCount">0</span></span>
                         <button type="button" id="btnXoaGio" class="btn btn-outline-secondary btn-sm">Xóa giỏ</button>
                     </div>
                     <div class="card-body">
@@ -57,7 +95,7 @@
                                         <th>Tên thuốc</th>
                                         <th>ĐVT</th>
                                         <th class="text-end">Đơn giá</th>
-                                        <th class="text-end">SL</th>
+                                        <th class="text-center" style="width: 140px;">Số lượng</th>
                                         <th class="text-end">Tạm tính</th>
                                         <th class="text-center">Xóa</th>
                                     </tr>
@@ -75,9 +113,14 @@
                             </table>
                         </div>
 
-                        <div class="d-flex justify-content-end gap-2 mt-3">
+                        <div id="previewBox" class="alert alert-info small d-none mb-3"></div>
+
+                        <div class="d-flex justify-content-end flex-wrap gap-2 mt-3">
+                            <button type="button" id="btnXemTruocFefo" class="btn btn-outline-primary fw-semibold">
+                                Xem trước lô FEFO
+                            </button>
                             <button type="button" id="btnThanhToan" class="btn btn-success px-4 fw-semibold">
-                                Lập Hóa Đơn & Trừ Tồn FEFO
+                                Lập Hóa Đơn &amp; Trừ Tồn FEFO
                             </button>
                         </div>
                     </div>
@@ -87,11 +130,15 @@
 
         <!-- Kết quả xuất kho theo lô FEFO của hóa đơn vừa tạo -->
         <div class="card shadow-sm border-0 mt-4 d-none" id="cardKetQuaHoaDon">
-            <div class="card-header bg-success text-white fw-bold d-flex justify-content-between align-items-center">
+            <div class="card-header bg-success text-white fw-bold d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <span id="lblTieuDeHoaDon">HÓA ĐƠN ĐÃ TẠO</span>
-                <span id="lblTongTienHoaDon">0 đ</span>
+                <div class="d-flex align-items-center gap-3">
+                    <span id="lblTongTienHoaDon">0 đ</span>
+                    <button type="button" id="btnInHoaDon" class="btn btn-light btn-sm fw-semibold">In hóa đơn</button>
+                </div>
             </div>
             <div class="card-body table-responsive">
+                <div id="invoiceWarnings" class="mb-2"></div>
                 <div class="small text-muted mb-2">Chi tiết các lô thuốc đã trừ tồn theo nguyên tắc ưu tiên hạn sử dụng gần nhất (FEFO):</div>
                 <table class="table table-hover table-sm align-middle mb-0">
                     <thead class="table-light">
@@ -109,59 +156,166 @@
                 </table>
             </div>
         </div>
+
+        <!-- Lịch sử hóa đơn -->
+        <div class="card shadow-sm border-0 mt-4">
+            <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <span class="text-primary">LỊCH SỬ HÓA ĐƠN</span>
+                <div class="d-flex gap-2 align-items-center flex-wrap">
+                    <input type="text" id="inpLocHoaDon" class="form-control form-control-sm" style="width: 220px;" placeholder="Tìm mã HĐ / khách / đơn BS...">
+                    <input type="date" id="inpTuNgayHD" class="form-control form-control-sm" style="width: 150px;">
+                    <input type="date" id="inpDenNgayHD" class="form-control form-control-sm" style="width: 150px;">
+                    <button type="button" id="btnLocHoaDon" class="btn btn-outline-primary btn-sm">Lọc</button>
+                </div>
+            </div>
+            <div class="card-body table-responsive">
+                <table class="table table-hover table-sm align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Mã HĐ</th>
+                            <th>Ngày lập</th>
+                            <th>Người lập</th>
+                            <th>Khách hàng</th>
+                            <th>Đơn bác sĩ</th>
+                            <th class="text-end">Tổng tiền</th>
+                            <th class="text-end">Chi tiết</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbodyLichSuHD">
+                        <tr><td colspan="7" class="text-center text-muted">Đang tải lịch sử hóa đơn...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
     </div>
 
+    <!-- Modal xem chi tiết hóa đơn -->
+    <div class="modal fade" id="modalHoaDon" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content border-0 rounded-4">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold text-primary" id="modalHDTitle">Chi tiết hóa đơn</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="modalHDBody"></div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Đóng</button>
+                    <button type="button" id="btnModalInHD" class="btn btn-primary btn-sm">In hóa đơn</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="../js/config.js"></script>
     <script src="../js/nav.js"></script>
+    <script src="../js/fefo_pos_client.js"></script>
+    <script src="../js/pos_extras.js"></script>
     <script>
         if (!requireAuth()) {
             throw new Error("Unauthorized");
         }
-        renderNavbar("ban-hang");
+        renderNavbar("ban_hang");
 
         let danhSachThuoc = [];
         let thuocMap = {};
-        let gioHang = [];
+        let gioHang = window.QLNT_FEFO ? window.QLNT_FEFO.loadCart() : [];
+        let khachHangChon = null;
+        let lastInvoiceId = null;
+        let modalInvoiceId = null;
+        const modalHoaDon = new bootstrap.Modal(document.getElementById("modalHoaDon"));
+
+        function esc(str) {
+            return String(str ?? "")
+                .replaceAll("&", "&amp;")
+                .replaceAll("<", "&lt;")
+                .replaceAll(">", "&gt;")
+                .replaceAll('"', "&quot;");
+        }
 
         function hienThongBao(message, type = "success") {
             document.getElementById("alertBox").innerHTML = `
                 <div class="alert alert-${type} alert-dismissible fade show" role="alert">
-                    ${message}
+                    ${esc(message)}
                     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
                 </div>
             `;
         }
 
         function layGiaBanThuoc(thuoc) {
-            return Number(thuoc?.GiaBan ?? thuoc?.DonGiaBan ?? thuoc?.Gia ?? 0);
+            return Number(thuoc?.GiaBanLe ?? thuoc?.GiaBan ?? thuoc?.DonGiaBan ?? 0);
+        }
+
+        function layDonViThuoc(thuoc) {
+            return thuoc?.DonViBanLe || thuoc?.DonViTinh || "";
+        }
+
+        function persistCart() {
+            if (window.QLNT_FEFO) {
+                window.QLNT_FEFO.saveCart(gioHang);
+            }
         }
 
         function capNhatGiaThamKhao() {
             const maThuoc = parseInt(document.getElementById("selectThuocBan").value, 10);
             const thuoc = thuocMap[maThuoc];
             document.getElementById("lblGiaBanThamKhao").innerText = formatVND(layGiaBanThuoc(thuoc));
+            const tonEl = document.getElementById("lblTonKhaDung");
+            if (thuoc && thuoc.TonKhaDung !== undefined) {
+                tonEl.innerText = `${thuoc.TonKhaDung} ${layDonViThuoc(thuoc)}`.trim();
+                tonEl.className = `fs-5 fw-bold ${thuoc.TonKhaDung > 0 ? "text-primary" : "text-danger"}`;
+            } else {
+                tonEl.innerText = "-";
+                tonEl.className = "fs-5 fw-bold text-muted";
+            }
+            document.getElementById("badgeRx").innerHTML = thuoc?.LaThuocKeDon
+                ? `<span class="badge bg-danger">Thuốc kê đơn (Rx)</span>`
+                : `<span class="badge bg-success-subtle text-success">OTC</span>`;
+        }
+
+        function renderSelectThuoc(filterText = "") {
+            const select = document.getElementById("selectThuocBan");
+            const kw = filterText.trim().toLowerCase();
+            const filtered = kw
+                ? danhSachThuoc.filter(t =>
+                    String(t.TenThuoc || "").toLowerCase().includes(kw) ||
+                    String(t.HoatChat || "").toLowerCase().includes(kw)
+                )
+                : danhSachThuoc;
+
+            if (filtered.length === 0) {
+                select.innerHTML = `<option value="">Không tìm thấy thuốc phù hợp</option>`;
+                capNhatGiaThamKhao();
+                return;
+            }
+
+            select.innerHTML = filtered.map(t => {
+                const gia = layGiaBanThuoc(t);
+                const dvt = layDonViThuoc(t);
+                const ton = t.TonKhaDung !== undefined ? ` | Tồn: ${t.TonKhaDung}` : "";
+                const rx = t.LaThuocKeDon ? " [Rx]" : "";
+                return `<option value="${t.MaThuoc}">${esc(t.TenThuoc)}${rx} (${esc(dvt || "Đơn vị")}) - ${formatVND(gia)}${ton}</option>`;
+            }).join("");
+
+            capNhatGiaThamKhao();
         }
 
         async function taiDanhSachThuoc() {
             const select = document.getElementById("selectThuocBan");
             try {
-                const res = await apiFetch("/thuoc/");
-                danhSachThuoc = res?.data || [];
-                thuocMap = {};
-
-                if (danhSachThuoc.length === 0) {
-                    select.innerHTML = `<option value="">Chưa có dữ liệu thuốc</option>`;
-                    capNhatGiaThamKhao();
-                    return;
+                let items = [];
+                try {
+                    const tkRes = await apiFetch("/canh-bao/ton-kho");
+                    items = tkRes?.data?.items || [];
+                } catch {
+                    const res = await apiFetch("/thuoc/");
+                    items = res?.data || [];
                 }
 
-                select.innerHTML = danhSachThuoc.map(t => {
-                    thuocMap[t.MaThuoc] = t;
-                    const gia = layGiaBanThuoc(t);
-                    return `<option value="${t.MaThuoc}">${t.TenThuoc} (${t.DonViTinh || "Đơn vị"}) - ${formatVND(gia)}</option>`;
-                }).join("");
-
-                capNhatGiaThamKhao();
+                danhSachThuoc = items;
+                thuocMap = {};
+                danhSachThuoc.forEach(t => { thuocMap[t.MaThuoc] = t; });
+                renderSelectThuoc(document.getElementById("inpTimThuoc").value);
             } catch (err) {
                 select.innerHTML = `<option value="">Lỗi tải danh sách thuốc</option>`;
                 hienThongBao(err.message || "Không tải được danh sách thuốc.", "danger");
@@ -183,34 +337,63 @@
 
             const thuoc = thuocMap[maThuoc];
             const existing = gioHang.find(item => item.MaThuoc === maThuoc);
+            const newQty = (existing ? existing.SoLuong : 0) + soLuong;
+            if (thuoc.TonKhaDung !== undefined && newQty > thuoc.TonKhaDung) {
+                hienThongBao(`Cảnh báo: Số lượng '${thuoc.TenThuoc}' trong giỏ (${newQty}) vượt tồn khả dụng (${thuoc.TonKhaDung}).`, "warning");
+            }
+
             if (existing) {
-                existing.SoLuong += soLuong;
+                existing.SoLuong = newQty;
             } else {
                 gioHang.push({
                     MaThuoc: maThuoc,
                     TenThuoc: thuoc.TenThuoc,
-                    DonViTinh: thuoc.DonViTinh || "",
+                    DonViTinh: layDonViThuoc(thuoc),
                     DonGia: layGiaBanThuoc(thuoc),
-                    SoLuong: soLuong
+                    SoLuong: soLuong,
+                    LaThuocKeDon: Boolean(thuoc.LaThuocKeDon)
                 });
             }
 
             document.getElementById("inpSoLuongBan").value = 1;
+            document.getElementById("previewBox").classList.add("d-none");
+            persistCart();
+            renderGioHang();
+        }
+
+        function thayDoiSoLuong(maThuoc, deltaOrValue, isAbsolute = false) {
+            const item = gioHang.find(x => x.MaThuoc === maThuoc);
+            if (!item) return;
+            const nextQty = isAbsolute ? parseInt(deltaOrValue, 10) : item.SoLuong + deltaOrValue;
+            if (Number.isNaN(nextQty) || nextQty <= 0) {
+                gioHang = gioHang.filter(x => x.MaThuoc !== maThuoc);
+            } else {
+                item.SoLuong = nextQty;
+            }
+            document.getElementById("previewBox").classList.add("d-none");
+            persistCart();
             renderGioHang();
         }
 
         function xoaKhoiGio(maThuoc) {
             gioHang = gioHang.filter(item => item.MaThuoc !== maThuoc);
+            document.getElementById("previewBox").classList.add("d-none");
+            persistCart();
             renderGioHang();
         }
 
         function xoaToanBoGio() {
             gioHang = [];
+            document.getElementById("previewBox").classList.add("d-none");
+            if (window.QLNT_FEFO) window.QLNT_FEFO.clearCart();
             renderGioHang();
         }
 
         function renderGioHang() {
             const tbody = document.getElementById("tbodyGioHang");
+            const totalUnits = gioHang.reduce((sum, it) => sum + Number(it.SoLuong || 0), 0);
+            document.getElementById("badgeCartCount").innerText = String(totalUnits);
+
             if (gioHang.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted">Giỏ hàng đang trống</td></tr>`;
                 document.getElementById("lblTongTamTinh").innerText = formatVND(0);
@@ -223,10 +406,16 @@
                 tongTamTinh += thanhTien;
                 return `
                     <tr>
-                        <td class="fw-semibold">${item.TenThuoc}</td>
-                        <td>${item.DonViTinh}</td>
+                        <td class="fw-semibold">${esc(item.TenThuoc)} ${item.LaThuocKeDon ? '<span class="badge bg-danger">Rx</span>' : ""}</td>
+                        <td>${esc(item.DonViTinh)}</td>
                         <td class="text-end">${formatVND(item.DonGia)}</td>
-                        <td class="text-end fw-bold">${item.SoLuong}</td>
+                        <td class="text-center">
+                            <div class="input-group input-group-sm justify-content-center">
+                                <button type="button" class="btn btn-outline-secondary" onclick="thayDoiSoLuong(${item.MaThuoc}, -1)">-</button>
+                                <input type="number" min="1" class="form-control text-center" style="max-width: 58px;" value="${item.SoLuong}" onchange="thayDoiSoLuong(${item.MaThuoc}, this.value, true)">
+                                <button type="button" class="btn btn-outline-secondary" onclick="thayDoiSoLuong(${item.MaThuoc}, 1)">+</button>
+                            </div>
+                        </td>
                         <td class="text-end fw-semibold">${formatVND(thanhTien)}</td>
                         <td class="text-center">
                             <button type="button" class="btn btn-danger btn-sm" onclick="xoaKhoiGio(${item.MaThuoc})">X</button>
@@ -238,26 +427,93 @@
             document.getElementById("lblTongTamTinh").innerText = formatVND(tongTamTinh);
         }
 
+        async function timKhachHang() {
+            const sdt = document.getElementById("inpSdtKhach").value.trim();
+            const lbl = document.getElementById("lblKhachHang");
+            const alertEl = document.getElementById("alertDiUng");
+            if (!sdt) {
+                hienThongBao("Vui lòng nhập số điện thoại để tra cứu.", "warning");
+                return;
+            }
+            try {
+                const list = await window.QLNT_FEFO.lookupCustomer(sdt);
+                if (!list || list.length === 0) {
+                    khachHangChon = null;
+                    lbl.innerText = `Không tìm thấy khách hàng SĐT "${sdt}" (sẽ tính là khách vãng lai).`;
+                    alertEl.classList.add("d-none");
+                    return;
+                }
+                khachHangChon = list[0];
+                lbl.innerHTML = `Đã chọn: <strong>${esc(khachHangChon.HoTen)}</strong> (${esc(khachHangChon.SoDienThoai)})`;
+                if (khachHangChon.GhiChuYTe) {
+                    alertEl.innerText = `Cảnh báo y tế: ${khachHangChon.GhiChuYTe}`;
+                    alertEl.classList.remove("d-none");
+                } else {
+                    alertEl.classList.add("d-none");
+                }
+            } catch (err) {
+                hienThongBao(err.message || "Lỗi tra cứu khách hàng.", "danger");
+            }
+        }
+
+        function xoaKhachHang() {
+            khachHangChon = null;
+            document.getElementById("inpSdtKhach").value = "";
+            document.getElementById("lblKhachHang").innerText = "Đang chọn: Khách vãng lai";
+            document.getElementById("alertDiUng").classList.add("d-none");
+        }
+
+        async function xemTruocFefo() {
+            if (gioHang.length === 0) {
+                hienThongBao("Giỏ hàng đang trống.", "warning");
+                return;
+            }
+            const box = document.getElementById("previewBox");
+            try {
+                const res = await window.QLNT_FEFO.previewFefo(gioHang, {
+                    maKhachHang: khachHangChon?.MaKH || null,
+                    thongTinDonBacSi: document.getElementById("inpDonBacSi").value.trim() || null,
+                });
+                const lines = (res.chi_tiet || []).map(
+                    ct => `<li><b>${esc(ct.TenThuoc)}</b> — Lô <code>${esc(ct.SoLo)}</code> (HSD: ${esc(ct.HanSuDung)}): xuất <b>${ct.SoLuongBan}</b> ${esc(ct.DonViBanLe)}</li>`
+                ).join("");
+                const warnHtml = (res.warnings || []).length
+                    ? `<div class="text-danger fw-semibold mt-2">${res.warnings.map(w => `• ${esc(w)}`).join("<br>")}</div>`
+                    : "";
+                box.innerHTML = `<div class="fw-bold mb-1">Dự kiến xuất lô FEFO (Tổng: ${formatVND(res.TongTien)}):</div><ul class="mb-0">${lines || "<li>Không đủ lô khả dụng</li>"}</ul>${warnHtml}`;
+                box.classList.remove("d-none");
+            } catch (err) {
+                hienThongBao(err.message || "Không thể xem trước phân bổ FEFO.", "danger");
+            }
+        }
+
         function hienThiKetQuaHoaDon(data) {
             const card = document.getElementById("cardKetQuaHoaDon");
             const tbody = document.getElementById("tbodyChiTietXuatLo");
+            const warnEl = document.getElementById("invoiceWarnings");
             const maHD = data?.MaHD ?? "";
             const tongTien = Number(data?.TongTien ?? 0);
-            const chiTietLo = data?.ChiTietXuatLo || [];
+            const chiTietLo = data?.chi_tiet || data?.ChiTietXuatLo || [];
+            const warnings = data?.warnings || [];
 
+            lastInvoiceId = maHD || null;
             document.getElementById("lblTieuDeHoaDon").innerText = `HÓA ĐƠN ĐÃ TẠO${maHD ? ` #${maHD}` : ""}`;
             document.getElementById("lblTongTienHoaDon").innerText = `Tổng tiền: ${formatVND(tongTien)}`;
+
+            warnEl.innerHTML = warnings.length
+                ? `<div class="alert alert-warning py-2 small mb-2">${warnings.map(w => `• ${esc(w)}`).join("<br>")}</div>`
+                : "";
 
             if (chiTietLo.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted">Không có chi tiết phân bổ lô</td></tr>`;
             } else {
                 tbody.innerHTML = chiTietLo.map(ct => `
                     <tr>
-                        <td class="fw-semibold">${ct.TenThuoc}</td>
+                        <td class="fw-semibold">${esc(ct.TenThuoc)}</td>
                         <td>#${ct.MaLo}</td>
-                        <td><span class="badge bg-secondary">${ct.SoLo}</span></td>
-                        <td class="text-danger fw-semibold">${ct.HanSuDung}</td>
-                        <td class="text-end fw-bold text-primary">${ct.SoLuong}</td>
+                        <td><span class="badge bg-secondary">${esc(ct.SoLo)}</span></td>
+                        <td class="text-danger fw-semibold">${esc(ct.HanSuDung)}</td>
+                        <td class="text-end fw-bold text-primary">${ct.SoLuongBan ?? ct.SoLuong}</td>
                         <td class="text-end">${formatVND(ct.DonGiaBan)}</td>
                         <td class="text-end fw-semibold">${formatVND(ct.ThanhTien)}</td>
                     </tr>
@@ -278,22 +534,18 @@
             btn.innerText = "Đang xử lý FEFO...";
 
             try {
-                const payload = {
-                    Items: gioHang.map(item => ({
-                        MaThuoc: item.MaThuoc,
-                        SoLuong: item.SoLuong
-                    }))
-                };
-
-                const res = await apiFetch("/ban-hang/hoa-don", {
-                    method: "POST",
-                    body: JSON.stringify(payload)
+                const res = await window.QLNT_FEFO.checkout(gioHang, {
+                    maKhachHang: khachHangChon?.MaKH || null,
+                    thongTinDonBacSi: document.getElementById("inpDonBacSi").value.trim() || null,
+                    ghiChu: document.getElementById("inpGhiChuHD").value.trim() || null,
                 });
 
                 hienThongBao(res?.message || "Lập hóa đơn và trừ tồn kho FEFO thành công!", "success");
-                hienThiKetQuaHoaDon(res?.data || {});
-                gioHang = [];
-                renderGioHang();
+                hienThiKetQuaHoaDon(res);
+                xoaToanBoGio();
+                document.getElementById("inpDonBacSi").value = "";
+                document.getElementById("inpGhiChuHD").value = "";
+                await Promise.all([taiDanhSachThuoc(), taiLichSuHoaDon()]);
             } catch (err) {
                 hienThongBao(err.message || "Không thể lập hóa đơn.", "danger");
             } finally {
@@ -302,14 +554,102 @@
             }
         }
 
+        async function taiLichSuHoaDon() {
+            const tbody = document.getElementById("tbodyLichSuHD");
+            try {
+                const rows = await window.QLNT_FEFO.getInvoices({
+                    limit: 50,
+                    tu_khoa: document.getElementById("inpLocHoaDon").value.trim(),
+                    tu_ngay: document.getElementById("inpTuNgayHD").value,
+                    den_ngay: document.getElementById("inpDenNgayHD").value,
+                });
+                if (!rows || rows.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-3">Chưa có hóa đơn nào phù hợp</td></tr>`;
+                    return;
+                }
+                tbody.innerHTML = rows.map(hd => `
+                    <tr>
+                        <td class="fw-bold">#${hd.MaHD}</td>
+                        <td>${esc(String(hd.NgayLap || "").replace("T", " ").slice(0, 16))}</td>
+                        <td>${esc(hd.TenNguoiLap || ("MaND " + hd.MaND))}</td>
+                        <td>${esc(hd.TenKhachHang || "Khách vãng lai")}</td>
+                        <td class="small text-muted">${esc(hd.ThongTinDonBacSi || "-")}</td>
+                        <td class="text-end fw-bold text-success">${formatVND(hd.TongTien)}</td>
+                        <td class="text-end">
+                            <button type="button" class="btn btn-outline-primary btn-sm" onclick="xemChiTietHoaDon(${hd.MaHD})">Xem</button>
+                        </td>
+                    </tr>
+                `).join("");
+            } catch (err) {
+                tbody.innerHTML = `<tr><td colspan="7" class="text-center text-danger py-3">${esc(err.message)}</td></tr>`;
+            }
+        }
+
+        async function xemChiTietHoaDon(maHd) {
+            modalInvoiceId = maHd;
+            document.getElementById("modalHDTitle").innerText = `Chi tiết hóa đơn #${maHd}`;
+            const body = document.getElementById("modalHDBody");
+            try {
+                const hd = await window.QLNT_FEFO.getInvoiceDetail(maHd);
+                const rowsHtml = (hd.chi_tiet || []).map(ct => `
+                    <tr>
+                        <td class="fw-semibold">${esc(ct.TenThuoc)}</td>
+                        <td>${esc(ct.SoLo)}</td>
+                        <td>${esc(ct.HanSuDung)}</td>
+                        <td class="text-end">${ct.SoLuongBan} ${esc(ct.DonViBanLe)}</td>
+                        <td class="text-end">${formatVND(ct.DonGiaBan)}</td>
+                        <td class="text-end fw-semibold">${formatVND(ct.ThanhTien)}</td>
+                    </tr>
+                `).join("");
+                body.innerHTML = `
+                    <div class="small text-muted mb-2">
+                        Ngày lập: <b>${esc(String(hd.NgayLap || "").replace("T", " ").slice(0, 16))}</b> |
+                        Người lập: <b>${esc(hd.TenNguoiLap)}</b> |
+                        Khách hàng: <b>${esc(hd.TenKhachHang)}</b>
+                        ${hd.ThongTinDonBacSi ? `<br>Đơn bác sĩ: <b>${esc(hd.ThongTinDonBacSi)}</b>` : ""}
+                    </div>
+                    <table class="table table-sm table-bordered align-middle mb-2">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Tên thuốc</th>
+                                <th>Số lô</th>
+                                <th>HSD</th>
+                                <th class="text-end">Số lượng</th>
+                                <th class="text-end">Đơn giá</th>
+                                <th class="text-end">Thành tiền</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rowsHtml}</tbody>
+                    </table>
+                    <div class="text-end fs-5 fw-bold text-danger">Tổng cộng: ${formatVND(hd.TongTien)}</div>
+                `;
+                modalHoaDon.show();
+            } catch (err) {
+                hienThongBao(err.message || "Không tải được chi tiết hóa đơn.", "danger");
+            }
+        }
+
+        function inHoaDon(maHd) {
+            if (!maHd) return;
+            if (window.QLNT_EXTRAS && typeof window.QLNT_EXTRAS.printInvoice === "function") {
+                window.QLNT_EXTRAS.printInvoice(maHd).catch(err => hienThongBao(err.message, "danger"));
+            }
+        }
+
+        document.getElementById("inpTimThuoc").addEventListener("input", (e) => renderSelectThuoc(e.target.value));
         document.getElementById("selectThuocBan").addEventListener("change", capNhatGiaThamKhao);
         document.getElementById("btnThemVaoGio").addEventListener("click", themVaoGio);
         document.getElementById("btnXoaGio").addEventListener("click", xoaToanBoGio);
+        document.getElementById("btnXemTruocFefo").addEventListener("click", xemTruocFefo);
         document.getElementById("btnThanhToan").addEventListener("click", thanhToanHoaDon);
+        document.getElementById("btnTimKhach").addEventListener("click", timKhachHang);
+        document.getElementById("btnXoaKhach").addEventListener("click", xoaKhachHang);
+        document.getElementById("btnLocHoaDon").addEventListener("click", taiLichSuHoaDon);
+        document.getElementById("btnInHoaDon").addEventListener("click", () => inHoaDon(lastInvoiceId));
+        document.getElementById("btnModalInHD").addEventListener("click", () => inHoaDon(modalInvoiceId));
 
         renderGioHang();
-        taiDanhSachThuoc();
+        Promise.all([taiDanhSachThuoc(), taiLichSuHoaDon()]);
     </script>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

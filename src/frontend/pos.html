@@ -323,7 +323,11 @@
       });
 
       document.getElementById("btnFefoCheckout").addEventListener("click", async () => {
-        const payload = cart.length ? cart : [{ ma_thuoc: "TH001", so_luong: 1 }];
+        if (!cart.length) {
+          statusEl.className = "small ms-auto text-warning fw-semibold";
+          statusEl.textContent = "Giỏ hàng đang trống. Vui lòng thêm thuốc trước khi thanh toán.";
+          return;
+        }
         statusEl.className = "small ms-auto text-muted";
         statusEl.textContent = "Đang trừ tồn FEFO...";
         try {
@@ -331,14 +335,14 @@
             throw new Error("Thiếu fefo_pos_client.js");
           }
           const res = await window.QLNT_FEFO.checkout(
-            payload.map((item) => ({ ma_thuoc: item.ma_thuoc, so_luong: item.so_luong }))
+            cart.map((item) => ({ ma_thuoc: item.ma_thuoc, so_luong: item.so_luong }))
           );
-          lastInvoice = res.ma_hoa_don || "";
+          lastInvoice = res.MaHD || res.ma_hoa_don || "";
           printBtn.disabled = !lastInvoice;
           cart = [];
           renderCart();
           statusEl.className = "small ms-auto text-success fw-semibold";
-          statusEl.textContent = `Hoàn tất HĐ ${lastInvoice}`;
+          statusEl.textContent = `Hoàn tất HĐ #${lastInvoice}`;
         } catch (err) {
           statusEl.className = "small ms-auto text-danger";
           statusEl.textContent = err.message || "Lỗi thanh toán FEFO";
