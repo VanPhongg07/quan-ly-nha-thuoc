@@ -356,6 +356,8 @@
           </div>
         </div>
 
+        <div id="cart-allergy-warning" class="alert alert-danger py-2 px-3 small fw-bold mb-2 d-none rounded-3"></div>
+
         <div id="rx-note-wrap" class="alert alert-warning py-2 px-3 mb-3 d-none rounded-3">
           <label for="rx-note" class="small fw-bold d-block mb-1">
             <i class="bi bi-file-medical me-1"></i>Thông tin đơn bác sĩ (bắt buộc cho thuốc Rx)
@@ -408,6 +410,9 @@
         <button class="btn btn-lc-buy w-100 py-2 fs-6" id="btn-checkout" type="button" onclick="checkoutAndPrint()">
           <i class="bi bi-printer me-2"></i>Thanh toán & In Hóa Đơn
         </button>
+        <div class="text-center text-muted mt-2" style="font-size:0.72rem;">
+          Phím tắt quầy POS: <kbd>F2</kbd> Tìm thuốc • <kbd>F4</kbd> Tra SĐT • <kbd>F9</kbd> Thanh toán
+        </div>
       </div>
     </div>
   </div>
@@ -752,11 +757,44 @@
     calcChange();
   }
 
+  const ALLERGY_GROUPS = {
+    penicillin: ["augmentin", "klamentin", "amoxicillin", "ampicillin"],
+    corticoid: ["medrol", "methylprednisolon", "prednisolon", "dexamethason"],
+    aspirin: ["aspirin"]
+  };
+
+  function findAllergyConflicts() {
+    const rawNote = selectedCustomer?.GhiChuYTe || selectedCustomer?.GhiChuDiUng || "";
+    const note = plainText(rawNote);
+    if (!note || !cart.length) return [];
+
+    const riskTerms = new Set();
+    for (const [group, members] of Object.entries(ALLERGY_GROUPS)) {
+      if (note.includes(group)) members.forEach(m => riskTerms.add(m));
+    }
+    note.split(/[^a-z0-9]+/).filter(w => w.length >= 6).forEach(w => riskTerms.add(w));
+
+    return cart.filter(item => {
+      const hay = plainText(`${item.tenThuoc} ${item.hoatChat || ""}`);
+      return [...riskTerms].some(term => hay.includes(term));
+    }).map(item => item.tenThuoc);
+  }
+
+  function renderAllergyConflicts() {
+    const el = $("cart-allergy-warning");
+    const conflicts = [...new Set(findAllergyConflicts())];
+    el.classList.toggle("d-none", conflicts.length === 0);
+    el.innerHTML = conflicts.length
+      ? `<i class="bi bi-shield-exclamation me-1"></i>CẢNH BÁO DỊ ỨNG TRONG GIỎ: ${escHtml(conflicts.join(", "))}`
+      : "";
+  }
+
   function renderCart() {
     const badge = $("cart-badge");
     badge.innerText = cart.length;
     badge.classList.toggle("d-none", cart.length === 0);
     $("rx-note-wrap").classList.toggle("d-none", !cart.some(item => item.keDon));
+    renderAllergyConflicts();
 
     const container = $("cart-container");
     if (cart.length === 0) {
@@ -839,6 +877,7 @@
     $("customer-phone").value = "";
     $("customer-info").innerHTML = "Khách vãng lai (không lưu hồ sơ)";
     $("allergy-alert").classList.add("d-none");
+    renderAllergyConflicts();
   }
 
   async function lookupCustomer() {
@@ -871,10 +910,17 @@
       infoEl.innerHTML = `<span class="text-danger">Chưa có hồ sơ SĐT ${escHtml(sdt)} (Tính là khách vãng lai)</span>`;
       alertEl.classList.add("d-none");
     }
+    renderAllergyConflicts();
   }
 
   async function checkoutAndPrint() {
     if (cart.length === 0) return alert("Vui lòng chọn ít nhất 1 sản phẩm trước khi thanh toán!");
+
+    const allergyConflicts = [...new Set(findAllergyConflicts())];
+    if (allergyConflicts.length &&
+        !confirm(`CẢNH BÁO DỊ ỨNG: Giỏ hàng có thuốc trùng tiền sử dị ứng (${allergyConflicts.join(", ")}). Vẫn tiếp tục xuất bán?`)) {
+      return;
+    }
 
     const hasRx = cart.some(item => item.keDon);
     const rxNote = $("rx-note").value.trim();
@@ -1078,6 +1124,12 @@
   $("pos-filter").onchange = $("pos-sort").onchange = posRenderCatalog;
   $("q").oninput = $("status").onchange = $("days").onchange = dashRender;
   $("reload").onclick = () => { loadDashboard(); initCategories(); posRenderCatalog(); };
+  document.addEventListener("keydown", e => {
+    if ($("view-pos").classList.contains("d-none")) return;
+    if (e.key === "F2") { e.preventDefault(); $("drug-search").focus(); }
+    else if (e.key === "F4") { e.preventDefault(); $("customer-phone").focus(); }
+    else if (e.key === "F9") { e.preventDefault(); checkoutAndPrint(); }
+  });
   window.addEventListener("hashchange", () => switchView(location.hash === "#pos" ? "pos" : "dashboard"));
 
   // Init
