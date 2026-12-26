@@ -336,24 +336,37 @@
           </div>
         </div>
 
+        <div id="rx-note-wrap" class="alert alert-warning py-2 px-3 mb-3 d-none rounded-3">
+          <label for="rx-note" class="small fw-bold d-block mb-1">
+            <i class="bi bi-file-medical me-1"></i>Thông tin đơn bác sĩ (bắt buộc cho thuốc Rx)
+          </label>
+          <input type="text" id="rx-note" class="form-control form-control-sm" placeholder="VD: BS. Nguyễn A - BV TW Huế - ĐT0123">
+        </div>
+
         <div class="bg-light rounded-3 p-3 mb-3">
           <div class="d-flex justify-content-between align-items-center mb-2">
             <span class="text-muted small">Tổng thanh toán:</span>
             <span class="fs-5 fw-bold text-primary" id="grand-total" data-raw="0">0đ</span>
           </div>
           <div class="row g-2 align-items-center mb-2">
-            <div class="col-5"><label class="small text-muted mb-0">Tiền khách đưa:</label></div>
+            <div class="col-5"><label for="cash-given" class="small text-muted mb-0">Tiền khách đưa:</label></div>
             <div class="col-7">
-              <input type="number" id="cash-given" class="form-control form-control-sm text-end fw-bold" placeholder="0" oninput="calcChange()">
+              <input type="number" id="cash-given" class="form-control form-control-sm text-end fw-bold" min="0" placeholder="0" oninput="calcChange()">
             </div>
           </div>
+          <div class="d-flex flex-wrap gap-1 justify-content-end mb-2">
+            <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2" style="font-size:0.75rem;" data-cash="exact">Đủ tiền</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size:0.75rem;" data-cash="100000">100k</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size:0.75rem;" data-cash="200000">200k</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size:0.75rem;" data-cash="500000">500k</button>
+          </div>
           <div class="d-flex justify-content-between align-items-center">
-            <span class="small text-muted">Tiền thối lại:</span>
+            <span class="small text-muted" id="cash-change-label">Tiền thối lại:</span>
             <span class="fw-bold text-success" id="cash-change">0đ</span>
           </div>
         </div>
 
-        <button class="btn btn-lc-buy w-100 py-2 fs-6" type="button" onclick="checkoutAndPrint()">
+        <button class="btn btn-lc-buy w-100 py-2 fs-6" id="btn-checkout" type="button" onclick="checkoutAndPrint()">
           <i class="bi bi-printer me-2"></i>Thanh toán & In Hóa Đơn
         </button>
       </div>
@@ -668,6 +681,7 @@
     const badge = $("cart-badge");
     badge.innerText = cart.length;
     badge.classList.toggle("d-none", cart.length === 0);
+    $("rx-note-wrap").classList.toggle("d-none", !cart.some(item => item.keDon));
 
     const container = $("cart-container");
     if (cart.length === 0) {
@@ -723,8 +737,13 @@
 
   function calcChange() {
     const total = parseInt($("grand-total").dataset.raw || 0, 10);
-    const given = parseInt($("cash-given").value || 0, 10);
-    $("cash-change").innerText = formatMoney(Math.max(0, given - total));
+    const given = Math.max(0, parseInt($("cash-given").value || 0, 10));
+    const diff = given - total;
+    const isShort = given > 0 && diff < 0;
+    $("cash-change-label").innerText = isShort ? "Khách còn thiếu:" : "Tiền thối lại:";
+    $("cash-change").classList.toggle("text-danger", isShort);
+    $("cash-change").classList.toggle("text-success", !isShort);
+    $("cash-change").innerText = formatMoney(isShort ? -diff : Math.max(0, diff));
   }
 
   const normalizePhone = v => String(v ?? "").replace(/[\s.-]/g, "").replace(/^(\+?84)/, "0");
@@ -819,6 +838,10 @@
     if (!b) return;
     if (b.dataset.cat !== undefined) return selectCategory(b.dataset.cat);
     if (b.dataset.add) return addToCart(b.dataset.add);
+    if (b.dataset.cash) {
+      $("cash-given").value = b.dataset.cash === "exact" ? ($("grand-total").dataset.raw || 0) : b.dataset.cash;
+      return calcChange();
+    }
     if (b.dataset.export) exportExcel(b.dataset.export);
     if (b.dataset.status !== undefined) {
       $("status").value = b.dataset.status;
