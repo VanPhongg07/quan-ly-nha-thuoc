@@ -641,20 +641,24 @@
               ${escHtml(item.tenThuoc)}
               ${item.keDon ? '<span class="badge badge-rx ms-1">Rx</span>' : ""}
             </span>
-            <button class="btn btn-sm text-danger p-0 border-0" type="button" onclick="removeItem(${idx})">
+            <button class="btn btn-sm text-danger p-0 border-0" type="button" aria-label="Xóa ${escHtml(item.tenThuoc)}" onclick="removeItem(${idx})">
               <i class="bi bi-trash"></i>
             </button>
           </div>
           <div class="d-flex align-items-center justify-content-between gap-2">
-            <select class="form-select form-select-sm" style="width: 110px;" onchange="updateUnit(${idx}, this.value)">${unitOptions}</select>
-            <input type="number" class="form-control form-control-sm text-center" style="width: 65px;" value="${item.soLuong}" min="1" onchange="updateQty(${idx}, this.value)">
-            <span class="fw-bold text-primary small ms-auto">${lineTotal.toLocaleString("vi-VN")}đ</span>
+            <select class="form-select form-select-sm" style="width: 105px;" onchange="updateUnit(${idx}, this.value)">${unitOptions}</select>
+            <div class="input-group input-group-sm" style="width: 104px;">
+              <button class="btn btn-outline-secondary px-2" type="button" aria-label="Giảm số lượng" onclick="updateQty(${idx}, ${item.soLuong - 1})">−</button>
+              <input type="number" class="form-control text-center px-1" value="${item.soLuong}" min="1" onchange="updateQty(${idx}, this.value)">
+              <button class="btn btn-outline-secondary px-2" type="button" aria-label="Tăng số lượng" onclick="updateQty(${idx}, ${item.soLuong + 1})">+</button>
+            </div>
+            <span class="fw-bold text-primary small ms-auto">${formatMoney(lineTotal)}</span>
           </div>
         </div>
       `;
     }).join("");
 
-    $("grand-total").innerText = total.toLocaleString("vi-VN") + "đ";
+    $("grand-total").innerText = formatMoney(total);
     $("grand-total").dataset.raw = total;
     calcChange();
   }
@@ -662,7 +666,7 @@
   function calcChange() {
     const total = parseInt($("grand-total").dataset.raw || 0, 10);
     const given = parseInt($("cash-given").value || 0, 10);
-    $("cash-change").innerText = Math.max(0, given - total).toLocaleString("vi-VN") + "đ";
+    $("cash-change").innerText = formatMoney(Math.max(0, given - total));
   }
 
   async function lookupCustomer() {
