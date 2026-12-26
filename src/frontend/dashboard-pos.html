@@ -291,6 +291,20 @@
     </div>
     <div class="scroll" id="t-all"></div>
   </section>
+
+  <section class="box">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+      <div>
+        <h6 class="fw-bold mb-0">Hóa đơn gần đây trong ca</h6>
+        <small class="text-muted" id="shift-summary">0 hóa đơn • 0đ</small>
+      </div>
+      <div class="d-flex gap-2">
+        <button class="btn btn-success btn-sm" type="button" data-export="shift">Xuất Excel</button>
+        <button class="btn btn-outline-danger btn-sm" type="button" id="clear-shift">Xóa lịch sử</button>
+      </div>
+    </div>
+    <div class="scroll" id="t-shift"></div>
+  </section>
 </main>
 
 <!-- VIEW 2: POS -->
@@ -569,6 +583,28 @@
     dashRender();
   }
 
+  const SHIFT_KEY = "qlnt_recent_invoices";
+  const loadShiftInvoices = () => {
+    try {
+      const data = JSON.parse(localStorage.getItem(SHIFT_KEY) || "[]");
+      return Array.isArray(data) ? data : [];
+    } catch { return []; }
+  };
+  function saveShiftInvoice(record) {
+    try {
+      const list = [record, ...loadShiftInvoices()].slice(0, 30);
+      localStorage.setItem(SHIFT_KEY, JSON.stringify(list));
+    } catch {}
+    renderShiftInvoices();
+  }
+  function renderShiftInvoices() {
+    const list = loadShiftInvoices();
+    const total = list.reduce((s, r) => s + (Number(r.TongTien) || 0), 0);
+    $("shift-summary").innerText = `${list.length} hóa đơn • ${formatMoney(total)}`;
+    dashTable("t-shift", ["Mã HĐ", "Thời gian", "Khách hàng", "Số SP", "Giảm giá", "Hình thức", "Tổng tiền"],
+      list.map(r => [r.MaHD, r.ThoiGian, r.KhachHang, r.SoSP, `${r.GiamGia}%`, r.HinhThuc, formatMoney(r.TongTien)]));
+  }
+
   function exportExcel(type) {
     if (typeof XLSX === "undefined") {
       return alert("Chưa tải được thư viện xuất Excel. Vui lòng kiểm tra kết nối mạng!");
@@ -577,7 +613,8 @@
       rev: [dashRevenue, "Doanh_Thu"],
       low: [dashLow, "De_Xuat_Nhap"],
       exp: [dashExpiring(), "Thuoc_Can_Han"],
-      all: [dashFound(), "Danh_Muc_Thuoc"]
+      all: [dashFound(), "Danh_Muc_Thuoc"],
+      shift: [loadShiftInvoices(), "Hoa_Don_Trong_Ca"]
     }[type];
     if (!entry) return;
     const [rows, name] = entry;
@@ -991,6 +1028,15 @@
       $("print-total").innerText = `TỔNG CỘNG: ${formatMoney(total)}${discountNote}${cashNote}`;
 
       window.print();
+      saveShiftInvoice({
+        MaHD: maHD,
+        ThoiGian: new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
+        KhachHang: selectedCustomer?.HoTen || "Khách lẻ",
+        SoSP: cart.length,
+        GiamGia: discountPct,
+        HinhThuc: payMethod,
+        TongTien: total
+      });
       $("cash-given").value = "";
       $("discount-pct").value = "0";
       $("pay-method").value = "Tiền mặt";
@@ -1121,9 +1167,14 @@
   $("customer-phone").addEventListener("keydown", e => {
     if (e.key === "Enter") { e.preventDefault(); lookupCustomer(); }
   });
+  $("clear-shift").onclick = () => {
+    if (!loadShiftInvoices().length || !confirm("Xóa toàn bộ lịch sử hóa đơn trong ca?")) return;
+    try { localStorage.removeItem(SHIFT_KEY); } catch {}
+    renderShiftInvoices();
+  };
   $("pos-filter").onchange = $("pos-sort").onchange = posRenderCatalog;
   $("q").oninput = $("status").onchange = $("days").onchange = dashRender;
-  $("reload").onclick = () => { loadDashboard(); initCategories(); posRenderCatalog(); };
+  $("reload").onclick = () => { loadDashboard(); initCategories(); posRenderCatalog(); renderShiftInvoices(); };
   document.addEventListener("keydown", e => {
     if ($("view-pos").classList.contains("d-none")) return;
     if (e.key === "F2") { e.preventDefault(); $("drug-search").focus(); }
@@ -1138,6 +1189,7 @@
   initCategories();
   posRenderCatalog();
   renderHeldOrders();
+  renderShiftInvoices();
 </script>
 </body>
 </html>
