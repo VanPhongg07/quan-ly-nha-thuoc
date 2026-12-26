@@ -78,12 +78,22 @@
         .replace(/canh-bao\.html/gi, "canh_bao.html")
         .replace(/nha-cung-cap\.html/gi, "nha_cung_cap.html")
         .replace(/nhap-kho\.html/gi, "nhap_kho.html")
+        .replace(/xuat-huy\.html/gi, "xuat_huy.html")
         .replace(/pages\/pos\.html/gi, "pos.html");
 
       if (fixedHref !== href) {
         a.setAttribute("href", fixedHref);
       }
     });
+  }
+
+  function escapeHtml(value) {
+    return String(value ?? "")
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("'", "&#39;");
   }
 
   function renderNav(containerSelector = "#sidebar-nav, #main-nav, nav") {
@@ -137,7 +147,7 @@
           <div class="collapse navbar-collapse" id="qlntMainNav">
             <ul class="navbar-nav me-auto mb-2 mb-lg-0">${linksHtml}</ul>
             <div class="d-flex align-items-center gap-2 text-white small">
-              <span>${fullName}${role ? ` (${role})` : ""}</span>
+              <span>${escapeHtml(fullName)}${role ? ` (${escapeHtml(role)})` : ""}</span>
               <button type="button" class="btn btn-outline-light btn-sm" id="qlntNavLogoutBtn">Đăng xuất</button>
             </div>
           </div>

@@ -2,7 +2,7 @@ from contextlib import contextmanager
 from datetime import date, datetime
 from typing import Any, Generator, List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
 
 from middlewares.auth_middleware import get_current_user, require_roles
@@ -108,6 +108,62 @@ def _aggregate_chi_tiet(items: List["ChiTietXuatHuyItem"]) -> List[dict]:
     return list(merged.values())
 
 
+def _validate_date_range(
+    tu_ngay: Optional[str],
+    den_ngay: Optional[str],
+) -> tuple[Optional[str], Optional[str]]:
+    """Kiểm tra định dạng YYYY-MM-DD và đảm bảo tu_ngay <= den_ngay."""
+    tu_date: Optional[date] = None
+    den_date: Optional[date] = None
+
+    if tu_ngay and tu_ngay.strip():
+        raw_tu = tu_ngay.strip()[:10]
+        try:
+            tu_date = date.fromisoformat(raw_tu)
+        except ValueError:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Ngày bắt đầu (tu_ngay) không đúng định dạng YYYY-MM-DD.",
+            )
+
+    if den_ngay and den_ngay.strip():
+        raw_den = den_ngay.strip()[:10]
+        try:
+            den_date = date.fromisoformat(raw_den)
+        except ValueError:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Ngày kết thúc (den_ngay) không đúng định dạng YYYY-MM-DD.",
+            )
+
+    if tu_date and den_date and tu_date > den_date:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Khoảng ngày không hợp lệ: tu_ngay không được lớn hơn den_ngay.",
+        )
+
+    return (
+        tu_date.isoformat() if tu_date else None,
+        den_date.isoformat() if den_date else None,
+    )
+
+
+def _fetch_rows(sql_sa: str, params_sa: Optional[dict[str, Any]] = None, params_odbc: tuple[Any, ...] = ()) -> List[dict]:
+    """Thực thi câu SELECT tương thích cả SQLAlchemy Session và pyodbc connection."""
+    with _open_session() as db:
+        if _is_sqlalchemy_session(db):
+            from sqlalchemy import text
+
+            return [dict(r._mapping) for r in db.execute(text(sql_sa), params_sa or {}).fetchall()]
+        cur = db.cursor()
+        sql_odbc = sql_sa
+        if params_sa:
+            for key in params_sa:
+                sql_odbc = sql_odbc.replace(f":{key}", "?")
+        cur.execute(sql_odbc, params_odbc)
+        return _rows_to_dicts_cursor(cur)
+
+
 class ChiTietXuatHuyItem(BaseModel):
     MaLo: int = Field(..., gt=0)
     SoLuongHuy: int = Field(..., gt=0)
@@ -132,15 +188,7 @@ def lay_danh_sach_lo_can_huy(current_user=Depends(get_current_user)):
           AND (l.TrangThai = N'HetHan' OR l.HanSuDung < CAST(GETDATE() AS DATE))
         ORDER BY l.HanSuDung ASC, l.MaLo ASC
     """
-    with _open_session() as db:
-        if _is_sqlalchemy_session(db):
-            from sqlalchemy import text
-
-            rows = [dict(r._mapping) for r in db.execute(text(sql)).fetchall()]
-            return {"items": rows}
-        cur = db.cursor()
-        cur.execute(sql)
-        return {"items": _rows_to_dicts_cursor(cur)}
+    return {"items": _fetch_rows(sql)}
 
 
 @router.get("/lo-co-the-xuat")
@@ -159,15 +207,7 @@ def lay_danh_sach_lo_co_the_xuat(current_user=Depends(get_current_user)):
             l.HanSuDung ASC,
             l.MaLo ASC
     """
-    with _open_session() as db:
-        if _is_sqlalchemy_session(db):
-            from sqlalchemy import text
-
-            rows = [dict(r._mapping) for r in db.execute(text(sql)).fetchall()]
-            return {"items": rows}
-        cur = db.cursor()
-        cur.execute(sql)
-        return {"items": _rows_to_dicts_cursor(cur)}
+    return {"items": _fetch_rows(sql)}
 
 
 @router.post("/khoa-lo-het-han")
@@ -196,27 +236,49 @@ def khoa_lo_het_han(current_user=Depends(require_roles(["QuanLy", "ThuKho"]))):
 
 
 @router.get("/")
-def danh_sach_phieu_xuat_huy(current_user=Depends(get_current_user)):
-    """Lấy danh sách PhieuXuatHuy kèm tổng số dòng chi tiết."""
-    sql = """
-        SELECT p.MaPhieuHuy, p.NgayHuy, p.MaND, nd.HoTen AS TenNguoiLap,
+def danh_sach_phieu_xuat_huy(
+    limit: int = Query(default=100, ge=1, le=500),
+    tu_ngay: Optional[str] = Query(default=None),
+    den_ngay: Optional[str] = Query(default=None),
+    tu_khoa: Optional[str] = Query(default=None),
+    current_user=Depends(get_current_user),
+):
+    """Lấy danh sách PhieuXuatHuy kèm tổng số dòng chi tiết, hỗ trợ lọc theo ngày/từ khóa."""
+    tu_iso, den_iso = _validate_date_range(tu_ngay, den_ngay)
+    where_clauses: list[str] = []
+    params_sa: dict[str, Any] = {"limit": int(limit)}
+    params_odbc: list[Any] = [int(limit)]
+
+    if tu_iso:
+        where_clauses.append("CAST(p.NgayHuy AS DATE) >= :tu_ngay")
+        params_sa["tu_ngay"] = tu_iso
+        params_odbc.append(tu_iso)
+    if den_iso:
+        where_clauses.append("CAST(p.NgayHuy AS DATE) <= :den_ngay")
+        params_sa["den_ngay"] = den_iso
+        params_odbc.append(den_iso)
+    if tu_khoa and tu_khoa.strip():
+        kw = f"%{tu_khoa.strip()}%"
+        where_clauses.append(
+            "(CAST(p.MaPhieuHuy AS VARCHAR(20)) LIKE :kw OR p.LyDoHuy LIKE :kw OR nd.HoTen LIKE :kw)"
+        )
+        params_sa["kw"] = kw
+        params_odbc.extend([kw, kw, kw])
+
+    where_sql = f"WHERE {' AND '.join(where_clauses)}" if where_clauses else ""
+    sql = f"""
+        SELECT TOP (:limit)
+               p.MaPhieuHuy, p.NgayHuy, p.MaND, nd.HoTen AS TenNguoiLap,
                p.LyDoHuy, p.TongGiaTriHuy,
                COUNT(ct.MaLo) AS SoLoHuy
         FROM PhieuXuatHuy p
         JOIN NguoiDung nd ON p.MaND = nd.MaND
         LEFT JOIN ChiTietXuatHuy ct ON p.MaPhieuHuy = ct.MaPhieuHuy
+        {where_sql}
         GROUP BY p.MaPhieuHuy, p.NgayHuy, p.MaND, nd.HoTen, p.LyDoHuy, p.TongGiaTriHuy
         ORDER BY p.NgayHuy DESC, p.MaPhieuHuy DESC
     """
-    with _open_session() as db:
-        if _is_sqlalchemy_session(db):
-            from sqlalchemy import text
-
-            rows = [dict(r._mapping) for r in db.execute(text(sql)).fetchall()]
-            return {"items": rows}
-        cur = db.cursor()
-        cur.execute(sql)
-        return {"items": _rows_to_dicts_cursor(cur)}
+    return {"items": _fetch_rows(sql, params_sa=params_sa, params_odbc=tuple(params_odbc))}
 
 
 @router.get("/{ma_phieu_huy}/chi-tiet")
@@ -225,6 +287,30 @@ def lay_chi_tiet_xuat_huy(
     current_user=Depends(get_current_user),
 ):
     """Lấy chi tiết các lô trong 1 phiếu xuất hủy (ChiTietXuatHuy)."""
+    if ma_phieu_huy <= 0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Mã phiếu xuất hủy phải lớn hơn 0.",
+        )
+
+    header_sql = """
+        SELECT p.MaPhieuHuy, p.NgayHuy, p.MaND, nd.HoTen AS TenNguoiLap,
+               p.LyDoHuy, p.TongGiaTriHuy
+        FROM PhieuXuatHuy p
+        JOIN NguoiDung nd ON p.MaND = nd.MaND
+        WHERE p.MaPhieuHuy = :ma_phieu_huy
+    """
+    headers = _fetch_rows(
+        header_sql,
+        params_sa={"ma_phieu_huy": int(ma_phieu_huy)},
+        params_odbc=(int(ma_phieu_huy),),
+    )
+    if not headers:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Không tìm thấy phiếu xuất hủy #{ma_phieu_huy}.",
+        )
+
     sql = """
         SELECT ct.MaPhieuHuy, ct.MaLo, l.SoLo, t.TenThuoc, t.DonViBanLe,
                ct.SoLuongHuy, ct.DonGiaNhap,
@@ -234,18 +320,12 @@ def lay_chi_tiet_xuat_huy(
         JOIN Thuoc t ON l.MaThuoc = t.MaThuoc
         WHERE ct.MaPhieuHuy = :ma_phieu_huy
     """
-    with _open_session() as db:
-        if _is_sqlalchemy_session(db):
-            from sqlalchemy import text
-
-            rows = [
-                dict(r._mapping)
-                for r in db.execute(text(sql), {"ma_phieu_huy": ma_phieu_huy}).fetchall()
-            ]
-            return {"items": rows}
-        cur = db.cursor()
-        cur.execute(sql.replace(":ma_phieu_huy", "?"), (ma_phieu_huy,))
-        return {"items": _rows_to_dicts_cursor(cur)}
+    items = _fetch_rows(
+        sql,
+        params_sa={"ma_phieu_huy": int(ma_phieu_huy)},
+        params_odbc=(int(ma_phieu_huy),),
+    )
+    return {"header": headers[0], "items": items}
 
 
 @router.post("/", status_code=status.HTTP_201_CREATED)

@@ -72,9 +72,12 @@
     <!-- Danh sách lô cần xuất hủy nhanh -->
     <div class="card border-0 shadow-sm rounded-4 mb-4">
       <div class="card-body">
-        <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
           <h6 class="fw-bold mb-0 text-danger">Lô đã hết hạn cần xử lý xuất hủy</h6>
-          <button type="button" id="btnTaiLoHetHan" class="btn btn-outline-danger btn-sm">Tải lại</button>
+          <div class="d-flex gap-2">
+            <button type="button" id="btnThemTatCaHetHan" class="btn btn-danger btn-sm">+ Đưa tất cả vào phiếu</button>
+            <button type="button" id="btnTaiLoHetHan" class="btn btn-outline-danger btn-sm">Tải lại</button>
+          </div>
         </div>
         <div class="table-responsive">
           <table class="table table-sm table-hover align-middle mb-0">
@@ -100,7 +103,16 @@
     <!-- Danh sách PhieuXuatHuy -->
     <div class="card border-0 shadow-sm rounded-4">
       <div class="card-body">
-        <h6 class="fw-bold mb-3">Danh sách phiếu xuất hủy đã lập</h6>
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+          <h6 class="fw-bold mb-0">Danh sách phiếu xuất hủy đã lập</h6>
+          <div class="d-flex gap-2 flex-wrap align-items-center">
+            <input type="text" id="inpLocPhieu" class="form-control form-control-sm" style="width: 210px;" placeholder="Tìm mã phiếu / lý do / người lập..." />
+            <input type="date" id="inpTuNgayHuy" class="form-control form-control-sm" style="width: 145px;" />
+            <input type="date" id="inpDenNgayHuy" class="form-control form-control-sm" style="width: 145px;" />
+            <button type="button" id="btnLocPhieu" class="btn btn-outline-primary btn-sm">Lọc</button>
+            <button type="button" id="btnDatLaiPhieu" class="btn btn-outline-secondary btn-sm">Đặt lại</button>
+          </div>
+        </div>
         <div class="table-responsive">
           <table class="table table-sm table-hover align-middle mb-0">
             <thead class="table-light small">
@@ -130,6 +142,7 @@
           <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body">
+          <div id="modalMeta" class="small text-muted mb-2"></div>
           <table class="table table-sm table-bordered align-middle mb-0">
             <thead class="table-light small">
               <tr>
@@ -143,6 +156,10 @@
             </thead>
             <tbody id="modalDetailBody"></tbody>
           </table>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Đóng</button>
+          <button type="button" id="btnInPhieuHuy" class="btn btn-primary btn-sm">In biên bản</button>
         </div>
       </div>
     </div>
@@ -161,14 +178,17 @@
     const fmt = (n) => formatVND(n);
     const detailModal = new bootstrap.Modal(document.getElementById("detailModal"));
     let availableLots = [];
+    let expiredLots = [];
     let lotMap = {};
+    let currentModalData = null;
 
     function esc(str) {
       return String(str ?? "")
         .replaceAll("&", "&amp;")
         .replaceAll("<", "&lt;")
         .replaceAll(">", "&gt;")
-        .replaceAll('"', "&quot;");
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
     }
 
     function showAlert(message, type = "danger") {
@@ -273,9 +293,9 @@
       const tbody = document.getElementById("expiredLotsBody");
       try {
         const data = await apiFetch(`${API_BASE}/lo-can-huy`);
-        const rows = data.items || [];
-        tbody.innerHTML = rows.length
-          ? rows.map((lo) => `
+        expiredLots = data.items || [];
+        tbody.innerHTML = expiredLots.length
+          ? expiredLots.map((lo) => `
             <tr>
               <td>#${lo.MaLo}</td>
               <td><span class="badge text-bg-danger">${esc(lo.SoLo)}</span></td>
@@ -292,16 +312,25 @@
           `).join("")
           : `<tr><td colspan="7" class="text-center text-muted py-2">Không có lô thuốc hết hạn cần xử lý.</td></tr>`;
       } catch (err) {
+        expiredLots = [];
         tbody.innerHTML = `<tr><td colspan="7" class="text-center text-danger py-2">${esc(err.message)}</td></tr>`;
       }
     }
 
-    function themLoVaoPhieu(maLo, soLuong, donGiaNhap) {
+    function themLoVaoPhieu(maLo, soLuong, donGiaNhap, shouldScroll = true) {
       const lyDoEl = document.getElementById("lyDoHuy");
       if (!lyDoEl.value.trim()) {
         lyDoEl.value = "Xuất hủy lô thuốc hết hạn sử dụng";
       }
       const existingRows = Array.from(document.querySelectorAll("#detailBody tr"));
+      const sameRow = existingRows.find((tr) => tr.querySelector(".sel-malo").value === String(maLo));
+      if (sameRow) {
+        sameRow.querySelector(".inp-sl").value = soLuong;
+        sameRow.querySelector(".inp-dg").value = donGiaNhap;
+        updateRowMeta(sameRow);
+        if (shouldScroll) window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
       const emptyRow = existingRows.find((tr) => !tr.querySelector(".sel-malo").value);
       if (emptyRow) {
         emptyRow.querySelector(".sel-malo").value = String(maLo);
@@ -311,13 +340,34 @@
       } else {
         addDetailRow(maLo, soLuong, donGiaNhap);
       }
+      if (shouldScroll) window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function themTatCaLoHetHan() {
+      if (!expiredLots.length) {
+        showAlert("Hiện không có lô hết hạn nào để đưa vào phiếu.", "info");
+        return;
+      }
+      expiredLots.forEach((lo) => {
+        themLoVaoPhieu(lo.MaLo, lo.SoLuongTon, Number(lo.GiaNhapCoBan || 0), false);
+      });
+      showAlert(`Đã đưa ${expiredLots.length} lô hết hạn vào phiếu xuất hủy.`, "success");
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
     async function loadPhieuList() {
       const tbody = document.getElementById("listBody");
+      const params = new URLSearchParams();
+      const kw = document.getElementById("inpLocPhieu").value.trim();
+      const tuNgay = document.getElementById("inpTuNgayHuy").value;
+      const denNgay = document.getElementById("inpDenNgayHuy").value;
+      if (kw) params.set("tu_khoa", kw);
+      if (tuNgay) params.set("tu_ngay", tuNgay);
+      if (denNgay) params.set("den_ngay", denNgay);
+      const qs = params.toString();
+
       try {
-        const data = await apiFetch(`${API_BASE}/`);
+        const data = await apiFetch(`${API_BASE}/${qs ? `?${qs}` : ""}`);
         const rows = data.items || [];
         tbody.innerHTML = rows.length
           ? rows.map((p) => `
@@ -333,7 +383,7 @@
               </td>
             </tr>
           `).join("")
-          : `<tr><td colspan="7" class="text-center text-muted py-3">Chưa có phiếu xuất hủy.</td></tr>`;
+          : `<tr><td colspan="7" class="text-center text-muted py-3">Không có phiếu xuất hủy phù hợp.</td></tr>`;
       } catch (err) {
         tbody.innerHTML = `<tr><td colspan="7" class="text-center text-danger py-3">${esc(err.message)}</td></tr>`;
       }
@@ -342,9 +392,13 @@
     async function xemChiTiet(maPhieuHuy) {
       document.getElementById("modalTitle").textContent = `Chi tiết phiếu xuất hủy #${maPhieuHuy}`;
       const tbody = document.getElementById("modalDetailBody");
+      const metaEl = document.getElementById("modalMeta");
       try {
         const data = await apiFetch(`${API_BASE}/${maPhieuHuy}/chi-tiet`);
         const rows = data.items || [];
+        const header = data.header || { MaPhieuHuy: maPhieuHuy };
+        currentModalData = { header, items: rows };
+        metaEl.innerHTML = `Ngày lập: <b>${esc(String(header.NgayHuy || "").replace("T", " ").slice(0, 16))}</b> | Người lập: <b>${esc(header.TenNguoiLap || "-")}</b> | Lý do: <b>${esc(header.LyDoHuy || "-")}</b>`;
         tbody.innerHTML = rows.length
           ? rows.map((r) => `
             <tr>
@@ -363,11 +417,77 @@
       }
     }
 
+    function inPhieuXuatHuy() {
+      if (!currentModalData) return;
+      const { header, items } = currentModalData;
+      const total = items.reduce((sum, r) => sum + Number(r.ThanhTien || 0), 0);
+      const rowsHtml = items.map((r) => `
+        <tr>
+          <td>#${r.MaLo}</td>
+          <td>${esc(r.SoLo)}</td>
+          <td>${esc(r.TenThuoc)} (${esc(r.DonViBanLe)})</td>
+          <td style="text-align:right;">${r.SoLuongHuy}</td>
+          <td style="text-align:right;">${esc(fmt(r.DonGiaNhap))}</td>
+          <td style="text-align:right;">${esc(fmt(r.ThanhTien))}</td>
+        </tr>
+      `).join("");
+
+      const win = window.open("", "_blank", "width=760,height=640");
+      if (!win) return;
+      win.document.write(`
+        <!DOCTYPE html>
+        <html lang="vi">
+        <head>
+          <meta charset="UTF-8" />
+          <title>Biên bản xuất hủy #${esc(header.MaPhieuHuy)}</title>
+          <style>
+            body { font-family: Arial, sans-serif; font-size: 13px; padding: 24px; color: #111; }
+            h2 { text-align: center; margin: 0 0 6px; }
+            .meta { margin: 12px 0; line-height: 1.6; }
+            table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+            th, td { border: 1px solid #ccc; padding: 6px 8px; }
+            th { background: #f3f4f6; }
+            .total { text-align: right; margin-top: 12px; font-size: 15px; font-weight: bold; }
+          </style>
+        </head>
+        <body>
+          <h2>BIÊN BẢN XUẤT HỦY THUỐC #${esc(header.MaPhieuHuy)}</h2>
+          <div class="meta">
+            <div>Ngày lập: <b>${esc(String(header.NgayHuy || "").replace("T", " ").slice(0, 16))}</b></div>
+            <div>Người lập: <b>${esc(header.TenNguoiLap || "")}</b></div>
+            <div>Lý do xuất hủy: <b>${esc(header.LyDoHuy || "")}</b></div>
+          </div>
+          <table>
+            <thead>
+              <tr><th>Mã lô</th><th>Số lô</th><th>Tên thuốc</th><th>SL hủy</th><th>Đơn giá nhập</th><th>Thành tiền</th></tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+          <div class="total">Tổng giá trị hủy: ${esc(fmt(header.TongGiaTriHuy ?? total))}</div>
+          <script>window.onload = () => { window.print(); };<\/script>
+        </body>
+        </html>
+      `);
+      win.document.close();
+    }
+
     document.getElementById("btnAddRow").addEventListener("click", () => addDetailRow());
+    document.getElementById("btnThemTatCaHetHan").addEventListener("click", themTatCaLoHetHan);
     document.getElementById("btnTaiLoHetHan").addEventListener("click", () => {
       loadAvailableLots();
       loadExpiredLots();
     });
+    document.getElementById("btnLocPhieu").addEventListener("click", loadPhieuList);
+    document.getElementById("btnDatLaiPhieu").addEventListener("click", () => {
+      document.getElementById("inpLocPhieu").value = "";
+      document.getElementById("inpTuNgayHuy").value = "";
+      document.getElementById("inpDenNgayHuy").value = "";
+      loadPhieuList();
+    });
+    document.getElementById("inpLocPhieu").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") loadPhieuList();
+    });
+    document.getElementById("btnInPhieuHuy").addEventListener("click", inPhieuXuatHuy);
 
     document.getElementById("btnKhoaLo").addEventListener("click", async () => {
       const msg = document.getElementById("statusMsg");
@@ -395,6 +515,17 @@
         msg.className = "small fw-semibold text-danger";
         msg.textContent = "Vui lòng chọn lô và nhập số lượng / đơn giá hợp lệ.";
         return;
+      }
+
+      const tongTheoLo = {};
+      for (const it of chiTiet) {
+        tongTheoLo[it.MaLo] = (tongTheoLo[it.MaLo] || 0) + it.SoLuongHuy;
+        const lo = lotMap[String(it.MaLo)];
+        if (lo && tongTheoLo[it.MaLo] > Number(lo.SoLuongTon)) {
+          msg.className = "small fw-semibold text-danger";
+          msg.textContent = `Tổng số lượng hủy của lô #${it.MaLo} (${tongTheoLo[it.MaLo]}) vượt tồn hiện tại (${lo.SoLuongTon}).`;
+          return;
+        }
       }
 
       btn.disabled = true;
