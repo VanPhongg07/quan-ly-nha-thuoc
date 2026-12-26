@@ -295,11 +295,25 @@
 
 <!-- VIEW 2: POS -->
 <section id="view-pos" class="container-fluid px-4 py-3 d-none">
-  <div class="d-flex justify-content-between align-items-center mb-2">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
     <div class="category-bar d-flex gap-2" id="category-bar"></div>
-    <span class="badge bg-white text-primary border px-3 py-2 rounded-pill ms-2 flex-shrink-0" id="catalog-count">
-      0 sản phẩm
-    </span>
+    <div class="d-flex align-items-center gap-2 ms-auto flex-shrink-0">
+      <select id="pos-filter" class="form-select form-select-sm rounded-pill" style="width:auto;" aria-label="Lọc nhanh loại thuốc">
+        <option value="">Tất cả loại</option>
+        <option value="otc">Không kê đơn (OTC)</option>
+        <option value="rx">Kê đơn (Rx)</option>
+        <option value="low">Sắp hết hàng</option>
+      </select>
+      <select id="pos-sort" class="form-select form-select-sm rounded-pill" style="width:auto;" aria-label="Sắp xếp sản phẩm">
+        <option value="">Sắp xếp mặc định</option>
+        <option value="price-asc">Giá tăng dần</option>
+        <option value="price-desc">Giá giảm dần</option>
+        <option value="exp-asc">Hạn gần nhất (FEFO)</option>
+      </select>
+      <span class="badge bg-white text-primary border px-3 py-2 rounded-pill flex-shrink-0" id="catalog-count">
+        0 sản phẩm
+      </span>
+    </div>
   </div>
 
   <div class="row g-3">
@@ -569,12 +583,27 @@
     const rawKeyword = $("drug-search").value.trim();
     $("clear-search").classList.toggle("d-none", !rawKeyword);
     const keyword = plainText(rawKeyword);
+    const filterMode = $("pos-filter").value;
+    const sortMode = $("pos-sort").value;
     const filtered = catalog.filter(d => {
       const matchCat = activeCategory === "Tất cả" || d.nhom === activeCategory;
       const searchable = plainText([d.tenThuoc, d.hoatChat, d.hangSX, d.barcode, d.maThuoc].join(" "));
       const matchKey = !keyword || searchable.includes(keyword);
-      return matchCat && matchKey;
+      const matchType = !filterMode
+        || (filterMode === "rx" && !!d.keDon)
+        || (filterMode === "otc" && !d.keDon)
+        || (filterMode === "low" && isLow(d));
+      return matchCat && matchKey && matchType;
     });
+
+    if (sortMode === "price-asc") filtered.sort((a, b) => Number(a.giaLe) - Number(b.giaLe));
+    else if (sortMode === "price-desc") filtered.sort((a, b) => Number(b.giaLe) - Number(a.giaLe));
+    else if (sortMode === "exp-asc") {
+      filtered.sort((a, b) => {
+        const da = daysLeft(a.hsd), db = daysLeft(b.hsd);
+        return (Number.isNaN(da) ? Infinity : da) - (Number.isNaN(db) ? Infinity : db);
+      });
+    }
 
     $("catalog-count").innerText = `${filtered.length} / ${catalog.length} sản phẩm`;
 
@@ -909,6 +938,7 @@
   $("customer-phone").addEventListener("keydown", e => {
     if (e.key === "Enter") { e.preventDefault(); lookupCustomer(); }
   });
+  $("pos-filter").onchange = $("pos-sort").onchange = posRenderCatalog;
   $("q").oninput = $("status").onchange = $("days").onchange = dashRender;
   $("reload").onclick = () => { loadDashboard(); initCategories(); posRenderCatalog(); };
   window.addEventListener("hashchange", () => switchView(location.hash === "#pos" ? "pos" : "dashboard"));
