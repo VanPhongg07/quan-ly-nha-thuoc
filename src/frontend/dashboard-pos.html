@@ -203,9 +203,12 @@
       <div class="col-lg-5" id="pos-search-wrap">
         <div class="position-relative d-none" id="pos-search-box">
           <i class="bi bi-search position-absolute top-50 start-0 translate-middle-y ms-3 text-primary"></i>
-          <input type="text" id="drug-search" class="form-control lc-search-pill"
+          <input type="text" id="drug-search" class="form-control lc-search-pill pe-5"
                  placeholder="Tìm tên thuốc, hoạt chất, thương hiệu hoặc quét mã vạch..."
                  oninput="posRenderCatalog()">
+          <button type="button" id="clear-search" class="btn btn-sm position-absolute top-50 end-0 translate-middle-y me-2 text-muted border-0 d-none" aria-label="Xóa từ khóa tìm kiếm">
+            <i class="bi bi-x-lg"></i>
+          </button>
         </div>
       </div>
 
@@ -218,6 +221,7 @@
         </button>
         <button class="btn btn-outline-light btn-sm lc-nav-btn" id="nav-pos" type="button" onclick="switchView('pos')">
           <i class="bi bi-cart-check me-1"></i>Quầy POS
+          <span class="badge bg-danger rounded-pill ms-1 d-none" id="cart-badge">0</span>
         </button>
       </div>
     </div>
@@ -538,6 +542,7 @@
   function posRenderCatalog() {
     const catalog = getCatalog();
     const rawKeyword = $("drug-search").value.trim();
+    $("clear-search").classList.toggle("d-none", !rawKeyword);
     const keyword = plainText(rawKeyword);
     const filtered = catalog.filter(d => {
       const matchCat = activeCategory === "Tất cả" || d.nhom === activeCategory;
@@ -660,6 +665,10 @@
   function clearCart() { cart = []; renderCart(); }
 
   function renderCart() {
+    const badge = $("cart-badge");
+    badge.innerText = cart.length;
+    badge.classList.toggle("d-none", cart.length === 0);
+
     const container = $("cart-container");
     if (cart.length === 0) {
       container.innerHTML = `
@@ -804,6 +813,20 @@
       $("q").value = "";
       dashRender();
       $("catalog").scrollIntoView();
+    }
+  });
+  $("clear-search").onclick = () => { $("drug-search").value = ""; posRenderCatalog(); $("drug-search").focus(); };
+  $("drug-search").addEventListener("keydown", e => {
+    if (e.key !== "Enter") return;
+    const code = e.target.value.trim().toLowerCase();
+    if (!code) return;
+    const match = getCatalog().find(d =>
+      String(d.barcode || "").toLowerCase() === code || String(d.maThuoc || "").toLowerCase() === code);
+    if (match) {
+      e.preventDefault();
+      addToCart(match.maThuoc);
+      e.target.value = "";
+      posRenderCatalog();
     }
   });
   $("q").oninput = $("status").onchange = $("days").onchange = dashRender;
