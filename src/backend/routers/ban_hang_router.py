@@ -1,4 +1,5 @@
 from typing import Optional
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
 
@@ -7,6 +8,7 @@ from services.ban_hang_service import (
     lay_chi_tiet_hoa_don,
     lay_danh_sach_hoa_don,
     tra_cuu_khach_hang,
+    xem_truoc_phan_bo_fefo,
     xu_ly_ban_hang_fefo,
 )
 
@@ -37,17 +39,12 @@ class TaoHoaDonRequest(BaseModel):
     GhiChu: Optional[str] = Field(default=None)
     ghi_chu: Optional[str] = Field(default=None)
     items: Optional[list[ChiTietBanHangItem]] = Field(default=None)
+    Items: Optional[list[ChiTietBanHangItem]] = Field(default=None)
     chi_tiet: Optional[list[ChiTietBanHangItem]] = Field(default=None)
 
 
-@router.post("/tao-hoa-don", status_code=status.HTTP_201_CREATED)
-@router.post("/checkout", status_code=status.HTTP_201_CREATED)
-@router.post("/", status_code=status.HTTP_201_CREATED)
-def tao_hoa_don_ban_hang(
-    payload: TaoHoaDonRequest,
-    current_user=Depends(get_current_user),
-):
-    raw_items = payload.items or payload.chi_tiet
+def _normalize_request_payload(payload: TaoHoaDonRequest) -> dict:
+    raw_items = payload.items or payload.Items or payload.chi_tiet
     if not raw_items:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -92,12 +89,32 @@ def tao_hoa_don_ban_hang(
     )
     ghi_chu = payload.GhiChu if payload.GhiChu is not None else payload.ghi_chu
 
-    service_payload = {
+    return {
         "MaKH": ma_kh,
         "ThongTinDonBacSi": don_bac_si,
         "GhiChu": ghi_chu,
         "items": normalized_items,
     }
+
+
+@router.post("/xem-truoc-fefo")
+def preview_phan_bo_fefo(
+    payload: TaoHoaDonRequest,
+    current_user=Depends(get_current_user),
+):
+    service_payload = _normalize_request_payload(payload)
+    return xem_truoc_phan_bo_fefo(payload=service_payload)
+
+
+@router.post("/tao-hoa-don", status_code=status.HTTP_201_CREATED)
+@router.post("/hoa-don", status_code=status.HTTP_201_CREATED)
+@router.post("/checkout", status_code=status.HTTP_201_CREATED)
+@router.post("/", status_code=status.HTTP_201_CREATED)
+def tao_hoa_don_ban_hang(
+    payload: TaoHoaDonRequest,
+    current_user=Depends(get_current_user),
+):
+    service_payload = _normalize_request_payload(payload)
     return xu_ly_ban_hang_fefo(payload=service_payload, current_user=current_user)
 
 
@@ -105,9 +122,17 @@ def tao_hoa_don_ban_hang(
 @router.get("/")
 def danh_sach_hoa_don(
     limit: int = Query(default=50, ge=1, le=500),
+    tu_ngay: Optional[str] = Query(default=None),
+    den_ngay: Optional[str] = Query(default=None),
+    tu_khoa: Optional[str] = Query(default=None),
     current_user=Depends(get_current_user),
 ):
-    return lay_danh_sach_hoa_don(limit=limit)
+    return lay_danh_sach_hoa_don(
+        limit=limit,
+        tu_ngay=tu_ngay,
+        den_ngay=den_ngay,
+        tu_khoa=tu_khoa,
+    )
 
 
 @router.get("/hoa-don/{ma_hd}")

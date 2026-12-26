@@ -23,13 +23,22 @@ def lay_hoa_don_in(
         conn = get_db_connection()
         cursor = conn.cursor()
 
+        try:
+            ma_hd_int = int(ma_hoa_don)
+        except ValueError:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Mã hóa đơn không hợp lệ: {ma_hoa_don}.",
+            )
+
         cursor.execute(
             """
-            SELECT MaHoaDon, NgayLap, NguoiLap, MaKhachHang, TongTien, GhiChu
-            FROM HoaDon
-            WHERE MaHoaDon = ?
+            SELECT hd.MaHD, hd.NgayLap, COALESCE(nd.HoTen, CAST(hd.MaND AS nvarchar(50))), hd.MaKH, hd.TongTien, hd.ThongTinDonBacSi
+            FROM HoaDon hd
+            LEFT JOIN NguoiDung nd ON nd.MaND = hd.MaND
+            WHERE hd.MaHD = ?
             """,
-            (ma_hoa_don,),
+            (ma_hd_int,),
         )
         hd = cursor.fetchone()
         if not hd:
@@ -41,21 +50,21 @@ def lay_hoa_don_in(
         cursor.execute(
             """
             SELECT
-                ct.MaThuoc,
-                COALESCE(t.TenThuoc, ct.MaThuoc) AS TenThuoc,
-                COALESCE(t.DonViTinh, 'Hộp') AS DonViTinh,
-                COALESCE(lt.SoLo, ct.MaLo) AS SoLo,
+                t.MaThuoc,
+                t.TenThuoc,
+                t.DonViBanLe,
+                lt.SoLo,
                 CONVERT(varchar(10), lt.HanSuDung, 23) AS HanSuDung,
-                ct.SoLuong,
-                ct.DonGia,
-                ct.SoLuong * ct.DonGia AS ThanhTien
+                ct.SoLuongBan,
+                ct.DonGiaBan,
+                ct.SoLuongBan * ct.DonGiaBan AS ThanhTien
             FROM ChiTietHoaDon ct
-            LEFT JOIN Thuoc t ON t.MaThuoc = ct.MaThuoc
-            LEFT JOIN LoThuoc lt ON lt.MaLo = ct.MaLo
-            WHERE ct.MaHoaDon = ?
-            ORDER BY TenThuoc ASC
+            JOIN LoThuoc lt ON lt.MaLo = ct.MaLo
+            JOIN Thuoc t ON t.MaThuoc = lt.MaThuoc
+            WHERE ct.MaHD = ?
+            ORDER BY t.TenThuoc ASC
             """,
-            (ma_hoa_don,),
+            (ma_hd_int,),
         )
         items = [
             {

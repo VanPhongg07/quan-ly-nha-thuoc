@@ -20,6 +20,7 @@ def _normalize_items(payload: Any) -> tuple[list[dict[str, Any]], Optional[int],
 
     raw_items = (
         data.get("items")
+        or data.get("Items")
         or data.get("chi_tiet")
         or data.get("ChiTiet")
         or data.get("san_pham")
@@ -42,7 +43,11 @@ def _normalize_items(payload: Any) -> tuple[list[dict[str, Any]], Optional[int],
             or row.get("so_luong")
             or row.get("quantity")
         )
-        don_gia = row.get("DonGiaBan") or row.get("don_gia_ban") or row.get("GiaBanLe") or row.get("gia_ban")
+        don_gia = row.get("DonGiaBan") if row.get("DonGiaBan") is not None else (
+            row.get("don_gia_ban") if row.get("don_gia_ban") is not None else (
+                row.get("GiaBanLe") if row.get("GiaBanLe") is not None else row.get("gia_ban")
+            )
+        )
         ma_lo = row.get("MaLo") or row.get("ma_lo")
 
         try:
@@ -60,11 +65,26 @@ def _normalize_items(payload: Any) -> tuple[list[dict[str, Any]], Optional[int],
                 detail="Mã thuốc và số lượng bán phải lớn hơn 0.",
             )
 
+        don_gia_val = None
+        if don_gia is not None:
+            try:
+                don_gia_val = float(don_gia)
+            except (TypeError, ValueError):
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Đơn giá bán không hợp lệ.",
+                )
+            if don_gia_val < 0:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Đơn giá bán không được âm.",
+                )
+
         normalized.append(
             {
                 "MaThuoc": ma_thuoc_int,
                 "SoLuongBan": so_luong_int,
-                "DonGiaBan": float(don_gia) if don_gia is not None else None,
+                "DonGiaBan": don_gia_val,
                 "MaLo": int(ma_lo) if ma_lo is not None else None,
             }
         )
@@ -201,7 +221,7 @@ def xu_ly_ban_hang_fefo(payload: Any = None, current_user: Any = None, **kwargs)
             cursor.execute(
                 """
                 SELECT MaLo, SoLo, HanSuDung, SoLuongTon, GiaNhapCoBan
-                FROM LoThuoc
+                FROM LoThuoc WITH (UPDLOCK, ROWLOCK)
                 WHERE MaThuoc = ?
                   AND TrangThai = N'ConHan'
                   AND SoLuongTon > 0
@@ -312,15 +332,174 @@ def xu_ly_ban_hang_fefo(payload: Any = None, current_user: Any = None, **kwargs)
         "ThongTinDonBacSi": thong_tin_don_bs,
         "TongTien": tong_tien,
         "chi_tiet": chi_tiet_ket_qua,
+        "ChiTietXuatLo": chi_tiet_ket_qua,
         "warnings": warnings,
     }
 
 
-def lay_danh_sach_hoa_don(limit: int = 50):
+def xem_truoc_phan_bo_fefo(payload: Any):
+    """Mô phỏng phân bổ lô FEFO cho giỏ hàng trước khi lập hóa đơn (không trừ tồn kho)."""
+    items, ma_kh, thong_tin_don_bs, _ = _normalize_items(payload)
+    today = date.today()
+
+    aggregated_qty: dict[int, int] = {}
+    custom_prices: dict[int, float] = {}
+    preferred_lots: dict[int, Optional[int]] = {}
+    for it in items:
+        mt = it["MaThuoc"]
+        aggregated_qty[mt] = aggregated_qty.get(mt, 0) + it["SoLuongBan"]
+        if it["DonGiaBan"] is not None:
+            custom_prices[mt] = it["DonGiaBan"]
+        if it["MaLo"] is not None:
+            preferred_lots[mt] = it["MaLo"]
+
+    chi_tiet_du_kien: list[dict[str, Any]] = []
+    warnings: list[str] = []
+    tong_tien = 0.0
+    can_don_bac_si = False
+
+    with db_session() as conn:
+        cursor = conn.cursor()
+
+        khach_hang_info = None
+        if ma_kh is not None:
+            cursor.execute(
+                "SELECT MaKH, HoTen, SoDienThoai, GhiChuYTe FROM KhachHang WHERE MaKH = ?",
+                (ma_kh,),
+            )
+            kh_row = cursor.fetchone()
+            if kh_row:
+                khach_hang_info = {
+                    "MaKH": int(kh_row[0]),
+                    "HoTen": kh_row[1],
+                    "SoDienThoai": kh_row[2],
+                    "GhiChuYTe": kh_row[3] or "",
+                }
+
+        for ma_thuoc, can_xuat in aggregated_qty.items():
+            cursor.execute(
+                """
+                SELECT MaThuoc, TenThuoc, HoatChat, DonViBanLe, GiaBanLe, LaThuocKeDon, TrangThai
+                FROM Thuoc
+                WHERE MaThuoc = ?
+                """,
+                (ma_thuoc,),
+            )
+            thuoc_row = cursor.fetchone()
+            if not thuoc_row or not bool(thuoc_row[6]):
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail=f"Thuốc có mã {ma_thuoc} không tồn tại hoặc đã ngừng kinh doanh.",
+                )
+
+            ten_thuoc = thuoc_row[1]
+            hoat_chat = thuoc_row[2] or ""
+            don_vi_ban_le = thuoc_row[3]
+            gia_ban = custom_prices.get(ma_thuoc, float(thuoc_row[4]))
+            if bool(thuoc_row[5]):
+                can_don_bac_si = True
+                if not thong_tin_don_bs:
+                    warnings.append(f"'{ten_thuoc}' là thuốc kê đơn (Rx), cần nhập thông tin đơn bác sĩ.")
+
+            if khach_hang_info and khach_hang_info["GhiChuYTe"]:
+                ghi_chu_lower = khach_hang_info["GhiChuYTe"].lower()
+                if (hoat_chat and hoat_chat.lower() in ghi_chu_lower) or (
+                    ten_thuoc and ten_thuoc.lower() in ghi_chu_lower
+                ):
+                    warnings.append(
+                        f"Cảnh báo dị ứng cho {khach_hang_info['HoTen']}: '{ten_thuoc}' trùng ghi chú '{khach_hang_info['GhiChuYTe']}'."
+                    )
+
+            cursor.execute(
+                """
+                SELECT MaLo, SoLo, HanSuDung, SoLuongTon
+                FROM LoThuoc
+                WHERE MaThuoc = ?
+                  AND TrangThai = N'ConHan'
+                  AND SoLuongTon > 0
+                  AND HanSuDung >= CAST(GETDATE() AS DATE)
+                ORDER BY
+                  CASE WHEN ? IS NOT NULL AND MaLo = ? THEN 0 ELSE 1 END,
+                  HanSuDung ASC,
+                  MaLo ASC
+                """,
+                (ma_thuoc, preferred_lots.get(ma_thuoc), preferred_lots.get(ma_thuoc)),
+            )
+            lots = cursor.fetchall()
+            tong_kha_dung = sum(int(l[3]) for l in lots)
+            if tong_kha_dung < can_xuat:
+                warnings.append(
+                    f"Không đủ tồn khả dụng cho '{ten_thuoc}' (cần {can_xuat} {don_vi_ban_le}, còn {tong_kha_dung} {don_vi_ban_le})."
+                )
+
+            con_lai = can_xuat
+            for lo in lots:
+                if con_lai <= 0:
+                    break
+                ma_lo = int(lo[0])
+                so_lo = lo[1]
+                hsd = lo[2]
+                ton_lo = int(lo[3])
+                so_luong_lay = min(ton_lo, con_lai)
+                con_lai -= so_luong_lay
+
+                hsd_date = hsd.date() if isinstance(hsd, datetime) else (hsd if isinstance(hsd, date) else None)
+                if hsd_date and (hsd_date - today).days <= 30:
+                    warnings.append(f"Lô '{so_lo}' của '{ten_thuoc}' sắp hết hạn ({hsd_date.isoformat()}).")
+
+                thanh_tien = round(so_luong_lay * gia_ban, 2)
+                tong_tien = round(tong_tien + thanh_tien, 2)
+                chi_tiet_du_kien.append(
+                    {
+                        "MaThuoc": ma_thuoc,
+                        "TenThuoc": ten_thuoc,
+                        "DonViBanLe": don_vi_ban_le,
+                        "MaLo": ma_lo,
+                        "SoLo": so_lo,
+                        "HanSuDung": hsd_date.isoformat() if hsd_date else str(hsd),
+                        "SoLuongBan": so_luong_lay,
+                        "TonLoHienTai": ton_lo,
+                        "DonGiaBan": gia_ban,
+                        "ThanhTien": thanh_tien,
+                    }
+                )
+
+    return {
+        "TongTien": tong_tien,
+        "CanDonBacSi": can_don_bac_si,
+        "chi_tiet": chi_tiet_du_kien,
+        "warnings": warnings,
+    }
+
+
+def lay_danh_sach_hoa_don(
+    limit: int = 50,
+    tu_ngay: Optional[str] = None,
+    den_ngay: Optional[str] = None,
+    tu_khoa: Optional[str] = None,
+):
+    where_clauses = []
+    params: list[Any] = [int(limit)]
+
+    if tu_ngay and tu_ngay.strip():
+        where_clauses.append("CAST(hd.NgayLap AS DATE) >= ?")
+        params.append(tu_ngay.strip()[:10])
+    if den_ngay and den_ngay.strip():
+        where_clauses.append("CAST(hd.NgayLap AS DATE) <= ?")
+        params.append(den_ngay.strip()[:10])
+    if tu_khoa and tu_khoa.strip():
+        kw = f"%{tu_khoa.strip()}%"
+        where_clauses.append(
+            "(CAST(hd.MaHD AS VARCHAR(20)) LIKE ? OR kh.HoTen LIKE ? OR kh.SoDienThoai LIKE ? OR hd.ThongTinDonBacSi LIKE ?)"
+        )
+        params.extend([kw, kw, kw, kw])
+
+    where_sql = f"WHERE {' AND '.join(where_clauses)}" if where_clauses else ""
+
     with db_session() as conn:
         cursor = conn.cursor()
         cursor.execute(
-            """
+            f"""
             SELECT TOP (?)
                 hd.MaHD,
                 hd.NgayLap,
@@ -333,9 +512,10 @@ def lay_danh_sach_hoa_don(limit: int = 50):
             FROM HoaDon hd
             LEFT JOIN NguoiDung nd ON hd.MaND = nd.MaND
             LEFT JOIN KhachHang kh ON hd.MaKH = kh.MaKH
+            {where_sql}
             ORDER BY hd.NgayLap DESC, hd.MaHD DESC
             """,
-            (int(limit),),
+            tuple(params),
         )
         rows = cursor.fetchall()
         return [

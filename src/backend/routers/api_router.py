@@ -38,10 +38,21 @@ def get_ton_thap():
 @router.post("/hoa-don")
 def post_hoa_don(req: HoaDonRequestModel):
     try:
-        ma_hd = ban_hang_service.tao_hoa_don_fefo(
-            req.maKH, req.maND, [item.model_dump() for item in req.chiTietBan]
+        items = [
+            {
+                "MaThuoc": item.maThuoc,
+                "SoLuongBan": item.soLuongMua * max(1, item.heSoQuyDoi),
+                "DonGiaBan": item.donGia,
+            }
+            for item in req.chiTietBan
+        ]
+        ket_qua = ban_hang_service.xu_ly_ban_hang_fefo(
+            payload={"MaKH": req.maKH, "items": items},
+            MaND=req.maND,
         )
-        return {"success": True, "message": "Tạo hóa đơn thành công", "maHD": ma_hd}
+        return {"success": True, "message": "Tạo hóa đơn thành công", "maHD": ket_qua["MaHD"], "data": ket_qua}
+    except HTTPException:
+        raise
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
