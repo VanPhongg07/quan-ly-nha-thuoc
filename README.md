@@ -21,9 +21,9 @@
 
 | Mã SV | Họ và tên | GitHub | Email commit | Vai trò |
 |---|---|---|---|---|
-| 25S1020078 | Lê Văn Phong | VanPhongg07 | ple99905@gmail.com, email_cua_ban@example.com | Nhóm trưởng (Scrum Master / Dev) |
-| 25S1020018 | Mai Tiến Đạt | tdat47 | maitiendat4747@gmail.com, 344601883+tdat47@users.noreply.github.com | Thành viên / Backend |
-| 25S1020112 | Tuấn Phan Công | pct2904 | tp2007gg@gmail.com, 129345863+pct2904@users.noreply.github.com | Thành viên / Database Dev |
+| 25S1020078 | Lê Văn Phong | VanPhongg07 | ple99905@gmail.com | Nhóm trưởng (Scrum Master / Dev) |
+| 25S1020018 | Mai Tiến Đạt | tdat47 | maitiendat4747@gmail.com | Thành viên / Backend |
+| 25S1020112 | Tuấn Phan Công | pct2904 | tp2007gg@gmail.com | Thành viên / Database Dev |
 | 25S1020085 | Vi Kim Quang | quangvi27 | quangvi02072007@gmail.com | Thành viên / Database Dev |
 | 25S1020084 | Trần Phi Quân | quandaychang | quandeptrai24112007@gmail.com | Thành viên / Database Dev |
 | 25S1020080 | Gia Phuoc | Phuocpro2111 | trangiaphuoc21@gmail.com | Thành viên / Backend (Node.js) |
