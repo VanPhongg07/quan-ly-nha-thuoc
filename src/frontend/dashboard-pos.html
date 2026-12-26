@@ -447,12 +447,16 @@
   const isExp = n => Number.isNaN(n) || n <= +$("days").value;
   const isLow = d => Number(d.tonKho) <= Number(d.tonToiThieu);
 
-  function dashTable(id, heads, rows) {
+  function dashTable(id, heads, rows, rowClasses = []) {
     $(id).innerHTML = rows.length
-      ? `<table class="table table-sm table-hover mb-0"><thead class="table-light"><tr>${heads.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${escHtml(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`
+      ? `<table class="table table-sm table-hover mb-0"><thead class="table-light"><tr>${heads.map(h => `<th>${escHtml(h)}</th>`).join("")}</tr></thead><tbody>${rows.map((r, i) => `<tr class="${escHtml(rowClasses[i] || "")}">${r.map(c => `<td>${escHtml(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`
       : '<p class="text-muted">Không có dữ liệu phù hợp.</p>';
   }
-  const dashExpiring = () => dashBatches.filter(b => isExp(b.SoNgayConLai)).sort((a, b) => a.SoNgayConLai - b.SoNgayConLai);
+  const dashExpiring = () => dashBatches.filter(b => isExp(b.SoNgayConLai)).sort((a, b) => {
+    const na = Number.isNaN(a.SoNgayConLai) ? -Infinity : a.SoNgayConLai;
+    const nb = Number.isNaN(b.SoNgayConLai) ? -Infinity : b.SoNgayConLai;
+    return na - nb;
+  });
   const dashFound = () => dashDrugs.filter(d => {
     const s = $("status").value;
     return plainText([d.tenThuoc, d.maThuoc, d.soLo, d.hangSX].join(" ")).includes(plainText($("q").value.trim()))
@@ -461,15 +465,18 @@
 
   function dashRender() {
     const exp = dashExpiring();
+    const found = dashFound();
     $("k-total").textContent = dashDrugs.length;
     $("k-exp").textContent = exp.length;
     $("k-low").textContent = dashLow.length;
     dashTable("t-exp", ["Số lô", "Mã", "Tên thuốc", "Hãng", "Hạn dùng", "Tình trạng", "Tồn"],
-      exp.map(b => [b.SoLo, b.MaThuoc, b.TenThuoc, b.HangSX, b.HanSuDung, expLabel(b.SoNgayConLai), b.SoLuongTon]));
+      exp.map(b => [b.SoLo, b.MaThuoc, b.TenThuoc, b.HangSX, b.HanSuDung, expLabel(b.SoNgayConLai), b.SoLuongTon]),
+      exp.map(b => (Number.isNaN(b.SoNgayConLai) || b.SoNgayConLai <= 0 ? "table-danger" : "table-warning")));
     dashTable("t-low", ["Tên thuốc", "Tồn", "Tối thiểu", "Nên nhập"],
       dashLow.map(x => [x.TenThuoc, x.TonThucTe, x.TonToiThieu, x.NenNhap ?? "—"]));
     dashTable("t-all", ["Mã", "Tên thuốc", "Hãng", "Số lô", "Hạn dùng", "Tồn"],
-      dashFound().map(d => [d.maThuoc, d.tenThuoc, d.hangSX, d.soLo, d.hsd, `${d.tonKho} ${d.donViLe}`]));
+      found.map(d => [d.maThuoc, d.tenThuoc, d.hangSX, d.soLo, d.hsd, `${d.tonKho} ${d.donViLe}`]),
+      found.map(d => (daysLeft(d.hsd) <= 0 ? "table-danger" : isLow(d) ? "table-warning" : "")));
   }
 
   async function loadDashboard() {
@@ -479,7 +486,7 @@
 
     dashDrugs = getCatalog();
     $("notice").classList.toggle("d-none", !!api);
-    $("notice").textContent = "Không lấy được dữ liệu từ máy chủ. Đang hiển thị danh mục mẫu, chưa có doanh thu.";
+    $("notice").textContent = "Không lấy được dữ liệu từ máy chủ. Đang hiển thị danh mục và doanh thu mẫu.";
 
     dashBatches = (api?.expiringBatches || dashDrugs.map(d => ({
       SoLo: d.soLo, MaThuoc: d.maThuoc, TenThuoc: d.tenThuoc, HangSX: d.hangSX,
@@ -519,12 +526,17 @@
   }
 
   function exportExcel(type) {
-    const [rows, name] = {
+    if (typeof XLSX === "undefined") {
+      return alert("Chưa tải được thư viện xuất Excel. Vui lòng kiểm tra kết nối mạng!");
+    }
+    const entry = {
       rev: [dashRevenue, "Doanh_Thu"],
       low: [dashLow, "De_Xuat_Nhap"],
       exp: [dashExpiring(), "Thuoc_Can_Han"],
       all: [dashFound(), "Danh_Muc_Thuoc"]
     }[type];
+    if (!entry) return;
+    const [rows, name] = entry;
     if (!rows.length) return alert("Không có dữ liệu để xuất.");
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), name);
