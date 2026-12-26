@@ -536,15 +536,12 @@
   }
 
   function posRenderCatalog() {
-    const catalog = getCatalog();
-    const keyword = $("drug-search").value.trim().toLowerCase();
+    const rawKeyword = $("drug-search").value.trim();
+    const keyword = plainText(rawKeyword);
     const filtered = catalog.filter(d => {
       const matchCat = activeCategory === "Tất cả" || d.nhom === activeCategory;
-      const matchKey = !keyword ||
-        d.tenThuoc.toLowerCase().includes(keyword) ||
-        d.hangSX.toLowerCase().includes(keyword) ||
-        String(d.barcode || "").includes(keyword) ||
-        d.maThuoc.toLowerCase().includes(keyword);
+      const searchable = plainText([d.tenThuoc, d.hoatChat, d.hangSX, d.barcode, d.maThuoc].join(" "));
+      const matchKey = !keyword || searchable.includes(keyword);
       return matchCat && matchKey;
     });
 
@@ -554,7 +551,7 @@
       $("drug-grid").innerHTML = `
         <div class="col-12 text-center py-5 text-muted">
           <i class="bi bi-search fs-1 d-block mb-2"></i>
-          Không tìm thấy thuốc phù hợp với từ khóa "<strong>${escHtml(keyword)}</strong>"
+          Không tìm thấy thuốc phù hợp với từ khóa "<strong>${escHtml(rawKeyword)}</strong>"
         </div>`;
       return;
     }
