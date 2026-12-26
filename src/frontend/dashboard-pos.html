@@ -523,7 +523,7 @@
     const catalog = getCatalog();
     const categories = ["Tất cả", ...new Set(catalog.map(d => d.nhom))];
     $("category-bar").innerHTML = categories.map(cat => `
-      <button class="cat-pill ${cat === activeCategory ? "active" : ""}" type="button" onclick="selectCategory('${escHtml(cat)}')">
+      <button class="cat-pill ${cat === activeCategory ? "active" : ""}" type="button" data-cat="${escHtml(cat)}">
         ${escHtml(cat)}
       </button>
     `).join("");
@@ -536,6 +536,7 @@
   }
 
   function posRenderCatalog() {
+    const catalog = getCatalog();
     const rawKeyword = $("drug-search").value.trim();
     const keyword = plainText(rawKeyword);
     const filtered = catalog.filter(d => {
@@ -571,9 +572,9 @@
           </div>
           <div>
             <div class="drug-price mb-2">
-              ${Number(d.giaLe).toLocaleString("vi-VN")}đ <span class="text-muted fw-normal" style="font-size:0.78rem;">/ ${escHtml(d.donViLe)}</span>
+              ${formatMoney(d.giaLe)} <span class="text-muted fw-normal" style="font-size:0.78rem;">/ ${escHtml(d.donViLe)}</span>
             </div>
-            <button class="btn btn-lc-buy w-100" type="button" onclick="addToCart('${escHtml(d.maThuoc)}')">
+            <button class="btn btn-lc-buy w-100" type="button" data-add="${escHtml(d.maThuoc)}">
               <i class="bi bi-plus-circle me-1"></i>Chọn mua
             </button>
           </div>
@@ -742,6 +743,8 @@
   document.addEventListener("click", e => {
     const b = e.target.closest("button");
     if (!b) return;
+    if (b.dataset.cat !== undefined) return selectCategory(b.dataset.cat);
+    if (b.dataset.add) return addToCart(b.dataset.add);
     if (b.dataset.export) exportExcel(b.dataset.export);
     if (b.dataset.status !== undefined) {
       $("status").value = b.dataset.status;
