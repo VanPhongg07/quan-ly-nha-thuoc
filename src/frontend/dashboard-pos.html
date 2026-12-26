@@ -790,8 +790,25 @@
   async function checkoutAndPrint() {
     if (cart.length === 0) return alert("Vui lòng chọn ít nhất 1 sản phẩm trước khi thanh toán!");
 
+    const hasRx = cart.some(item => item.keDon);
+    const rxNote = $("rx-note").value.trim();
+    if (hasRx && !rxNote) {
+      $("rx-note").focus();
+      return alert("Đơn hàng có thuốc kê đơn (Rx). Vui lòng nhập thông tin đơn bác sĩ!");
+    }
+
+    const total = parseInt($("grand-total").dataset.raw || 0, 10);
+    const cashGiven = Math.max(0, parseInt($("cash-given").value || 0, 10));
+    if (cashGiven > 0 && cashGiven < total &&
+        !confirm(`Tiền khách đưa (${formatMoney(cashGiven)}) ít hơn tổng hóa đơn (${formatMoney(total)}). Vẫn tiếp tục thanh toán?`)) {
+      return;
+    }
+
+    const btn = $("btn-checkout");
+    btn.disabled = true;
     const payload = {
       maKH: selectedCustomer?.MaKH || null,
+      thongTinDonBacSi: hasRx ? rxNote : null,
       danhSachMua: cart.map(item => ({
         maThuoc: item.maThuoc,
         soLo: item.soLo,
@@ -802,34 +819,47 @@
       }))
     };
 
-    let res = null;
     try {
-      res = await apiRequest("/hoa-don", { method: "POST", body: JSON.stringify(payload) });
-    } catch (e) { console.error(e); }
+      let res = null;
+      try {
+        res = await apiRequest("/hoa-don", { method: "POST", body: JSON.stringify(payload) });
+      } catch (e) { console.error(e); }
 
-    const maHD = res?.maHD || "LC" + Date.now().toString().slice(-6);
-    const total = parseInt($("grand-total").dataset.raw || 0, 10);
+      const maHD = res?.maHD || "LC" + Date.now().toString().slice(-6);
+      const custText = selectedCustomer
+        ? `${selectedCustomer.HoTen} (${selectedCustomer.SoDienThoai})`
+        : "Khách lẻ";
+      $("print-meta").innerText =
+        `Mã HĐ: ${maHD} | Thời gian: ${new Date().toLocaleString("vi-VN")} | Khách hàng: ${custText}` +
+        (hasRx ? ` | Đơn BS: ${rxNote}` : "");
 
-    $("print-meta").innerText =
-      `Mã HĐ: ${maHD} | Thời gian: ${new Date().toLocaleString("vi-VN")} | Khách hàng: ${selectedCustomer?.HoTen || "Khách lẻ"}`;
+      $("print-items").innerHTML = cart.map(item => {
+        const unitPrice = item.giaLe * item.heSo;
+        return `
+          <tr>
+            <td>${escHtml(item.tenThuoc)}</td>
+            <td>${escHtml(item.soLo)}</td>
+            <td>${escHtml(item.donVi)}</td>
+            <td>${item.soLuong}</td>
+            <td>${formatMoney(unitPrice)}</td>
+            <td>${formatMoney(unitPrice * item.soLuong)}</td>
+          </tr>
+        `;
+      }).join("");
 
-    $("print-items").innerHTML = cart.map(item => {
-      const unitPrice = item.giaLe * item.heSo;
-      return `
-        <tr>
-          <td>${escHtml(item.tenThuoc)}</td>
-          <td>${escHtml(item.soLo)}</td>
-          <td>${escHtml(item.donVi)}</td>
-          <td>${item.soLuong}</td>
-          <td>${unitPrice.toLocaleString("vi-VN")}</td>
-          <td>${(unitPrice * item.soLuong).toLocaleString("vi-VN")}</td>
-        </tr>
-      `;
-    }).join("");
+      const cashNote = cashGiven > 0
+        ? ` | Khách đưa: ${formatMoney(cashGiven)} | Thối lại: ${formatMoney(Math.max(0, cashGiven - total))}`
+        : "";
+      $("print-total").innerText = `TỔNG CỘNG: ${formatMoney(total)}${cashNote}`;
 
-    $("print-total").innerText = `TỔNG CỘNG: ${total.toLocaleString("vi-VN")} VNĐ`;
-    window.print();
-    clearCart();
+      window.print();
+      $("cash-given").value = "";
+      $("rx-note").value = "";
+      resetCustomer();
+      clearCart();
+    } finally {
+      btn.disabled = false;
+    }
   }
 
   // Events
