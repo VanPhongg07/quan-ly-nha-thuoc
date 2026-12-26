@@ -583,10 +583,26 @@
     `).join("");
   }
 
+  function getCartBaseQty(maThuoc, excludeIdx = -1) {
+    return cart.reduce((sum, item, idx) =>
+      idx !== excludeIdx && item.maThuoc === maThuoc ? sum + item.soLuong * item.heSo : sum, 0);
+  }
+
   function addToCart(maThuoc) {
     const catalog = getCatalog();
     const drug = catalog.find(d => d.maThuoc === maThuoc);
     if (!drug) return;
+
+    const tonKho = Number(drug.tonKho) || 0;
+    const used = getCartBaseQty(maThuoc);
+    if (used + 1 > tonKho) {
+      return alert(`Thuốc "${drug.tenThuoc}" chỉ còn tồn ${tonKho} ${drug.donViLe}!`);
+    }
+
+    const left = daysLeft(drug.hsd);
+    if (left < 0 && !confirm(`Cảnh báo: "${drug.tenThuoc}" (Lô ${drug.soLo}) đã hết hạn (${drug.hsd}). Vẫn muốn thêm vào giỏ?`)) {
+      return;
+    }
 
     const existing = cart.find(item => item.maThuoc === maThuoc && item.donVi === drug.donViLe);
     if (existing) existing.soLuong += 1;
@@ -596,14 +612,47 @@
 
   function updateUnit(index, selectedValue) {
     const item = cart[index];
-    if (selectedValue === "Le") { item.donVi = item.donViLe; item.heSo = 1; }
-    else if (selectedValue === "Vi") { item.donVi = "Vỉ"; item.heSo = item.heSoVi; }
-    else if (selectedValue === "Hop") { item.donVi = "Hộp"; item.heSo = item.heSoHop; }
+    if (!item) return;
+
+    const unitMap = {
+      Le: [item.donViLe, 1],
+      Vi: ["Vỉ", Number(item.heSoVi) || 1],
+      Hop: ["Hộp", Number(item.heSoHop) || 1]
+    };
+    const [newDonVi, newHeSo] = unitMap[selectedValue] || [item.donViLe, 1];
+    const tonKho = Number(item.tonKho) || 0;
+    const otherUsed = getCartBaseQty(item.maThuoc, index);
+
+    if (otherUsed + item.soLuong * newHeSo > tonKho) {
+      alert(`Không đủ tồn kho để đổi sang ${newDonVi} (tồn còn ${tonKho} ${item.donViLe}).`);
+      return renderCart();
+    }
+
+    const dupIdx = cart.findIndex((x, i) => i !== index && x.maThuoc === item.maThuoc && x.donVi === newDonVi);
+    if (dupIdx >= 0) {
+      cart[dupIdx].soLuong += item.soLuong;
+      cart.splice(index, 1);
+    } else {
+      item.donVi = newDonVi;
+      item.heSo = newHeSo;
+    }
     renderCart();
   }
 
   function updateQty(index, qty) {
-    cart[index].soLuong = Math.max(1, parseInt(qty, 10) || 1);
+    const item = cart[index];
+    if (!item) return;
+
+    const desired = Math.max(1, parseInt(qty, 10) || 1);
+    const tonKho = Number(item.tonKho) || 0;
+    const maxQty = Math.floor((tonKho - getCartBaseQty(item.maThuoc, index)) / item.heSo);
+
+    if (desired > maxQty) {
+      alert(`"${item.tenThuoc}" chỉ đủ tối đa ${Math.max(0, maxQty)} ${item.donVi} trong kho.`);
+      item.soLuong = Math.max(1, maxQty);
+    } else {
+      item.soLuong = desired;
+    }
     renderCart();
   }
 
