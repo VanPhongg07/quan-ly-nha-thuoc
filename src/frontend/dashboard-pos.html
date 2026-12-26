@@ -340,8 +340,14 @@
       <div class="lc-card p-3">
         <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-2">
           <span class="fw-bold text-dark"><i class="bi bi-bag-plus text-primary me-1"></i>Đơn thuốc hiện tại</span>
-          <button class="btn btn-link btn-sm text-danger text-decoration-none p-0" type="button" onclick="clearCart()">Xóa giỏ</button>
+          <div class="d-flex align-items-center gap-2">
+            <button class="btn btn-outline-primary btn-sm py-0 px-2" type="button" onclick="holdCurrentOrder()" title="Tạm giữ đơn để phục vụ khách tiếp theo">
+              <i class="bi bi-pause-circle me-1"></i>Giữ đơn
+            </button>
+            <button class="btn btn-link btn-sm text-danger text-decoration-none p-0" type="button" onclick="clearCart()">Xóa giỏ</button>
+          </div>
         </div>
+        <div id="held-orders-wrap" class="bg-primary-subtle border border-primary-subtle rounded-3 p-2 mb-2 d-none"></div>
 
         <div class="cart-scroll mb-3" id="cart-container">
           <div class="text-center text-muted py-4 small">
@@ -951,12 +957,95 @@
     }
   }
 
+  // Tạm giữ / khôi phục đơn chờ (localStorage)
+  const HELD_KEY = "qlnt_held_orders";
+  const loadHeldOrders = () => {
+    try {
+      const data = JSON.parse(localStorage.getItem(HELD_KEY) || "[]");
+      return Array.isArray(data) ? data : [];
+    } catch { return []; }
+  };
+  const saveHeldOrders = list => {
+    try { localStorage.setItem(HELD_KEY, JSON.stringify(list)); } catch {}
+  };
+
+  function renderHeldOrders() {
+    const list = loadHeldOrders();
+    const wrap = $("held-orders-wrap");
+    wrap.classList.toggle("d-none", list.length === 0);
+    if (!list.length) { wrap.innerHTML = ""; return; }
+    wrap.innerHTML = `<div class="small fw-semibold text-primary mb-1"><i class="bi bi-clock-history me-1"></i>Đơn chờ (${list.length})</div>` +
+      list.map((o, idx) => `
+        <div class="d-flex justify-content-between align-items-center bg-white rounded-2 px-2 py-1 mb-1 small border">
+          <div class="text-truncate me-2">
+            <strong>${escHtml(o.label)}</strong>
+            <span class="text-muted">• ${o.cart.length} SP • ${formatMoney(o.total)}</span>
+          </div>
+          <div class="d-flex gap-1 flex-shrink-0">
+            <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2" style="font-size:0.72rem;" data-restore-order="${idx}">Mở</button>
+            <button type="button" class="btn btn-outline-danger btn-sm py-0 px-1" style="font-size:0.72rem;" aria-label="Xóa đơn chờ" data-del-order="${idx}"><i class="bi bi-x"></i></button>
+          </div>
+        </div>`).join("");
+  }
+
+  function holdCurrentOrder() {
+    if (!cart.length) return alert("Giỏ hàng đang trống, chưa có đơn để tạm giữ!");
+    const list = loadHeldOrders();
+    list.unshift({
+      label: selectedCustomer?.HoTen || `Khách lẻ ${new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}`,
+      cart: cart.map(item => ({ ...item })),
+      customer: selectedCustomer ? { ...selectedCustomer } : null,
+      discountPct: getDiscountPct(),
+      rxNote: $("rx-note").value.trim(),
+      total: parseInt($("grand-total").dataset.raw || 0, 10)
+    });
+    saveHeldOrders(list.slice(0, 10));
+    $("discount-pct").value = "0";
+    $("rx-note").value = "";
+    resetCustomer();
+    clearCart();
+    renderHeldOrders();
+  }
+
+  function restoreHeldOrder(idx) {
+    const list = loadHeldOrders();
+    const order = list[idx];
+    if (!order) return;
+    if (cart.length && !confirm("Giỏ hiện tại có thuốc. Ghi đè bằng đơn chờ này?")) return;
+    list.splice(idx, 1);
+    saveHeldOrders(list);
+    cart = Array.isArray(order.cart) ? order.cart : [];
+    selectedCustomer = order.customer || null;
+    if (selectedCustomer) {
+      $("customer-phone").value = selectedCustomer.SoDienThoai || "";
+      $("customer-info").innerHTML = `<i class="bi bi-check-circle-fill text-success me-1"></i><strong>${escHtml(selectedCustomer.HoTen)}</strong> (${escHtml(selectedCustomer.SoDienThoai)})`;
+      const note = selectedCustomer.GhiChuYTe || selectedCustomer.GhiChuDiUng;
+      $("allergy-alert").classList.toggle("d-none", !note);
+      if (note) $("allergy-alert").innerHTML = `<i class="bi bi-exclamation-triangle-fill me-1"></i>CẢNH BÁO Y TẾ: ${escHtml(note)}`;
+    } else {
+      resetCustomer();
+    }
+    $("discount-pct").value = String(order.discountPct || 0);
+    $("rx-note").value = order.rxNote || "";
+    renderCart();
+    renderHeldOrders();
+  }
+
+  function deleteHeldOrder(idx) {
+    const list = loadHeldOrders();
+    list.splice(idx, 1);
+    saveHeldOrders(list);
+    renderHeldOrders();
+  }
+
   // Events
   document.addEventListener("click", e => {
     const b = e.target.closest("button");
     if (!b) return;
     if (b.dataset.cat !== undefined) return selectCategory(b.dataset.cat);
     if (b.dataset.add) return addToCart(b.dataset.add);
+    if (b.dataset.restoreOrder !== undefined) return restoreHeldOrder(Number(b.dataset.restoreOrder));
+    if (b.dataset.delOrder !== undefined) return deleteHeldOrder(Number(b.dataset.delOrder));
     if (b.dataset.cash) {
       $("cash-given").value = b.dataset.cash === "exact" ? ($("grand-total").dataset.raw || 0) : b.dataset.cash;
       return calcChange();
@@ -996,6 +1085,7 @@
   loadDashboard();
   initCategories();
   posRenderCatalog();
+  renderHeldOrders();
 </script>
 </body>
 </html>
