@@ -41,7 +41,12 @@ def checkout_fefo(
                 (str(user.get("username") or ""),),
             )
             nd_row = cursor.fetchone()
-            ma_nd_raw = nd_row[0] if nd_row else 1
+            if not nd_row:
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Không xác định được người dùng lập hóa đơn.",
+                )
+            ma_nd_raw = nd_row[0]
         ma_nd = int(ma_nd_raw)
 
         ngay_lap = datetime.now()

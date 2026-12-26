@@ -18,29 +18,46 @@ def lay_lo_kha_dung_fefo(cursor, ma_thuoc: int, lock_rows: bool = False):
 
 def lay_don_gia_ban_thuoc(cursor, ma_thuoc: int):
     cursor.execute(
-        "SELECT TenThuoc, GiaBanLe, DonViBanLe FROM Thuoc WHERE MaThuoc = ? AND TrangThai = 1",
+        "SELECT TenThuoc, GiaBanLe, DonViBanLe, LaThuocKeDon FROM Thuoc WHERE MaThuoc = ? AND TrangThai = 1",
         (ma_thuoc,),
     )
     row = cursor.fetchone()
     if not row:
         raise ValueError(f"Không tìm thấy thuốc với mã {ma_thuoc}")
-    return row[0], float(row[1]), row[2]
+    return row[0], float(row[1]), row[2], bool(row[3])
 
 
 def tao_hoa_don_fefo(ma_nd: int, items: list, ma_kh: int | None = None, thong_tin_don_bs: str | None = None):
+    don_bs_clean = thong_tin_don_bs.strip() if isinstance(thong_tin_don_bs, str) and thong_tin_don_bs.strip() else None
+    aggregated: dict[int, int] = {}
+    for item in items:
+        ma_thuoc = int(item.get("MaThuoc") or item.get("maThuoc"))
+        so_luong_can = int(item.get("SoLuongBan") or item.get("SoLuong") or item.get("soLuongMua"))
+        if ma_thuoc <= 0:
+            raise ValueError("Mã thuốc phải lớn hơn 0.")
+        if so_luong_can <= 0:
+            raise ValueError(f"Số lượng bán cho thuốc #{ma_thuoc} phải lớn hơn 0.")
+        aggregated[ma_thuoc] = aggregated.get(ma_thuoc, 0) + so_luong_can
+
     with db_session() as conn:
         cursor = conn.cursor()
         try:
+            cursor.execute(
+                """
+                UPDATE LoThuoc
+                SET TrangThai = N'HetHan'
+                WHERE TrangThai = N'ConHan' AND HanSuDung < CAST(GETDATE() AS DATE)
+                """
+            )
             tong_tien = 0.0
             phan_bo_chi_tiet = []
 
-            for item in items:
-                ma_thuoc = int(item.get("MaThuoc") or item.get("maThuoc"))
-                so_luong_can = int(item.get("SoLuongBan") or item.get("SoLuong") or item.get("soLuongMua"))
-                if so_luong_can <= 0:
-                    raise ValueError(f"Số lượng bán cho thuốc #{ma_thuoc} phải lớn hơn 0.")
-
-                ten_thuoc, gia_ban, don_vi = lay_don_gia_ban_thuoc(cursor, ma_thuoc)
+            for ma_thuoc, so_luong_can in aggregated.items():
+                ten_thuoc, gia_ban, don_vi, la_thuoc_ke_don = lay_don_gia_ban_thuoc(cursor, ma_thuoc)
+                if la_thuoc_ke_don and not don_bs_clean:
+                    raise ValueError(
+                        f"Thuốc kê đơn '{ten_thuoc}' bắt buộc nhập thông tin đơn bác sĩ."
+                    )
 
                 lo_rows = lay_lo_kha_dung_fefo(cursor, ma_thuoc, lock_rows=True)
                 tong_kha_dung = sum(int(r[3]) for r in lo_rows)

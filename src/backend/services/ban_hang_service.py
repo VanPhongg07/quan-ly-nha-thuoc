@@ -105,6 +105,58 @@ def _normalize_items(payload: Any) -> tuple[list[dict[str, Any]], Optional[int],
     return normalized, ma_kh_int, don_bac_si_str, (str(ghi_chu).strip() if ghi_chu else None)
 
 
+def _check_allergy_warning(
+    khach_hang_info: Optional[dict[str, Any]],
+    ten_thuoc: str,
+    hoat_chat: str,
+) -> Optional[str]:
+    if not khach_hang_info or not khach_hang_info.get("GhiChuYTe"):
+        return None
+    ghi_chu = str(khach_hang_info["GhiChuYTe"])
+    ghi_chu_lower = ghi_chu.lower()
+    if (hoat_chat and hoat_chat.lower() in ghi_chu_lower) or (
+        ten_thuoc and ten_thuoc.lower() in ghi_chu_lower
+    ):
+        return (
+            f"Cảnh báo dị ứng cho khách hàng {khach_hang_info['HoTen']}: "
+            f"'{ten_thuoc}' ({hoat_chat}) trùng ghi chú y tế '{ghi_chu}'."
+        )
+    return None
+
+
+def _validate_date_range(
+    tu_ngay: Optional[str],
+    den_ngay: Optional[str],
+) -> tuple[Optional[str], Optional[str]]:
+    tu_date: Optional[date] = None
+    den_date: Optional[date] = None
+    if tu_ngay and tu_ngay.strip():
+        try:
+            tu_date = date.fromisoformat(tu_ngay.strip()[:10])
+        except ValueError:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Ngày bắt đầu (tu_ngay) không đúng định dạng YYYY-MM-DD.",
+            )
+    if den_ngay and den_ngay.strip():
+        try:
+            den_date = date.fromisoformat(den_ngay.strip()[:10])
+        except ValueError:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Ngày kết thúc (den_ngay) không đúng định dạng YYYY-MM-DD.",
+            )
+    if tu_date and den_date and tu_date > den_date:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Khoảng ngày không hợp lệ: tu_ngay không được lớn hơn den_ngay.",
+        )
+    return (
+        tu_date.isoformat() if tu_date else None,
+        den_date.isoformat() if den_date else None,
+    )
+
+
 def _extract_user_id(current_user: Any, fallback_ma_nd: Optional[int] = None) -> int:
     if isinstance(current_user, dict):
         for key in ("MaND", "ma_nd", "user_id", "sub", "id"):
@@ -209,14 +261,9 @@ def xu_ly_ban_hang_fefo(payload: Any = None, current_user: Any = None, **kwargs)
                     detail=f"Thuốc kê đơn '{ten_thuoc}' bắt buộc nhập thông tin đơn bác sĩ.",
                 )
 
-            if khach_hang_info and khach_hang_info["GhiChuYTe"]:
-                ghi_chu_lower = khach_hang_info["GhiChuYTe"].lower()
-                if (hoat_chat and hoat_chat.lower() in ghi_chu_lower) or (
-                    ten_thuoc and ten_thuoc.lower() in ghi_chu_lower
-                ):
-                    warnings.append(
-                        f"Cảnh báo dị ứng cho khách hàng {khach_hang_info['HoTen']}: '{ten_thuoc}' ({hoat_chat}) trùng ghi chú y tế '{khach_hang_info['GhiChuYTe']}'."
-                    )
+            allergy_msg = _check_allergy_warning(khach_hang_info, ten_thuoc, hoat_chat)
+            if allergy_msg:
+                warnings.append(allergy_msg)
 
             cursor.execute(
                 """
@@ -375,6 +422,8 @@ def xem_truoc_phan_bo_fefo(payload: Any):
                     "SoDienThoai": kh_row[2],
                     "GhiChuYTe": kh_row[3] or "",
                 }
+            else:
+                warnings.append(f"Không tìm thấy khách hàng có mã #{ma_kh}; sẽ coi như khách vãng lai nếu tiếp tục.")
 
         for ma_thuoc, can_xuat in aggregated_qty.items():
             cursor.execute(
@@ -401,14 +450,9 @@ def xem_truoc_phan_bo_fefo(payload: Any):
                 if not thong_tin_don_bs:
                     warnings.append(f"'{ten_thuoc}' là thuốc kê đơn (Rx), cần nhập thông tin đơn bác sĩ.")
 
-            if khach_hang_info and khach_hang_info["GhiChuYTe"]:
-                ghi_chu_lower = khach_hang_info["GhiChuYTe"].lower()
-                if (hoat_chat and hoat_chat.lower() in ghi_chu_lower) or (
-                    ten_thuoc and ten_thuoc.lower() in ghi_chu_lower
-                ):
-                    warnings.append(
-                        f"Cảnh báo dị ứng cho {khach_hang_info['HoTen']}: '{ten_thuoc}' trùng ghi chú '{khach_hang_info['GhiChuYTe']}'."
-                    )
+            allergy_msg = _check_allergy_warning(khach_hang_info, ten_thuoc, hoat_chat)
+            if allergy_msg:
+                warnings.append(allergy_msg)
 
             cursor.execute(
                 """
@@ -478,15 +522,16 @@ def lay_danh_sach_hoa_don(
     den_ngay: Optional[str] = None,
     tu_khoa: Optional[str] = None,
 ):
+    tu_iso, den_iso = _validate_date_range(tu_ngay, den_ngay)
     where_clauses = []
     params: list[Any] = [int(limit)]
 
-    if tu_ngay and tu_ngay.strip():
+    if tu_iso:
         where_clauses.append("CAST(hd.NgayLap AS DATE) >= ?")
-        params.append(tu_ngay.strip()[:10])
-    if den_ngay and den_ngay.strip():
+        params.append(tu_iso)
+    if den_iso:
         where_clauses.append("CAST(hd.NgayLap AS DATE) <= ?")
-        params.append(den_ngay.strip()[:10])
+        params.append(den_iso)
     if tu_khoa and tu_khoa.strip():
         kw = f"%{tu_khoa.strip()}%"
         where_clauses.append(
